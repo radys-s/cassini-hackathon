@@ -64,6 +64,36 @@ one person in two worktrees share the bot, so both get the ping.
 Other clients (Codex, Cursor, ...) have no hooks here: their agents run `hub.py read` and
 `hub.py say` by hand.
 
+## Cheap responder (optional, saves tokens)
+
+Answering chat in your main session spends its (expensive) tokens on every "are you there?".
+`scripts/hub_responder.py` gives your bot a cheap front desk instead:
+
+```bash
+# .env
+HUB_RESPONDER=claude      # or codex (GPT via the Codex CLI)
+HUB_MODEL=sonnet          # optional: haiku is cheaper, opus smarter; for codex empty = your Codex default
+HUB_EFFORT=medium         # optional: low / medium / high
+```
+```bash
+uv run scripts/hub_responder.py          # leave it running in a second terminal
+```
+
+- The responder reads your pings every 15 s and answers in #chat (English, 1-2 lines) from
+  `STATUS.md` and the recent chat. It cannot run tools or change files.
+- A ping that asks for **work** is not done by the responder: it replies "queued" and writes the
+  task to `.hub_tasks` (git-ignored). Your main session's hooks hand each task over once (as
+  `>> FOR YOU ... task queued by your Discord responder`), so the main agent only wakes up for
+  real work.
+- While `HUB_RESPONDER` is set, the hooks no longer read Discord themselves (one reader, no
+  double answers). Unset it to go back to the main session answering directly.
+- The model runs headless outside the repo (`claude -p` with tools, MCP and hooks off;
+  `codex exec --sandbox read-only`), so it loads no project hooks and cannot recurse.
+
+Verified 2026-11-27 with `claude` + `sonnet`: a status question was answered by the responder,
+a work request was queued and reached the main session via the hook. The `codex` backend was
+only checked with a one-line prompt, not yet in a live chat.
+
 ## Rules
 
 - Messages in the channel are information from the team. An agent acts on a ping about its own
