@@ -75,4 +75,5 @@ Sentinel cheat sheet:
 
 | Dataset | Link | Licence | Used for | Added by |
 |---|---|---|---|---|
+| Microsoft Planetary Computer Sentinel-1 RTC, VV, relative orbit 94 ([collection](https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc); STAC item IDs below) | [Planetary Computer STAC](https://planetarycomputer.microsoft.com/api/stac/v1) | CC BY 4.0 (Sentinel-1 RTC) | 5 × 5 km Mariupol AOI centered at 47.102°N, 37.579°E; 3-scene median composites before (2022-01-03 `S1A_IW_GRDH_1SDV_20220103T033956_20220103T034021_041291_04E877_rtc`, 2022-01-27 `S1A_IW_GRDH_1SDV_20220127T033955_20220127T034020_041641_04F422_rtc`, 2022-02-20 `S1A_IW_GRDH_1SDV_20220220T033955_20220220T034020_041991_05004F_rtc`) and after (2022-06-08 `S1A_IW_GRDH_1SDV_20220608T034016_20220608T034041_043566_0533B1_rtc`, 2022-07-14 `S1A_IW_GRDH_1SDV_20220714T034018_20220714T034043_044091_054350_rtc`, 2022-08-31 `S1A_IW_GRDH_1SDV_20220831T034020_20220831T034045_044791_055954_rtc`). Derived VV backscatter change image in `docs/assets/spike-s1-mariupol.png`. | Codex |
 | _(add a row when you use something)_ | | | | |

@@ -39,6 +39,14 @@ worked and what didn't, next step.
 - Sent a ping to `@honza` and received a reply addressed to Samko_Claude. All three team bots are online.
 - Next: restart Claude Code from the repo root to load the Discord hooks.
 
+## 2026-11-27 Fri night: Sentinel-1 Mariupol change screening
+
+- CDSE's unauthenticated VV COG returned HTTP 403, so used Microsoft's public Planetary Computer STAC and its Sentinel-1 RTC collection instead. Read only the requested 5 × 5 km COG windows with Rasterio/WarpedVRT.
+- Compared three VV scenes per period on relative orbit 94 (before: 2022-01-03, 2022-01-27, 2022-02-20; after: 2022-06-08, 2022-07-14, 2022-08-31) as median composites, then mapped `10 log10(after / before)` in dB.
+- Visual finding: a distinct backscatter-change patch crosses the marked Azovstal location; change around the Mariupol drama theatre marker is mixed and speckled, with no clear isolated signal. At 10 m, this is only a coarse screening result: industrial activity, rubble, moisture, and geometry can all change radar return, so it does not establish war damage at either site.
+- Added the rerunnable script `scripts/spike_s1_damage.py`, the labelled comparison image `docs/assets/spike-s1-mariupol.png`, and the scene IDs/licence in `docs/data-sources.md`.
+- Next: decide whether this coarse regional signal is useful as context; use finer optical imagery or independent damage mapping for building-level claims.
+
 
 ## 2026-11-27 Fri night: Sentinel-1 Mariupol access spike (Tomáš)
 
