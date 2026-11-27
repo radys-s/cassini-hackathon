@@ -10,11 +10,19 @@ def client() -> Flypix:
     return Flypix(security=models.Security(api_key=env("FLYPIX_API_KEY")))
 
 
+def ok(result):
+    """Return an SDK result, or exit with the API's message when it is an ErrorModel."""
+    if isinstance(result, models.ErrorModel):
+        raise SystemExit(f"FlyPix API error {result.status}: {result.title} - {result.detail}")
+    return result
+
+
 def tenant_id(c: Flypix) -> str:
     """FLYPIX_TENANT_ID from .env, else the first tenant of the API key's user."""
     configured = env("FLYPIX_TENANT_ID", required=False)
     if configured:
         return configured
-    tenants = c.users.get_tenants_for_user()
-    first = tenants[0] if isinstance(tenants, list) else tenants
-    return first.tenant_id
+    tenants = ok(c.users.get_tenants_for_user())
+    if not tenants:
+        raise SystemExit("This FlyPix user has no tenant. Create a workspace in app.flypix.ai.")
+    return tenants[0].tenant_id
