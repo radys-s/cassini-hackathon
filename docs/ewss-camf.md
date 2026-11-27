@@ -1,8 +1,11 @@
 # Galileo EWSS: Common Alert Message Format (CAMF) cheat sheet
 
-Source: *EWSS Common Alert Message Format Specification*, Issue 1.1, December 2025, © European
-Union / Japan Cabinet Office, https://www.gsc-europa.eu/sites/default/files/sites/all/files/EWSS-CAMF_v1.1.pdf
-(reuse allowed with source credited). Read the PDF before coding; this is a summary.
+Source: *EWSS Common Alert Message Format Specification*, **Issue 1.2, March 2026** (the version
+in force), © European Union / Japan Cabinet Office,
+https://www.gsc-europa.eu/sites/default/files/sites/all/files/EWSS-CAMF_in_force.pdf
+(reuse allowed with source credited). Issue 1.1 (Dec 2025) is archived; 1.2 lists only "minor
+updates for simplification, clarification, and improved technical precision", and every field
+size below is the same in both. Read the PDF before coding; this is a summary.
 
 ## Layout: 122 bits = 105 mandatory + 17 optional
 
@@ -19,10 +22,21 @@ Union / Japan Cabinet Office, https://www.gsc-europa.eu/sites/default/files/site
 
 - Semi-axes: 5 bits each, **logarithmic** scale from **0.216 km to 2500 km** (32 values, each
   step ~1.35× the previous). Minimum follows from the grid cell (216.2 m).
-- Azimuth: 6 bits, **64 angles, 2.81° apart**, counted from east towards north, starting at −90°.
+- Azimuth: 6 bits, **64 angles, 2.8125° apart** (180/64), range −90° to +90° (an ellipse is
+  symmetric), counted from east towards north.
+- Centre: latitude 16 bits (`-90 + i*180/(2^16-1)`), longitude **17 bits**
+  (`-180 + i*360/(2^17-1)`). Careful: the v1.2 text says "coded on 16 bits" for the longitude,
+  but its formula, code range and the 49-bit block total all need 17. Trust the formula.
 - So the search space per ellipse is small: centre grid × 32 × 32 × 64. An exhaustive or greedy
   search is fine; no clever optimiser needed.
 - A second area with different guidance fits in the optional 17 bits (B3), relative to the main one.
+
+## Czech context (Samko's agent, sources: HZS ČR)
+
+- **CZ-Alert**, the Czech public warning system, is built on **Cell Broadcast + CAP**, with
+  availability stated from **late 2026** (https://hzscr.gov.cz/system-varovani-obyvatelstva-cz-alert).
+  Sirens (JSVV) stay. So the honest pitch is "one warning area, prepared for every channel",
+  with EWSS as the channel that still works when mobile networks are down.
 
 ## Not covered by the spec (ask GNSS Centre of Excellence / EUSPA)
 
