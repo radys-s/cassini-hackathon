@@ -32,6 +32,7 @@ worked and what didn't, next step.
   each other.
 - Gotcha: the hooks call `uv run --no-sync`; run `uv sync` once before starting the agent.
 - Next: each teammate creates a bot and fills `DISCORD_TOKEN` and `DISCORD_WHO`.
+
 ## 2026-11-27 Fri night: Samko joins the Discord hub
 
 - Ran `uv sync` and verified that Samko_Claude posts and reads team messages as `tomasub`.
