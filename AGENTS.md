@@ -61,6 +61,7 @@ Load the one that matches your task; agents without skill support read the file.
 7. **English** for code, comments, commits, PRs and docs. UI copy can be English or
    Czech, matching the product decision.
 8. **No AI attribution** in commits or PRs (no `Co-Authored-By`, no "Generated with").
+   No `@mentions` of teammates on GitHub either (it emails them): talk on Discord.
 9. Licences: record every dataset in `docs/data-sources.md` (Maxar Open Data is
    CC BY-NC 4.0, OSM is ODbL with attribution).
 
