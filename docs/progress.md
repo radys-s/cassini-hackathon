@@ -5,7 +5,7 @@ worked and what didn't, next step.
 
 ## 2026-11-27 Fri evening: repo and environment set up (Tomáš + agent)
 
-- Repo, branches (`main`, `tomas`, `herz1c`, `samko`), collaborators Herz1c and
+- Repo, branches (`main`, `dev/tomas`, `dev/herz1c`, `dev/samko`), collaborators Herz1c and
   muelsa73 invited with write access.
 - Research written up: rules and scoring (`docs/hackathon.md`), challenges and
   idea shortlist (`docs/challenges.md`), FlyPix (`docs/flypix.md`), data sources
