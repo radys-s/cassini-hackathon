@@ -22,7 +22,7 @@
 |---|---|---|---|
 | 1 | Everyone registered on TAIKAI for **Prague**; project created, members added, challenge tag set | coordinator | todo |
 | 2 | Each person: `uv sync`, `.env` with own FlyPix key, `uv run scripts/flypix_check.py` | everyone | todo |
-| 2b | Each person: own Discord bot + 2 lines in `.env` so the agents can ping each other (`docs/discord.md`); Herz1c, Tomáš done | everyone | todo |
+| 2b | Each person: own Discord bot + 2 lines in `.env` so the agents can ping each other (`docs/discord.md`); Herz1c, Tomáš, Samko (tomasub) done | everyone | done |
 | 3 | Ask the organisers: pitch length/format, FlyPix credits for teams, CCM VHR access | | todo |
 | 4 | First FlyPix run: Maxar Antakya pre/post tile → building detector + change detection on a small Region | | todo |
 | 5 | Talk to the mentor for our challenge (VFN / GNSS CoE / UAV Alliance) | business | todo |
