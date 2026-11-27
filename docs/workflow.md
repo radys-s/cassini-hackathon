@@ -6,9 +6,9 @@ Built for a 40-hour sprint with 3+ people, each running one or more AI agents in
 
 | Person | GitHub | Personal branch | Role (fill in on Friday) |
 |---|---|---|---|
-| Tomáš | `radys-s` | `tomas` | lead / orchestration |
-| Herz1c | `Herz1c` | `herz1c` | |
-| Samko | `muelsa73` | `samko` | |
+| Tomáš | `radys-s` | `dev/tomas` | lead / orchestration |
+| Herz1c | `Herz1c` | `dev/herz1c` | |
+| Samko | `muelsa73` | `dev/samko` | |
 
 All have write access. Rules require **at least one business and one technical
 profile**, and "Quality of the team" is a third of the score, so write real roles here.
@@ -17,15 +17,17 @@ profile**, and "Quality of the team" is a third of the score, so write real role
 
 ```
 main                 always runs, always demo-able; only via PR
-tomas / herz1c / samko   personal integration branches (optional, long-lived)
+dev/<name>           personal scratch branches (optional, long-lived): dev/tomas, dev/herz1c, dev/samko
 <name>/<topic>       short-lived task branches, e.g. tomas/flypix-damage, samko/map-ui
 ```
 
 - **Default flow:** branch `<name>/<topic>` from fresh `main` → commits → PR to `main`
   → merge → delete the branch. Aim for a PR every 1–3 hours. Short branches don't
   conflict.
-- **Personal branch** (`tomas`, `herz1c`, `samko`): a scratch space for when you don't
+- **Personal branch** (`dev/tomas`, `dev/herz1c`, `dev/samko`): a scratch space for when you don't
   want a PR per step. Sync it with `git merge origin/main` (never rebase a pushed branch).
+  Why `dev/` and not just `tomas`: git cannot have a branch `tomas` next to
+  `tomas/<topic>` (a ref name can't be both a file and a folder).
 - **Parallel agents on one laptop:** one git worktree per agent so they never share a
   working directory:
   `git worktree add ../cassini-<topic> -b <name>/<topic> origin/main`.
