@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "flypix": {
+      "type": "http",
+      "url": "https://api.flypix.ai/mcp",
+      "headers": {
+        "ApiKey": "${FLYPIX_API_KEY:-}"
+      }
+    }
+  }
+}

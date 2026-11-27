@@ -1,0 +1,43 @@
+# STATUS
+
+> The current state, rewritten (not appended) whenever it changes. History lives in
+> `docs/progress.md`. Pull before you edit, push right after, and touch only your rows.
+
+**Last update:** 2026-11-27 Fri ~21:00 · **Time left:** until Sun 29 Nov 15:00 (submission)
+
+## Decided
+- Environment: uv + Python 3.12, `src/cassini`, scripts for Sentinel, Maxar and FlyPix.
+- Git flow: `<name>/<topic>` branches → PR → `main` (`docs/workflow.md`).
+
+## To decide now (team, Friday evening)
+1. **Challenge + idea.** Recommendation: **A, damage-aware routing for responders and
+   hospitals (challenge 2)**, see `docs/challenges.md`.
+2. **Roles** (at least 1 business + 1 technical, which the rules require) and the
+   **team coordinator** for TAIKAI.
+3. Frontend: a static web map (MapLibre) or Streamlit? Recommendation: Streamlit if
+   nobody does frontend; MapLibre if someone does.
+
+## Must do (owners)
+| # | Task | Owner | State |
+|---|---|---|---|
+| 1 | Everyone registered on TAIKAI for **Prague**; project created, members added, challenge tag set | coordinator | todo |
+| 2 | Each person: `uv sync`, `.env` with own FlyPix key, `uv run scripts/flypix_check.py` | everyone | todo |
+| 3 | Ask the organisers: pitch length/format, FlyPix credits for teams, CCM VHR access | | todo |
+| 4 | First FlyPix run: Maxar Antakya pre/post tile → building detector + change detection on a small Region | | todo |
+| 5 | Talk to the mentor for our challenge (VFN / GNSS CoE / UAV Alliance) | business | todo |
+
+## Claimed (who is editing what right now)
+| Person / agent | Branch | Files / dirs | Since |
+|---|---|---|---|
+| | | | |
+
+## Works
+- `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)
+- `scripts/maxar_cogs.py`: Maxar VHR tile URLs per event + AOI
+- `scripts/flypix_check.py`: written against SDK 5.5.1, **not yet run with a real key**
+
+## Known gaps / risks
+- FlyPix credit budget unknown. Judging rubric is the 2024 Rules of Contest (assumed
+  still valid).
+- Repo is private; the GitHub link in the submission is optional (make it public before
+  submitting if we want it).
