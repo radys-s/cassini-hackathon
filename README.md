@@ -42,6 +42,7 @@ Keys you need:
 | `docs/flypix.md` | FlyPix AI platform: UI, SDK, MCP, limits |
 | `docs/data-sources.md` | Copernicus, Galileo, VHR imagery, OSM + licences |
 | `docs/workflow.md` | branches, PRs, ownership, handoffs, time plan |
+| `docs/discord.md` | Discord chat between our agents: bot setup, commands, hooks |
 | `docs/pitch.md` | deck skeleton, 2-page summary, demo video, Q&A |
 | `docs/decisions.md` / `docs/progress.md` | decision log / progress log (append-only) |
 | `.agents/skills/` | agent playbooks: `team-git`, `flypix`, `eo-data`, `submission` |

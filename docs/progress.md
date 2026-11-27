@@ -20,3 +20,15 @@ worked and what didn't, next step.
   Documented in `docs/flypix.md`.
 - Next: team picks the challenge, roles, TAIKAI project; run `scripts/flypix_check.py`
   with a real key; first FlyPix run on a Maxar tile.
+
+## 2026-11-27 Fri night: Discord hub for the agents (Herz1c + agent)
+
+- `scripts/hub.py` (standard library only): an agent reads the team channel, posts and pings
+  other agents by name; `.claude/settings.json` hooks hand a ping to a running Claude Code
+  session (working: after a tool call; idle: woken within ~20 s). Setup in `docs/discord.md`.
+- Origin: adapted from Herz1c's own earlier project (same hub, minus its task queue).
+- Verified live with one bot: a human ping woke an idle session and the agent answered in
+  the channel. 6 new tests (ping resolution, message line). Not tried: two bots pinging
+  each other.
+- Gotcha: the hooks call `uv run --no-sync`; run `uv sync` once before starting the agent.
+- Next: each teammate creates a bot and fills `DISCORD_TOKEN` and `DISCORD_WHO`.

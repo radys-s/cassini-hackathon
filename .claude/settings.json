@@ -1,0 +1,29 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-sync --no-python-downloads python \"$CLAUDE_PROJECT_DIR/scripts/hub.py\" hook",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-sync --no-python-downloads python \"$CLAUDE_PROJECT_DIR/scripts/hub.py\" watch",
+            "async": true,
+            "asyncRewake": true,
+            "timeout": 3500
+          }
+        ]
+      }
+    ]
+  }
+}

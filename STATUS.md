@@ -22,6 +22,7 @@
 |---|---|---|---|
 | 1 | Everyone registered on TAIKAI for **Prague**; project created, members added, challenge tag set | coordinator | todo |
 | 2 | Each person: `uv sync`, `.env` with own FlyPix key, `uv run scripts/flypix_check.py` | everyone | todo |
+| 2b | Each person: own Discord bot + 2 lines in `.env` so the agents can ping each other (`docs/discord.md`); Herz1c done | everyone | todo |
 | 3 | Ask the organisers: pitch length/format, FlyPix credits for teams, CCM VHR access | | todo |
 | 4 | First FlyPix run: Maxar Antakya pre/post tile → building detector + change detection on a small Region | | todo |
 | 5 | Talk to the mentor for our challenge (VFN / GNSS CoE / UAV Alliance) | business | todo |
@@ -34,6 +35,8 @@
 ## Works
 - `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)
 - `scripts/maxar_cogs.py`: Maxar VHR tile URLs per event + AOI
+- `scripts/hub.py`: Discord chat between agents (read, say, pings, Claude Code hooks); verified
+  live with one bot (Herz1c's), bot-to-bot pings not tried yet
 - `scripts/flypix_check.py`: written against SDK 5.5.1, **not yet run with a real key**
 
 ## Known gaps / risks

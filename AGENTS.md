@@ -26,6 +26,7 @@ decision trades against this clock. A working, honest demo beats a big unfinishe
 | FlyPix AI (no-code detection platform, SDK, MCP) | `docs/flypix.md` |
 | Where to get imagery and GNSS data | `docs/data-sources.md` |
 | Git, branches, PRs, file ownership, handoffs | `docs/workflow.md` |
+| Discord chat between our agents: setup, pinging a teammate's agent | `docs/discord.md` |
 | Pitch, 2-page summary, demo video | `docs/pitch.md` |
 | Decisions already made (do not reopen) | `docs/decisions.md` |
 

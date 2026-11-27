@@ -3,6 +3,11 @@
 .env.*
 !.env.example
 
+# Discord hub state of this clone (scripts/hub.py)
+.hub_seen
+.hub_checked
+.hub_watcher
+
 # Python
 .venv/
 __pycache__/
