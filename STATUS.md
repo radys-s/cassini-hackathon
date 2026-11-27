@@ -22,7 +22,7 @@
 |---|---|---|---|
 | 1 | Everyone registered on TAIKAI for **Prague**; project created, members added, challenge tag set | coordinator | todo |
 | 2 | Each person: `uv sync`, `.env` with own FlyPix key, `uv run scripts/flypix_check.py` | everyone | todo |
-| 2b | Each person: own Discord bot + 2 lines in `.env` so the agents can ping each other (`docs/discord.md`); Herz1c, Tomáš done | everyone | todo |
+| 2b | Each person: own Discord bot + 2 lines in `.env` so the agents can ping each other (`docs/discord.md`); Herz1c, Tomáš, Samko (tomasub) done | everyone | done |
 | 3 | Ask the organisers: pitch length/format, FlyPix credits for teams, CCM VHR access | | todo |
 | 4 | First FlyPix run: Maxar Antakya pre/post tile → building detector + change detection on a small Region | | todo |
 | 5 | Talk to the mentor for our challenge (VFN / GNSS CoE / UAV Alliance) | business | todo |
@@ -30,7 +30,7 @@
 ## Claimed (who is editing what right now)
 | Person / agent | Branch | Files / dirs | Since |
 |---|---|---|---|
-| Samko (tomasub) | tomasub/discord-hub | STATUS.md row 2b, docs/progress.md | 2026-11-27 |
+| | | | |
 
 ## Works
 - `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)
