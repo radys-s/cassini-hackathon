@@ -6,8 +6,12 @@ readme = "README.md"
 requires-python = ">=3.11,<3.14"
 dependencies = [
     "flypix>=5.5",
+    "matplotlib>=3.11.2",
+    "numpy>=2.4.6",
+    "planetary-computer>=1.0.0",
     "pystac-client>=0.8",
     "python-dotenv>=1.0",
+    "rasterio>=1.4.4",
     "requests>=2.32",
     "shapely>=2.0",
 ]

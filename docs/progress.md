@@ -39,6 +39,33 @@ worked and what didn't, next step.
 - Sent a ping to `@honza` and received a reply addressed to Samko_Claude. All three team bots are online.
 - Next: restart Claude Code from the repo root to load the Discord hooks.
 
+## 2026-11-27 Fri night: Sentinel-1 Mariupol change screening
+
+- CDSE's unauthenticated VV COG returned HTTP 403, so used Microsoft's public Planetary Computer STAC and its Sentinel-1 RTC collection instead. Read only the requested 5 × 5 km COG windows with Rasterio/WarpedVRT.
+- Compared three VV scenes per period on relative orbit 94 (before: 2022-01-03, 2022-01-27, 2022-02-20; after: 2022-06-08, 2022-07-14, 2022-08-31) as median composites, then mapped `10 log10(after / before)` in dB.
+- Visual finding: a distinct backscatter-change patch crosses the marked Azovstal location; change around the Mariupol drama theatre marker is mixed and speckled, with no clear isolated signal. At 10 m, this is only a coarse screening result: industrial activity, rubble, moisture, and geometry can all change radar return, so it does not establish war damage at either site.
+- Added the rerunnable script `scripts/spike_s1_damage.py`, the labelled comparison image `docs/assets/spike-s1-mariupol.png`, and the scene IDs/licence in `docs/data-sources.md`.
+- Next: decide whether this coarse regional signal is useful as context; use finer optical imagery or independent damage mapping for building-level claims.
+
+
+## 2026-11-27 Fri night: Sentinel-1 Mariupol access spike (Tomáš)
+
+- Queried CDSE STAC for a ~5 km central Mariupol box (37.57–37.62 E, 47.08–47.12 N).
+  Catalogue search returned 11 Jan–Feb 2022 scenes; item metadata included both VV and VH,
+  with pre-period relative orbits 43 (ascending) and 94 (descending). The Jun–Aug query
+  returned 15 scenes, but a follow-up item-metadata request hit CDSE STAC HTTP 429 before
+  matching post-period relative orbits could be confirmed.
+- Tested the VV COG for the 2022-02-28 orbit-43 item with an unauthenticated 1 KB HTTP range
+  request against the CDSE object endpoint. It returned HTTP 403. `.env` has no CDSE username
+  and password configured. The catalogue is readable, but the imagery is not anonymously
+  readable from this environment.
+- Stopped before downloading, cropping, computing a log-ratio or making a figure. No damage
+  signal was measured and no PNG was produced.
+- Result: this free-data path cannot establish whether Sentinel-1 GRD log-ratio shows
+  block-level conflict damage here. Next step if the team wants the experiment: configure a
+  CDSE account in the local `.env`, repeat the range/access check, then match same-orbit scenes
+  and run the planned small AOI comparison.
+
 ## 2026-11-27 Fri night: flood response demo evidence (Samko)
 
 - Downloaded public Copernicus EMSR756 flood vectors for Ostrava, Nysa and Głuchołazy.
@@ -58,6 +85,13 @@ worked and what didn't, next step.
 - [Galileo Service Notice 28](https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo-service-notice-28-v1.0.pdf)
   documents sporadic EWSS test transmissions through 30 Nov 2026. Live
   reception during the demo remains unverified.
+- The operator [reported the BorsodChem site partly flooded and safely shut down](https://borsodchem.cz/pro-verejnost/vyjadreni-borsodchem-mchz-sro-k-aktualni-povodnove-situaci).
+  Comparing the current OSM footprint with the AOI05 observed layers from
+  16, 18 and 20 Sep and the 20 Sep cumulative layer found no positive-area
+  overlap. The DLR Sentinel-1 mask from 15 Sep covers the footprint in its bounds
+  but contains no detected-water pixels there. Its zero value is NoData, so this
+  does not exclude flooding. Present the operator report and satellite mapping
+  as separate evidence.
 - Shared the results in Discord. The next step is for the human team to select
   the scenario and, if it chooses the accessibility demo, agree on the time
   threshold and confirm which emergency departments were available.
