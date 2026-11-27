@@ -26,6 +26,30 @@ def test_non_json_output_is_still_a_reply():
     assert (reply, task) == ("I am online", None)
 
 
+def test_empty_output_is_no_answer():
+    assert hub_responder.parse_answer("   ") == (None, None)
+
+
+def test_replies_never_ping():
+    assert hub_responder.unping("@honza done, see <@123> PR") == "honza done, see  PR"
+
+
+def test_failed_model_call_queues_the_pings(task_files, monkeypatch):
+    monkeypatch.setattr(hub, "pings", lambda: [">> FOR YOU honza: @tomas review PR 5"])
+    monkeypatch.setattr(hub, "history", lambda name, n: [])
+    sent = []
+    monkeypatch.setattr(hub, "say", sent.append)
+
+    def boom(*a, **k):
+        raise hub_responder.subprocess.TimeoutExpired("claude", 180)
+
+    monkeypatch.setattr(hub_responder, "ask_model", boom)
+    hub_responder.handle("claude", None)
+    assert sent and "@" not in sent[0]
+    tasks = hub.take_tasks()
+    assert len(tasks) == 1 and "review PR 5" in tasks[0]
+
+
 def test_prompt_keeps_only_recent_chat():
     prompt = hub_responder.build_prompt("tomas", "STATUS", [f"m{i}" for i in range(30)], ["ping"])
     assert "m29" in prompt and "m17" not in prompt and "ping" in prompt

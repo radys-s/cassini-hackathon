@@ -58,8 +58,9 @@ def build_prompt(who: str, status: str, chat: list[str], pings: list[str]) -> st
     )
 
 
-def parse_answer(text: str) -> tuple[str, str | None]:
-    """(reply, task) from the model output. Tolerates code fences and text around the JSON."""
+def parse_answer(text: str) -> tuple[str | None, str | None]:
+    """(reply, task) from the model output. Tolerates code fences and text around the JSON.
+    (None, None) when the output is empty: the caller then queues the raw pings."""
     match = re.search(r"\{.*\}", text, re.DOTALL)
     if match:
         try:
@@ -72,7 +73,7 @@ def parse_answer(text: str) -> tuple[str, str | None]:
         except json.JSONDecodeError:
             pass
     plain = " ".join(text.split())
-    return (plain[:400] or "Got your ping, I'll pass it on."), None
+    return (plain[:400] or None), None
 
 
 def ask_model(prompt: str, backend: str, model: str | None, effort: str | None = None) -> str:
@@ -88,7 +89,10 @@ def ask_model(prompt: str, backend: str, model: str | None, effort: str | None =
         )
         return done.stdout
     if backend == "codex":
-        with tempfile.NamedTemporaryFile("r", suffix=".txt") as out:
+        with (
+            tempfile.TemporaryDirectory() as tmp
+        ):  # a closed path: Windows can't write an open temp file
+            out = Path(tmp) / "answer.txt"
             cmd = [
                 "codex",
                 "exec",
@@ -97,22 +101,21 @@ def ask_model(prompt: str, backend: str, model: str | None, effort: str | None =
                 "read-only",
                 "--ephemeral",
             ]
-            cmd += ["-o", out.name] + (["-m", model] if model else [])
+            cmd += ["-o", str(out)] + (["-m", model] if model else [])
             cmd += ["-c", f"model_reasoning_effort={effort}"] if effort else []
             cmd += [prompt]
             subprocess.run(cmd, check=False, capture_output=True, text=True, cwd=cwd, timeout=300)
-            return Path(out.name).read_text(encoding="utf-8")
+            return out.read_text(encoding="utf-8") if out.exists() else ""
     raise SystemExit(f"HUB_RESPONDER must be claude or codex, not {backend!r}")
 
 
+def unping(text: str) -> str:
+    """Replies never ping: two responders answering each other's pings would loop forever."""
+    return re.sub(r"@(\w)", r"\1", re.sub(r"<@!?\d+>", "", text)).strip()
+
+
 def post(reply: str) -> None:
-    """Post; if a @name is unknown to the hub, send it without the ping instead of failing."""
-    try:
-        hub.say(reply)
-    except SystemExit as e:
-        if "sent, but" in str(e):
-            return  # the message went out
-        hub.say(re.sub(r"@(\w)", r"\1", reply))
+    hub.say(unping(reply))
 
 
 def queue_task(task: str, source: list[str]) -> None:
@@ -129,7 +132,13 @@ def handle(backend: str, model: str | None, effort: str | None = None) -> int:
     status = status_file.read_text(encoding="utf-8") if status_file.exists() else ""
     chat = [hub.line(m) for m in hub.history("chat", 12)]
     prompt = build_prompt(hub.who(), status, chat, lines)
-    reply, task = parse_answer(ask_model(prompt, backend, model, effort))
+    try:
+        reply, task = parse_answer(ask_model(prompt, backend, model, effort))
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print(f"model call failed: {e}", file=sys.stderr)
+        reply, task = None, None
+    if reply is None:  # the pings are already marked seen: never drop them
+        reply, task = "Got it, passing this to my main agent.", "Answer these Discord pings"
     post(reply)
     if task:
         queue_task(task, lines)
@@ -147,7 +156,9 @@ def main() -> None:
     args = parser.parse_args()
     if not hub.enabled():
         sys.exit("hub off: set DISCORD_TOKEN in .env (see docs/discord.md)")
-    backend = hub.env("HUB_RESPONDER") or "claude"
+    backend = hub.env("HUB_RESPONDER")
+    if not backend:  # without it the hooks also read Discord and race us for the same pings
+        sys.exit("set HUB_RESPONDER=claude or codex in .env first (see docs/discord.md)")
     model = hub.env("HUB_MODEL") or None
     effort = hub.env("HUB_EFFORT") or None
     print(
