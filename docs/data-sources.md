@@ -1,0 +1,78 @@
+# Data sources
+
+Rule: every dataset in the demo gets a row in **Used in the project** at the bottom
+(name, link, licence, what we used it for). The submission must list all APIs, SDKs and
+libraries.
+
+## EU space data (the jury wants to see these)
+
+### Copernicus Data Space Ecosystem (CDSE): main source
+Free account: https://dataspace.copernicus.eu (each teammate makes their own).
+
+| Tool | Use it for | Auth |
+|---|---|---|
+| **Copernicus Browser** https://browser.dataspace.copernicus.eu | look at scenes, compare dates, export images. Fastest way to find the demo image | account for download |
+| **STAC catalogue** `https://stac.dataspace.copernicus.eu/v1` | scripted search. `uv run scripts/cdse_search.py prague 2026-10-01 2026-11-27` | **none** |
+| **Sentinel Hub APIs** (Process, Catalog, Statistical) `https://sh.dataspace.copernicus.eu` | download a cropped, ready GeoTIFF of an AOI (perfect FlyPix input) | OAuth client from the dashboard https://shapps.dataspace.copernicus.eu/dashboard/ |
+| **openEO** `https://openeo.dataspace.copernicus.eu` | server-side time series and indices (NDVI, flood masks) from Python | account (OIDC) |
+| **JupyterLab** on CDSE | notebooks next to the data, no downloads | account |
+| **S3 / OData** | full original products (large) | account / S3 keys |
+
+Verified 2026-11-27: STAC search returns Sentinel-2 L2A and Sentinel-1 GRD (as COGs)
+over Prague for Oct–Nov 2026. Collections include `sentinel-1-grd`, `sentinel-2-l2a`,
+`sentinel-2-l1c`, `sentinel-3-*`, `sentinel-5p-*`, and **CCM** (`ccm-optical`,
+`ccm-sar`: Copernicus Contributing Missions, very high resolution, access restricted;
+ask the organisers whether hackathon teams get a quota).
+
+Sentinel cheat sheet:
+
+| Mission | What | Resolution / revisit | Good for |
+|---|---|---|---|
+| Sentinel-1 | C-band SAR radar, sees through clouds and at night | 10 m / ~6–12 days | floods, ships, damage (coherence change), ground deformation |
+| Sentinel-2 | optical, 13 bands | 10 m (RGB, NIR) / ~5 days | change detection, vegetation, burn scars, new tracks and clearings |
+| Sentinel-3 | ocean/land colour, temperature | 300 m+ / daily | fires, large-scale |
+| Sentinel-5P | atmosphere (NO2, CO, SO2) | ~5 km / daily | industrial activity, fires, explosions |
+
+### Copernicus services (ready-made products)
+- **Copernicus Emergency Management Service, Rapid Mapping**
+  https://rapidmapping.emergency.copernicus.eu/ : damage grading maps and vectors for
+  past activations (earthquakes, floods, conflicts). Great as **ground truth** to
+  measure our detector.
+- **Copernicus Land Monitoring Service** https://land.copernicus.eu : land cover,
+  imperviousness, Urban Atlas.
+- APEx algorithm catalogue (ESA) https://apex.esa.int/ : ready EO algorithms that
+  run on CDSE.
+
+### Galileo / EGNOS
+- Galileo services: Open Service, **OSNMA** (navigation message authentication against
+  spoofing), **HAS** (free high-accuracy corrections, ~20 cm), timing. Service status
+  and documentation: https://www.gsc-europa.eu/
+- Android raw GNSS measurements (Android 7+ phones; GnssLogger app) give the
+  constellation per satellite and C/N0 (AGC on newer phones). That is enough to prove Galileo is used and
+  to spot jamming.
+- EGNOS: SBAS corrections over Europe (aviation, precision agriculture).
+- Jamming context: https://gpsjam.org/ (daily map from ADS-B aircraft data).
+
+## High-resolution imagery for FlyPix (objects need 0.1–0.5 m)
+
+| Source | Resolution | Licence | How |
+|---|---|---|---|
+| **Maxar Open Data** STAC `https://maxar-opendata.s3.amazonaws.com/events/catalog.json` | ~0.3–0.5 m | **CC BY-NC 4.0** (non-commercial; fine for a hackathon demo, say it in the pitch) | `uv run scripts/maxar_cogs.py --events`, then `uv run scripts/maxar_cogs.py <event> --bbox w,s,e,n` lists tile URLs and dates. 55 disaster events with pre/post COGs, e.g. `Kahramanmaras-turkey-earthquake-23`, `Earthquake-Myanmar-March-2025`, `Floods-Spain-Oct24`. Paste a COG URL into FlyPix > Import External Imagery > Public COG. Verified: Antakya (`--bbox 36.15,36.19,36.18,36.22`) has tiles from 2021-09 and 2022-12 (before) and 2023-02-08/11 (after), ~70 MB each, 0.5–0.8 m |
+| **ČÚZK orthophoto (Czechia)** WMTS `https://ags.cuzk.cz/arcgis1/rest/services/ORTOFOTO_WM/MapServer/WMTS/1.0.0/WMTSCapabilities.xml` | 12.5–25 cm | open (ČÚZK, attribution) | FlyPix > Import External Imagery > WMTS. Aerial, not space data, so use it as a complement |
+| **Sentinel-2 public COGs** (Element84 Earth Search on AWS) | 10 m | Copernicus open licence | `uv run scripts/cdse_search.py <aoi> <from> <to> --source earth-search` prints `TCI.tif` true-colour URLs (a full tile is ~250 MB). FlyPix Public COG import, segmentation only |
+| FlyPix Data Market | 0.3–30 m | paid / request | in app; per the Playbook it also lets you browse Copernicus imagery |
+| Drone footage | 1–30 cm | ours | only if someone brings a drone |
+
+## Context data
+- **OpenStreetMap**: roads, hospitals, bridges. Czechia extract:
+  https://download.geofabrik.de/europe/czech-republic.html, or Overpass API for small
+  areas. ODbL licence (attribution).
+- IPR Praha open data (Prague geodata), data.gov.cz (Czech national catalogue).
+- CASSINI code repository (old projects and notebooks): https://github.com/cassinihackathons
+- KINEIS satellite IoT connectivity (offered by CASSINI for live tests).
+
+## Used in the project
+
+| Dataset | Link | Licence | Used for | Added by |
+|---|---|---|---|---|
+| _(add a row when you use something)_ | | | | |

@@ -1,0 +1,29 @@
+[project]
+name = "cassini-hackathon"
+version = "0.1.0"
+description = "CASSINI Hackathon CZ 2026 (Prague): EU Space for Peace and Resilience"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "flypix>=5.5",
+    "pystac-client>=0.8",
+    "python-dotenv>=1.0",
+    "requests>=2.32",
+    "shapely>=2.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cassini"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
