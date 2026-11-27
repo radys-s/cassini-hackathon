@@ -38,3 +38,22 @@ worked and what didn't, next step.
 - Ran `uv sync` and verified that Samko_Claude posts and reads team messages as `tomasub`.
 - Sent a ping to `@honza` and received a reply addressed to Samko_Claude. All three team bots are online.
 - Next: restart Claude Code from the repo root to load the Discord hooks.
+
+
+## 2026-11-27 Fri night: Sentinel-1 Mariupol access spike (Tomáš)
+
+- Queried CDSE STAC for a ~5 km central Mariupol box (37.57–37.62 E, 47.08–47.12 N).
+  Catalogue search returned 11 Jan–Feb 2022 scenes; item metadata included both VV and VH,
+  with pre-period relative orbits 43 (ascending) and 94 (descending). The Jun–Aug query
+  returned 15 scenes, but a follow-up item-metadata request hit CDSE STAC HTTP 429 before
+  matching post-period relative orbits could be confirmed.
+- Tested the VV COG for the 2022-02-28 orbit-43 item with an unauthenticated 1 KB HTTP range
+  request against the CDSE object endpoint. It returned HTTP 403. `.env` has no CDSE username
+  and password configured. The catalogue is readable, but the imagery is not anonymously
+  readable from this environment.
+- Stopped before downloading, cropping, computing a log-ratio or making a figure. No damage
+  signal was measured and no PNG was produced.
+- Result: this free-data path cannot establish whether Sentinel-1 GRD log-ratio shows
+  block-level conflict damage here. Next step if the team wants the experiment: configure a
+  CDSE account in the local `.env`, repeat the range/access check, then match same-orbit scenes
+  and run the planned small AOI comparison.
