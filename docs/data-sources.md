@@ -76,3 +76,6 @@ Sentinel cheat sheet:
 | Dataset | Link | Licence | Used for | Added by |
 |---|---|---|---|---|
 | _(add a row when you use something)_ | | | | |
+| Copernicus EMSR756 observed and cumulative flood extent | [Activation and product metadata](https://rapidmapping.emergency.copernicus.eu/backend/dashboard-api/public-activations/?code=EMSR756) | [Copernicus EMS terms](https://mapping.emergency.copernicus.eu/terms-and-conditions/) and [product attribution](https://mapping.emergency.copernicus.eu/about/citation-guidelines/) | Historical flood screening: Ostrava AOI05 DEL_MONIT02 (2024-09-20), Nysa AOI03 DEL_PRODUCT (2024-09-15), Głuchołazy AOI20 GRA_PRODUCT (2024-09-24) | Samko |
+| OpenStreetMap road network via OSRM | [FOSSGIS routing service](https://routing.openstreetmap.de/about.html) | ODbL for OpenStreetMap data, credit © OpenStreetMap contributors | Current-road sample routes for the historical Ostrava flood comparison | Samko |
+| DLR ZKI P02 Sentinel-1 flood mask and Sentinel-2 reference water mask | [ACT166 P02 archive and accompanying terms](https://services.zki.dlr.de/en/activations/items/ACT166/) | See the disclaimer and attribution in the archive | Verified GeoTIFF download and geographic bounds for the 2024-09-15 Czech–Polish flood case. Raster values were not used in the routing comparison. | Samko |

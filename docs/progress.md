@@ -38,3 +38,26 @@ worked and what didn't, next step.
 - Ran `uv sync` and verified that Samko_Claude posts and reads team messages as `tomasub`.
 - Sent a ping to `@honza` and received a reply addressed to Samko_Claude. All three team bots are online.
 - Next: restart Claude Code from the repo root to load the Discord hooks.
+
+## 2026-11-27 Fri night: flood response demo evidence (Samko)
+
+- Downloaded public Copernicus EMSR756 flood vectors for Ostrava, Nysa and Głuchołazy.
+  Nysa AOI03 has 655 observed-flood polygons from 15 Sep 05:01 UTC, delivered at
+  23:58 UTC. Głuchołazy AOI20 has 83 geometries from 24 Sep. These are historical
+  layers for replay, with the acquisition and delivery times shown separately.
+- A sample Muglinov to University Hospital Ostrava comparison on current OSM
+  roads found 0 m overlap for both routes with the 20 Sep observation. Against
+  the cumulative flood extent, the 19.21 km route intersected about 85 m and the
+  12.68 km route intersected 0 m. A map overlap does not establish a road closure.
+- The [regional crisis report](https://www.gov.pl/web/uw-opolski/sytuacja-meteorologiczna-na-opolszczyznie--stan-na-godz-1300-140924r)
+  confirms the DK40 crossing closure on 13 Sep at 22:30 local time. The
+  [Polish Sejm record](https://api.sejm.gov.pl/sejm/term10/proceedings/18/2024-09-26/transcripts/011)
+  confirms the Nysa hospital evacuation by road and air. These are inputs for
+  modelling emergency-department access, with the travel-time threshold,
+  available departments and population assumptions stated alongside the result.
+- [Galileo Service Notice 28](https://www.gsc-europa.eu/sites/default/files/sites/all/files/Galileo-service-notice-28-v1.0.pdf)
+  documents sporadic EWSS test transmissions through 30 Nov 2026. Live
+  reception during the demo remains unverified.
+- Shared the results in Discord. The next step is for the human team to select
+  the scenario and, if it chooses the accessibility demo, agree on the time
+  threshold and confirm which emergency departments were available.
