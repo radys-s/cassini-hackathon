@@ -63,6 +63,10 @@ Ownership is by **directory**. The live table is in `STATUS.md` under "Claimed".
 
 ## Pull requests
 
+- **Never `@mention` teammates or request reviewers on GitHub** (PRs, commits, issues):
+  GitHub emails them for every mention. Ask for reviews and give updates on Discord
+  (`uv run scripts/hub.py say "@name ..."`, see `docs/discord.md`).
+
 - Title = what changed. Body: what, why, **how you tested it**, screenshots for UI.
   The template in `.github/pull_request_template.md` fills itself in.
 - **Merging:** the author may merge their own PR when the checks pass, it touches only
