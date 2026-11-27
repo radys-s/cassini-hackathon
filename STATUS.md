@@ -30,7 +30,7 @@
 ## Claimed (who is editing what right now)
 | Person / agent | Branch | Files / dirs | Since |
 |---|---|---|---|
-| | | | |
+| Samko (tomasub) | tomasub/alert-footprint-evidence | STATUS.md research note, docs/ideas/nysa-alert-footprint.md, docs/progress.md, docs/data-sources.md | 2026-11-27 |
 
 ## Works
 - `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)
