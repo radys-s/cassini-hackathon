@@ -30,7 +30,7 @@
 ## Claimed (who is editing what right now)
 | Person / agent | Branch | Files / dirs | Since |
 |---|---|---|---|
-| | | | |
+| tomas / implementation agent | tomas/spike-s1-damage | `scripts/spike_s1_damage.py`, `docs/progress.md`, `docs/data-sources.md`, `STATUS.md`, `pyproject.toml`, `uv.lock`, `docs/assets/spike-s1-mariupol.png` | 2026-11-27 21:00 UTC |
 
 ## Works
 - `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)
