@@ -57,8 +57,9 @@ Sentinel cheat sheet:
 
 | Source | Resolution | Licence | How |
 |---|---|---|---|
-| **Maxar Open Data** STAC `https://maxar-opendata.s3.amazonaws.com/events/catalog.json` | ~0.3–0.5 m | **CC BY-NC 4.0** (non-commercial; fine for a hackathon demo, say it in the pitch) | 56 disaster events with pre/post COGs, e.g. `Kahramanmaras-turkey-earthquake-23`, `Earthquake-Myanmar-March-2025`, `Floods-Spain-Oct24`. Paste a COG URL into FlyPix > Import External Imagery > Public COG |
+| **Maxar Open Data** STAC `https://maxar-opendata.s3.amazonaws.com/events/catalog.json` | ~0.3–0.5 m | **CC BY-NC 4.0** (non-commercial; fine for a hackathon demo, say it in the pitch) | `uv run scripts/maxar_cogs.py --events`, then `uv run scripts/maxar_cogs.py <event> --bbox w,s,e,n` lists tile URLs and dates. 55 disaster events with pre/post COGs, e.g. `Kahramanmaras-turkey-earthquake-23`, `Earthquake-Myanmar-March-2025`, `Floods-Spain-Oct24`. Paste a COG URL into FlyPix > Import External Imagery > Public COG. Verified: Antakya (`--bbox 36.15,36.19,36.18,36.22`) has tiles from 2021-09 and 2022-12 (before) and 2023-02-08/11 (after), ~70 MB each, 0.5–0.8 m |
 | **ČÚZK orthophoto (Czechia)** WMTS `https://ags.cuzk.cz/arcgis1/rest/services/ORTOFOTO_WM/MapServer/WMTS/1.0.0/WMTSCapabilities.xml` | 12.5–25 cm | open (ČÚZK, attribution) | FlyPix > Import External Imagery > WMTS. Aerial, not space data, so use it as a complement |
+| **Sentinel-2 public COGs** (Element84 Earth Search on AWS) | 10 m | Copernicus open licence | `uv run scripts/cdse_search.py <aoi> <from> <to> --source earth-search` prints `TCI.tif` true-colour URLs (a full tile is ~250 MB). FlyPix Public COG import, segmentation only |
 | FlyPix Data Market | 0.3–30 m | paid / request | in app; per the Playbook it also lets you browse Copernicus imagery |
 | Drone footage | 1–30 cm | ours | only if someone brings a drone |
 

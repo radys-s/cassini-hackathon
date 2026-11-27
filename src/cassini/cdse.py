@@ -1,8 +1,17 @@
-"""Copernicus Data Space Ecosystem (CDSE) helpers. Catalogue search needs no account."""
+"""Sentinel scene search. Catalogue search needs no account.
+
+Two STAC catalogues with the same Copernicus Sentinel data:
+- "cdse": the official Copernicus Data Space Ecosystem (downloads need a CDSE account)
+- "earth-search": Element84 on AWS, Sentinel-2 L2A as **public COGs**; the `visual`
+  (true colour) URL can be pasted straight into FlyPix > Import External Imagery > Public COG
+"""
 
 from pystac_client import Client
 
-STAC_URL = "https://stac.dataspace.copernicus.eu/v1"
+STAC_URLS = {
+    "cdse": "https://stac.dataspace.copernicus.eu/v1",
+    "earth-search": "https://earth-search.aws.element84.com/v1",
+}
 
 
 def search(
@@ -12,6 +21,7 @@ def search(
     collection: str = "sentinel-2-l2a",
     max_cloud: float | None = 30,
     limit: int = 20,
+    source: str = "cdse",
 ) -> list[dict]:
     """Scenes over bbox between start and end (YYYY-MM-DD).
 
@@ -23,7 +33,7 @@ def search(
     else:
         query = {"eo:cloud_cover": {"lte": max_cloud}}
         sortby = [{"field": "properties.eo:cloud_cover", "direction": "asc"}]
-    search = Client.open(STAC_URL).search(
+    search = Client.open(STAC_URLS[source]).search(
         collections=[collection],
         bbox=bbox,
         datetime=f"{start}/{end}",
@@ -37,6 +47,7 @@ def search(
             "datetime": item.properties.get("datetime"),
             "cloud": item.properties.get("eo:cloud_cover"),
             "assets": sorted(item.assets),
+            "visual": item.assets["visual"].href if "visual" in item.assets else None,
         }
         for item in search.items()
     ]

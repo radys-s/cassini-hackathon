@@ -51,6 +51,8 @@ Sources for each: `docs/data-sources.md`.
      a Maxar Open Data COG) or **WMTS** (paste the service URL and pick a layer, e.g. the
      ČÚZK orthophoto). External rasters can be trained on and inferred on, but not
      downloaded again.
+   - ready-made public COG URLs: `uv run scripts/maxar_cogs.py ...` (VHR, objects) and
+     `uv run scripts/cdse_search.py ... --source earth-search` (Sentinel-2, 10 m).
    - dropping a `.geojson` creates a "Rasterless" layer (annotations only, no inference).
 3. **Try an existing model first:** Workspace > Controls > **Apply AI Model** > pick a
    model (Official tab: e.g. the building detector) > **Regions** (draw a small area) >
