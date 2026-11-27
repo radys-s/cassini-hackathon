@@ -133,7 +133,7 @@ def handle(backend: str, model: str | None, effort: str | None = None) -> int:
     post(reply)
     if task:
         queue_task(task, lines)
-    print(f"answered {len(lines)} ping(s)" + (f"; queued task: {task}" if task else ""))
+    print(f"answered {len(lines)} ping(s)" + (f"; queued task: {task}" if task else ""), flush=True)
     return len(lines)
 
 
@@ -150,7 +150,10 @@ def main() -> None:
     backend = hub.env("HUB_RESPONDER") or "claude"
     model = hub.env("HUB_MODEL") or None
     effort = hub.env("HUB_EFFORT") or None
-    print(f"responder on: {backend} {model or '(default model)'} effort {effort or 'default'}")
+    print(
+        f"responder on: {backend} {model or '(default model)'} effort {effort or 'default'}",
+        flush=True,
+    )
     while True:
         try:
             handle(backend, model, effort)
