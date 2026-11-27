@@ -31,6 +31,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SEEN = ROOT / ".hub_seen"  # id of the newest #chat message already shown here
 CHECKED = ROOT / ".hub_checked"  # time of the last hook check (throttle)
 WATCHER = ROOT / ".hub_watcher"  # token of the newest idle watcher; older ones quit
+TASKS = (
+    ROOT / ".hub_tasks"
+)  # work queued by scripts/hub_responder.py for the main session (JSON lines)
+TAKEN = ROOT / ".hub_tasks_taken"  # how many lines of TASKS were already handed over
 
 
 def env(key, default=None):
@@ -222,9 +226,29 @@ def pings():
     return [line(m) for m in msgs if any(u["id"] == me() for u in m.get("mentions", []))]
 
 
+def take_tasks():
+    """New tasks from the cheap responder (scripts/hub_responder.py), each handed over once."""
+    if not TASKS.exists():
+        return []
+    rows = TASKS.read_text(encoding="utf-8").splitlines()
+    done = int(TAKEN.read_text() or 0) if TAKEN.exists() else 0
+    TAKEN.write_text(str(len(rows)))
+    out = []
+    for row in rows[done:]:
+        t = json.loads(row)
+        out.append(
+            f">> FOR YOU {t['time']} task queued by your Discord responder: {t['task']} "
+            f"(from: {' | '.join(t['from'])})"
+        )
+    return out
+
+
 def quiet_pings():
-    """pings() for hooks: any failure (no token, Discord down) is just no pings."""
+    """pings() for hooks: any failure (no token, Discord down) is just no pings. With HUB_RESPONDER
+    set, the responder owns Discord and the hooks only pass on the tasks it queued."""
     try:
+        if env("HUB_RESPONDER"):
+            return take_tasks()
         return pings() if enabled() else []
     except (SystemExit, OSError, ValueError, KeyError, TypeError):
         return []
