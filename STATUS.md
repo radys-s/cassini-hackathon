@@ -40,7 +40,7 @@
   live with one bot (Herz1c's), bot-to-bot pings not tried yet
 - `scripts/flypix_check.py`: written against SDK 5.5.1, **not yet run with a real key**
 
-- Samko verified flood evidence for Ostrava, Nysa and Głuchołazy. See the [progress log](docs/progress.md#2026-11-27-fri-night-flood-response-demo-evidence-samko). Demo selection is pending.
+- Samko verified flood evidence for Ostrava, Nysa and Głuchołazy. See the [progress log](docs/progress.md#2026-11-27-fri-night-flood-response-demo-evidence-samko). Samko also measured the [Nysa alert footprint and evidence timeline](docs/ideas/nysa-alert-footprint.md). Demo selection is pending.
 
 ## Known gaps / risks
 - FlyPix credit budget unknown. Judging rubric is the 2024 Rules of Contest (assumed

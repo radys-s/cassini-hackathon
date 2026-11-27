@@ -95,3 +95,13 @@ worked and what didn't, next step.
 - Shared the results in Discord. The next step is for the human team to select
   the scenario and, if it chooses the accessibility demo, agree on the time
   threshold and confirm which emergency departments were available.
+
+## 2026-11-27 Fri night: Nysa warning review experiment (Samko)
+
+- Compared the documented county SMS scope with quantized enclosing ellipses for
+  the stated municipality. Equal-area candidates included different groups of
+  residents outside the target. Checked both the 2020 and 2025 GHS-POP grids.
+- Confirmed that two pre-rescission GFM products contained NoData in the Nysa
+  windows. The later Rapid Mapping update was unavailable at decision time.
+- [Research, inputs and limitations](ideas/nysa-alert-footprint.md). Next:
+  validate the one-draft rehearsal with a crisis operator if the team picks it.
