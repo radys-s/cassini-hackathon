@@ -17,14 +17,18 @@ parser.add_argument("start", help="YYYY-MM-DD")
 parser.add_argument("end", help="YYYY-MM-DD")
 parser.add_argument("--collection", default="sentinel-2-l2a", help="e.g. sentinel-1-grd")
 parser.add_argument("--max-cloud", type=float, default=30)
-parser.add_argument("--no-cloud", action="store_true", help="skip the cloud filter (SAR)")
+parser.add_argument("--no-cloud", action="store_true", help="skip the cloud filter")
 parser.add_argument("--limit", type=int, default=20)
 parser.add_argument("--source", choices=list(STAC_URLS), default="cdse")
 parser.add_argument("--json", action="store_true", help="print JSON instead of a table")
 args = parser.parse_args()
 
+try:
+    bbox = parse_bbox(args.bbox)
+except ValueError as e:
+    parser.error(str(e))
 rows = search(
-    parse_bbox(args.bbox),
+    bbox,
     args.start,
     args.end,
     collection=args.collection,
@@ -37,7 +41,8 @@ if args.json:
 else:
     for r in rows:
         cloud = "-" if r["cloud"] is None else f"{r['cloud']:.0f}%"
-        print(f"{r['datetime'][:16]}  cloud {cloud:>4}  {r['id']}")
+        print(f"{(r['datetime'] or '?')[:16]}  cloud {cloud:>4}  {r['id']}")
         if r["visual"] and args.source == "earth-search":
             print(f"    public COG: {r['visual']}")
-    print(f"{len(rows)} scene(s). Open them in https://browser.dataspace.copernicus.eu")
+    hint = " Open them in https://browser.dataspace.copernicus.eu" if args.source == "cdse" else ""
+    print(f"{len(rows)} scene(s).{hint}")

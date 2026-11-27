@@ -12,7 +12,7 @@ worked and what didn't, next step.
   (`docs/data-sources.md`).
 - Environment: uv + Python 3.12, `flypix` SDK 5.5.1, pystac-client. Scripts verified
   live: CDSE STAC search (Sentinel-2/1 over Prague), Earth Search public Sentinel-2
-  COGs, Maxar Open Data VHR tiles (Antakya pre/post, 35 s per search). 9 tests pass.
+  COGs, Maxar Open Data VHR tiles (Antakya pre/post, 35 s per search). 15 tests pass.
 - Not verified: FlyPix with a real key (no key in this session), Sentinel Hub
   downloads (need an OAuth client).
 - Finding: the FlyPix public docs use old SDK method names (`list_tenants`,

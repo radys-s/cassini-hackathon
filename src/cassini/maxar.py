@@ -4,6 +4,7 @@ Catalogue: event collection -> acquisition collections -> items (one COG tile ea
 The `visual` asset is an RGB COG that FlyPix imports via Import External Imagery > Public COG.
 """
 
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urljoin
 
@@ -42,13 +43,21 @@ def tiles(event: str, bbox: tuple[float, float, float, float] | None = None) -> 
         extents = acq.get("extent", {}).get("spatial", {}).get("bbox", [])
         if bbox and extents and not any(bbox_intersects(tuple(e), bbox) for e in extents):
             return []  # skip fetching every tile of an acquisition far from the AOI
-        return [(url, _get(url)) for url in _links(acq, acq_url, "item")]
+        pairs = []
+        for url in _links(acq, acq_url, "item"):
+            try:
+                pairs.append((url, _get(url)))
+            except requests.RequestException as e:  # one bad tile must not sink the search
+                print(f"skipped {url}: {e}", file=sys.stderr)
+        return pairs
 
     with ThreadPoolExecutor(max_workers=16) as pool:
         pairs = [pair for batch in pool.map(items_of, acquisitions) for pair in batch]
 
     rows = []
     for url, item in pairs:
+        if "visual" not in item.get("assets", {}):
+            continue  # pan/multispectral-only item, no RGB COG for FlyPix
         if bbox and not bbox_intersects(tuple(item["bbox"]), bbox):
             continue
         rows.append(

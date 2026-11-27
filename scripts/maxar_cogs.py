@@ -21,7 +21,11 @@ args = parser.parse_args()
 if args.events or not args.event:
     print("\n".join(events()))
     raise SystemExit
-rows = tiles(args.event, parse_bbox(args.bbox) if args.bbox else None)
+try:
+    bbox = parse_bbox(args.bbox) if args.bbox else None
+except ValueError as e:
+    parser.error(str(e))
+rows = tiles(args.event, bbox)
 if args.json:
     print(json.dumps(rows, indent=2))
 else:

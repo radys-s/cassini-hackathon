@@ -41,6 +41,8 @@ uv run scripts/maxar_cogs.py Kahramanmaras-turkey-earthquake-23 --bbox 36.15,36.
 Cropped GeoTIFF from CDSE (needs `SH_CLIENT_ID`/`SH_CLIENT_SECRET` from the Sentinel Hub
 dashboard; **not tested in this repo yet**; verify the output opens before you rely on it):
 ```python
+from pathlib import Path
+
 import requests
 from cassini.config import env
 
@@ -86,7 +88,8 @@ r = requests.post(
     timeout=120,
 )
 r.raise_for_status()
-open("data/raw/prague_s2.tif", "wb").write(r.content)
+Path("data/raw").mkdir(parents=True, exist_ok=True)
+Path("data/raw/prague_s2.tif").write_bytes(r.content)
 ```
 
 Server-side time series and indices: openEO at `https://openeo.dataspace.copernicus.eu`

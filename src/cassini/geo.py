@@ -9,7 +9,10 @@ AOIS: dict[str, tuple[float, float, float, float]] = {
 
 
 def parse_bbox(text: str) -> tuple[float, float, float, float]:
-    """Parse an AOI name from AOIS or 'west,south,east,north' in WGS84 degrees."""
+    """Parse an AOI name from AOIS or 'west,south,east,north' in WGS84 degrees.
+
+    Boxes crossing the 180° meridian are not supported (not needed for Europe).
+    """
     if text in AOIS:
         return AOIS[text]
     parts = [p.strip() for p in text.split(",")]

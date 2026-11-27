@@ -44,7 +44,7 @@ def main() -> None:
 try:
     main()
 except FlyPixDefaultError as e:
-    if getattr(e, "status_code", None) == 401 or "401" in str(e):
+    if getattr(e, "status_code", None) == 401:
         raise SystemExit(
             "FlyPix rejected the key (401). Create a new one at app.flypix.ai/account/api-keys"
         )
