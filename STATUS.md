@@ -30,7 +30,7 @@
 ## Claimed (who is editing what right now)
 | Person / agent | Branch | Files / dirs | Since |
 |---|---|---|---|
-| | | | |
+| Tomáš | `tomas/team-workflow` | Workflow docs, project skills, and status | 27 Nov |
 
 ## Works
 - `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)
