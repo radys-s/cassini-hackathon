@@ -15,22 +15,24 @@ profile**, and "Quality of the team" is a third of the score, so write real role
 
 ## Branches
 
-```
-main                 always runs, always demo-able; only via PR
-dev/<name>           personal scratch branches (optional, long-lived): dev/tomas, dev/herz1c, dev/samko
-<name>/<topic>       short-lived task branches, e.g. tomas/flypix-damage, samko/map-ui
+| Branch | Role |
+|---|---|
+| `main` | Shared demo and handoff baseline. Changes arrive through reviewed PRs. |
+| `dev/tomas`, `dev/herz1c`, `dev/samko` | Long-lived teammate branches for assembling related work. Each owner decides when to use theirs. |
+| `<name>/<topic>` | Isolated task branch for one deliverable or experiment. |
+
+Independent work starts from `origin/main`. If it depends on unpublished work already on a
+teammate's `dev/<name>`, start from that branch and target it in the first PR. Once the
+related work is ready, the owner opens a PR from `dev/<name>` to `main`. Review the complete
+diff before opening that integration PR. Keep unrelated work on separate task branches.
+
+```bash
+git fetch origin
+git switch -c tomas/evidence-replay origin/main
 ```
 
-- **Default flow:** branch `<name>/<topic>` from fresh `main` → commits → PR to `main`
-  → merge → delete the branch. Aim for a PR every 1–3 hours. Short branches don't
-  conflict.
-- **Personal branch** (`dev/tomas`, `dev/herz1c`, `dev/samko`): a scratch space for when you don't
-  want a PR per step. Sync it with `git merge origin/main` (never rebase a pushed branch).
-  Why `dev/` and not just `tomas`: git cannot have a branch `tomas` next to
-  `tomas/<topic>` (a ref name can't be both a file and a folder).
-- **Parallel agents on one laptop:** one git worktree per agent so they never share a
-  working directory:
-  `git worktree add ../cassini-<topic> -b <name>/<topic> origin/main`.
+For concurrent work on the same machine, use one worktree per agent. Bring `origin/main`
+into a published personal branch with a merge when needed.
 
 ## Ownership (avoid merge hell)
 
@@ -47,6 +49,18 @@ Ownership is by **directory**. The live table is in `STATUS.md` under "Claimed".
   first) or ask in the team chat.
 - `STATUS.md` is the one file everyone edits. Keep your edits to your own rows, pull
   right before you edit, and push right after.
+
+## Evidence and decisions
+
+- Use one `docs/ideas/<topic>.md` per substantial experiment. Record the question, baseline,
+  sources, observed result, and what would change the recommendation. Keep reproducible
+  negative results. Add dataset provenance to `docs/data-sources.md`.
+- If teammates are testing competing approaches, use the same case and baseline so the
+  integrator can compare their results. Give each approach its own file and owner.
+- Discuss and coordinate in Discord. Before handoff, link the evidence from the PR or
+  progress log. Record a product decision in `docs/decisions.md` only once the team confirms it.
+- The feature owner coordinates integration and the `STATUS.md` handoff. The author of a
+  single independent task can fill this role.
 
 ## Commits
 

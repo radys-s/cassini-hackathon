@@ -3,15 +3,17 @@
 > The current state, rewritten (not appended) whenever it changes. History lives in
 > `docs/progress.md`. Pull before you edit, push right after, and touch only your rows.
 
-**Last update:** 2026-11-27 Fri ~21:00 · **Time left:** until Sun 29 Nov 15:00 (submission)
+**Last update:** 2026-11-27 Fri night · **Time left:** until Sun 29 Nov 15:00 (submission)
 
 ## Decided
 - Environment: uv + Python 3.12, `src/cassini`, scripts for Sentinel, Maxar and FlyPix.
-- Git flow: `<name>/<topic>` branches → PR → `main` (`docs/workflow.md`).
+- Git flow: independent task branches go to `main` by PR. Dependent work can go through the owner’s `dev/<name>` branch ([workflow](docs/workflow.md)).
 
 ## To decide now (team, Friday evening)
-1. **Challenge + idea.** Recommendation: **A, damage-aware routing for responders and
-   hospitals (challenge 2)**, see `docs/challenges.md`.
+1. **Challenge + idea.** Discussion shortlist: Pixel Proof (historical claim verification),
+   Next Survey (VFN access verification), and the [Nysa warning rehearsal](docs/ideas/nysa-alert-footprint.md).
+   Pixel Proof leads if the team can show a defensible satellite-based verdict end to end.
+   Team selection and the challenge tag are pending.
 2. **Roles** (at least 1 business + 1 technical, which the rules require) and the
    **team coordinator** for TAIKAI.
 3. Frontend: a static web map (MapLibre) or Streamlit? Recommendation: Streamlit if
@@ -30,7 +32,7 @@
 ## Claimed (who is editing what right now)
 | Person / agent | Branch | Files / dirs | Since |
 |---|---|---|---|
-| Tomáš | `tomas/team-workflow` | Workflow docs, project skills, and status | 27 Nov |
+| | | | |
 
 ## Works
 - `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)

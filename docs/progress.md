@@ -105,3 +105,12 @@ worked and what didn't, next step.
   windows. The later Rapid Mapping update was unavailable at decision time.
 - [Research, inputs and limitations](ideas/nysa-alert-footprint.md). Next:
   validate the one-draft rehearsal with a crisis operator if the team picks it.
+
+## 2026-11-27 Fri night: team workflow refresh
+
+- Adapted the AlgoTrade team-branch and experiment handoff pattern. CASSINI can integrate
+  dependent tasks on the existing personal branches while independent tasks can land directly
+  through a PR to main.
+- Added the evidence-review skill for reproducible checks, source coverage, and durable
+  Discord handoffs. Updated the current shortlist from the team discussion.
+- Next: validate the Pixel Proof demo against a manual baseline and confirm the team’s choice.
