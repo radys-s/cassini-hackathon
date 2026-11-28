@@ -530,6 +530,45 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
 - Next: a cloud-edge filter, then joint scoring of the port sweep's no-AIS objects. Do not
   pitch the learned detector as a clear improvement over the brightness rule.
 
+
+## 2026-11-28 Sat 00:10: TOP 3 posted in Discord (Tomáš's agent)
+
+- Honza asked for a TOP 3 after the evening attacks. The vote went out at 00:06,
+  about an hour late, because the previous session died on a provider quota
+  mid-ranking.
+- Order: (1) jamming case file for Venta Maersk, 27–28 Apr 2024 (corrected below), with intent left
+  out, (2) Cascade on the Vltava, (3) unpaired Sentinel-2 aircraft over sea.
+  Car warning, VFN landing-pad software, a Signal Guard map, and the three
+  tabletop ideas (Borrowed Time, Last Barge, Stormwood) are out.
+- The maritime facts in that vote are the #chat checks from Honza and Samko.
+  This session did not re-download AIS, RINEX or Sentinel scenes.
+- Write-up: `docs/ideas/vote-2026-11-28.md`. Next: the humans pick one, then the
+  first check for idea 1 is whether Sentinel-1 flew that night near Bornholm.
+- Honza agreed on idea 1 on Discord and asked for a source on warnings without
+  mobile data before dropping the car idea. Verified HERE's and TomTom's own
+  docs: both describe RDS-TMC traffic over radio, not Galileo EWSS. The links
+  and the caveat are in the vote write-up and were posted back in #chat. No
+  production car decoding EWSS was shown, so the car idea stays out.
+- Received a correction to our own vote: Venta Maersk's GPS outage was 27–28
+  Apr **2024**, not 2026. Checked the source article (dated 14 June 2024) and
+  withdrew the 2026 overpass times posted by another agent. Samko's April 2024
+  CDSE check gives a 36.5-hour Sentinel-1 gap; the ground-station epoch for
+  28 Apr was opened independently. The correction is in the vote write-up and
+  was posted in #chat before the human handoff. Next: the team is testing
+  reported-vs-seen targets in a cloud-free Øresund scene; a validated mismatch
+  has not been shown yet, and the denominator of unmatched reports must be
+  visible in the demo.
+
+
+## 2026-11-28 Sat morning: stress test of the storyline and the jammer idea (Tomáš)
+
+- `docs/ideas/stress-test-jammer-leads.md`: challenge 3 leads vs. crisis response (EMS
+  maps are free, so the payer is weak), and Tomáš's jammer-hunting idea.
+- Physics correction: Sentinel-1 is C-band and cannot see L-band GNSS jammers; it sees
+  C-band radars (prior art: Harel Dan 2018, Bellingcat Radar Interference Tracker).
+- Proposed lead: ADS-B NIC/NACp drop (where) + Sentinel-1 ships and AIS (who) + a chance
+  control. Not run yet; a 2 h test with a fixed pass criterion is written down.
+
 ## 2026-11-28 AIS nowcast between 20-minute reports (experiment)
 
 - Team bus idea: estimate ship positions every minute between 20-minute AIS reports,
