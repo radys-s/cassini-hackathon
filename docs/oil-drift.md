@@ -162,6 +162,36 @@ dates, not held-out buoys: the same 13 buoys appear on both sides of the split.
 The circle is slightly too wide after a day. The sample is small (one week, one region).
 Using 0.09 m/s in the Black Sea is an assumption.
 
+## Check 3: a second spill, run blind
+
+The Kerch replay was adjusted while its outcome was visible. To see what the model is worth
+without that, a second case was fixed in writing before it was run.
+
+**Protocol, committed before the first run of this case:**
+
+- Model, parameters, the 8 variants and the arrival rule are those of the Kerch case at
+  commit `a0b4d7a`. Nothing may be changed after seeing the result. If the code has to be
+  touched to make the case run at all (domain size, grid step), that is listed below.
+- Case: tank barge Gulfstream, capsized and lodged on a reef 150-200 m south of Cove,
+  south-west Tobago, first reported on 7 February 2024
+  ([CEDRE](https://cedre.fr/en/resources/incident-information-sheets/gulfstream),
+  [ITOPF](https://www.itopf.org/in-action/case-studies/gulfstream-trinidad-and-tobago-2024/),
+  [Noonsite quoting TEMA](https://www.noonsite.com/news/tobago-catastrophic-oil-spill/)).
+  The wreck leaked for weeks. Oil reached the east coast of Bonaire, about 830 km to the
+  west, as stated by the Bonaire government on Monday 26 February 2024
+  ([AP](https://www.news4jax.com/news/world/2024/02/28/oil-spill-from-capsized-barge-near-tobago-has-reached-beaches-hundreds-of-miles-away-officials-say/)).
+- Inputs fixed in advance: release 1 km south of the Cove shore (11.123 N, 60.790 W) so the
+  release disc is at sea; start 7 February 12:00 UTC (the hour is not known); continuous
+  release for 480 h; currents and wind on a 0.25 degree grid (the domain is 1,000 km wide);
+  coastline at about 220 m; run length 528 h (to 29 February 12:00 UTC).
+- Question: does oil arrive on the east coast of Bonaire (Sorobon, Lagun), and when?
+- Counted as agreement: at least 4 of 8 variants arrive, and the earliest and latest
+  arrival times bracket a window that includes or lies within 3 days of 26 February.
+  Counted as failure: fewer than 4 variants arrive, or all arrivals are more than 3 days
+  from 26 February. Either outcome is reported here unchanged.
+
+**Outcome:** BLIND_OUTCOME
+
 ## What changed during the night, and why
 
 The first replay missed Anapa and beached everything within hours. Four changes followed.
