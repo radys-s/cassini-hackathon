@@ -94,12 +94,15 @@ The public Cerulean query for 19 May 2024 and bbox 8,54.5,13,58 returned
 UTC date, and all human-review class labels were blank. The rectangle includes
 surrounding waters, so the response supports prototype access and gives no
 Danish jurisdiction count. The provider publishes historical Danish AIS
-as ZIP-compressed CSV. This environment timed out on HTTPS for the
-date-specific AIS archive, and its HTTP request returned 404. Ask for the
-downloaded file's exact source, checksum and extraction method before calling
-the full replay independently reproducible.
+as ZIP-compressed CSV. The year-prefixed HTTPS storage endpoint returned
+206 for a 16 KiB range of the 931,461,281-byte 19 May archive. Decompressing
+that range verified the embedded CSV's 26-column header and first timestamp
+of 19 May at 00:00. The 18 May archive also returned a valid byte range.
+A full local download and end-to-end AIS replay remain separate checks.
 [Exact public Cerulean query](https://api.cerulean.skytruth.org/collections/public.slick_plus/items?f=json&bbox=8,54.5,13,58&datetime=2024-05-19T00%3A00%3A00Z%2F2024-05-19T23%3A59%3A59Z&limit=100)
 [Danish historical AIS and access terms](https://www.brs.dk/da/om-os/organisation/sikre-farvande/ais-data/)
+[19 May HTTPS archive](https://s3.eu-central-1.amazonaws.com/aisdata.ais.dk/2024/aisdk-2024-05-19.zip)
+[18 May HTTPS archive](https://s3.eu-central-1.amazonaws.com/aisdata.ais.dk/2024/aisdk-2024-05-18.zip)
 
 Use the same candidate pool and time window for simple track proximity and
 drift-aware scoring. Run both on the original polygon and on predeclared
@@ -110,6 +113,17 @@ plausible settings reverse the lead, the analyst records insufficient
 evidence. An independently verified case would be needed to claim a gain
 in attribution accuracy. Cerulean candidate ranks provide a comparator and
 share the same observation, so agreement cannot validate identification.
+
+Using the survey's exact bbox (9.5,54.3,13.5,58.0), the public API returned
+43 detections. The survey's 3 km length filter retained 37. Eleven of those
+had less than 12 hours of available same-day AIS history before acquisition.
+As a diagnostic, the 296 shifted centrelines yielded 232 within the survey
+bounds and off the Natural Earth land mask. Requiring at least 500 m separation
+from the original sampled centreline reduced that to 166, leaving five
+detections without any eligible shifts. Only 23 also cleared the maximum
+age-dependent tolerance for their detection. Publish the eligible shifts per
+detection and compare within case. Nearby shifts can share the same traffic
+and should not be treated as independent labeled negatives.
 
 This variant earns the lead-demo slot only once it produces a visible and
 reproducible difference from proximity on the original and control polygons.
