@@ -498,3 +498,34 @@ case and a held-out Oslofjord port pass. The sources-only and assisted views log
 decisions and visible time in memory. Both ran from disk in Chromium at 390 and 1280 px.
 The [plan](maritime-review-plan.md) gives the stage sequence, reviewer comparison and a
 customs pilot contingent on partner records. Human reviewer outcomes are still unknown.
+
+## 2026-11-28 AIS-labelled Sentinel-2 ship detector (experiment)
+
+- Tomáš asked for ML that improves with more data and a training/testing set from our
+  imagery. `scripts/ship_chips.py` builds 6,108 chips (2,141 ships within 60 s of an AIS
+  fix, 3,967 clear no-AIS water) from 32 clear Sentinel-2 tiles over Danish waters on our
+  four AIS days. `scripts/ship_model.py` trains on May and tests on June. Write-up:
+  `docs/ship-detector.md`.
+- Held-out June, May-set threshold: learned trees 114/116 ships, 26/305 false alarms;
+  brightness rule 113/116, 24/305. At 1 % false alarms on June water: learned 80 %,
+  rule 72 %. Learning curve: 1–2 images fail, 4+ images reach AUC 0.98, flat after.
+- The June false alarms are cloud edges (checked by eye), absent from the cloud-free May
+  training days. Next: training passes from cloudier days, then score the port sweep's
+  no-AIS objects.
+
+## 2026-11-28 Ship detector: corrected final numbers and Oslo check
+
+- Rebuilt the dataset after the PR 32 review fixes (vessels just off a tile keep no-AIS
+  chips away, AIS length 0 is unknown). Final dataset: 6,104 chips, 2,141 ships, 3,963
+  no-AIS. The earlier note's 6,108 / 3,967 and 80 % were from the pre-fix build and are
+  superseded.
+- Held-out June, May-set threshold: learned trees 113/116 ships, 30/305 false alarms;
+  brightness rule 113/116, 24/305. At 1 % false alarms on June water: learned 85/116
+  (73 %), rule 84/116 (72 %). This is a tie, not a win.
+- Held-out inner Oslofjord (`scripts/ship_oslo.py`), model frozen from May: learned
+  31/34 ships, 2/61 false alarms; rule 27/34, 1/61. Small sample, modest gain.
+- Learning curve after the rebuild: 36, 28, 69, 59, 75 and 73 % at 1, 2, 4, 8, 16 and 24
+  May tiles; AUC 0.87, 0.87, 0.975, 0.976, 0.978, 0.981. The curve is flat within noise
+  after four images.
+- Next: a cloud-edge filter, then joint scoring of the port sweep's no-AIS objects. Do not
+  pitch the learned detector as a clear improvement over the brightness rule.
