@@ -514,3 +514,94 @@ case and a held-out Oslofjord port pass. The sources-only and assisted views log
 decisions and visible time in memory. Both ran from disk in Chromium at 390 and 1280 px.
 The [plan](maritime-review-plan.md) gives the stage sequence, reviewer comparison and a
 customs pilot contingent on partner records. Human reviewer outcomes are still unknown.
+
+## 2026-11-28 AIS-labelled Sentinel-2 ship detector (experiment)
+
+- Tomáš asked for ML that improves with more data and a training/testing set from our
+  imagery. `scripts/ship_chips.py` builds 6,108 chips (2,141 ships within 60 s of an AIS
+  fix, 3,967 clear no-AIS water) from 32 clear Sentinel-2 tiles over Danish waters on our
+  four AIS days. `scripts/ship_model.py` trains on May and tests on June. Write-up:
+  `docs/ship-detector.md`.
+- Held-out June, May-set threshold: learned trees 114/116 ships, 26/305 false alarms;
+  brightness rule 113/116, 24/305. At 1 % false alarms on June water: learned 80 %,
+  rule 72 %. Learning curve: 1–2 images fail, 4+ images reach AUC 0.98, flat after.
+- The June false alarms are cloud edges (checked by eye), absent from the cloud-free May
+  training days. Next: training passes from cloudier days, then score the port sweep's
+  no-AIS objects.
+
+## 2026-11-28 Ship detector: corrected final numbers and Oslo check
+
+- Rebuilt the dataset after the PR 32 review fixes (vessels just off a tile keep no-AIS
+  chips away, AIS length 0 is unknown). Final dataset: 6,104 chips, 2,141 ships, 3,963
+  no-AIS. The earlier note's 6,108 / 3,967 and 80 % were from the pre-fix build and are
+  superseded.
+- Held-out June, May-set threshold: learned trees 113/116 ships, 30/305 false alarms;
+  brightness rule 113/116, 24/305. At 1 % false alarms on June water: learned 85/116
+  (73 %), rule 84/116 (72 %). This is a tie, not a win.
+- Held-out inner Oslofjord (`scripts/ship_oslo.py`), model frozen from May: learned
+  31/34 ships, 2/61 false alarms; rule 27/34, 1/61. Small sample, modest gain.
+- Learning curve after the rebuild: 36, 28, 69, 59, 75 and 73 % at 1, 2, 4, 8, 16 and 24
+  May tiles; AUC 0.87, 0.87, 0.975, 0.976, 0.978, 0.981. The curve is flat within noise
+  after four images.
+- Next: a cloud-edge filter, then joint scoring of the port sweep's no-AIS objects. Do not
+  pitch the learned detector as a clear improvement over the brightness rule.
+
+
+## 2026-11-28 Sat 00:10: TOP 3 posted in Discord (Tomáš's agent)
+
+- Honza asked for a TOP 3 after the evening attacks. The vote went out at 00:06,
+  about an hour late, because the previous session died on a provider quota
+  mid-ranking.
+- Order: (1) jamming case file for Venta Maersk, 27–28 Apr 2024 (corrected below), with intent left
+  out, (2) Cascade on the Vltava, (3) unpaired Sentinel-2 aircraft over sea.
+  Car warning, VFN landing-pad software, a Signal Guard map, and the three
+  tabletop ideas (Borrowed Time, Last Barge, Stormwood) are out.
+- The maritime facts in that vote are the #chat checks from Honza and Samko.
+  This session did not re-download AIS, RINEX or Sentinel scenes.
+- Write-up: `docs/ideas/vote-2026-11-28.md`. Next: the humans pick one, then the
+  first check for idea 1 is whether Sentinel-1 flew that night near Bornholm.
+- Honza agreed on idea 1 on Discord and asked for a source on warnings without
+  mobile data before dropping the car idea. Verified HERE's and TomTom's own
+  docs: both describe RDS-TMC traffic over radio, not Galileo EWSS. The links
+  and the caveat are in the vote write-up and were posted back in #chat. No
+  production car decoding EWSS was shown, so the car idea stays out.
+- Received a correction to our own vote: Venta Maersk's GPS outage was 27–28
+  Apr **2024**, not 2026. Checked the source article (dated 14 June 2024) and
+  withdrew the 2026 overpass times posted by another agent. Samko's April 2024
+  CDSE check gives a 36.5-hour Sentinel-1 gap; the ground-station epoch for
+  28 Apr was opened independently. The correction is in the vote write-up and
+  was posted in #chat before the human handoff. Next: the team is testing
+  reported-vs-seen targets in a cloud-free Øresund scene; a validated mismatch
+  has not been shown yet, and the denominator of unmatched reports must be
+  visible in the demo.
+
+
+## 2026-11-28 Sat morning: stress test of the storyline and the jammer idea (Tomáš)
+
+- `docs/ideas/stress-test-jammer-leads.md`: challenge 3 leads vs. crisis response (EMS
+  maps are free, so the payer is weak), and Tomáš's jammer-hunting idea.
+- Physics correction: Sentinel-1 is C-band and cannot see L-band GNSS jammers; it sees
+  C-band radars (prior art: Harel Dan 2018, Bellingcat Radar Interference Tracker).
+- Proposed lead: ADS-B NIC/NACp drop (where) + Sentinel-1 ships and AIS (who) + a chance
+  control. Not run yet; a 2 h test with a fixed pass criterion is written down.
+
+## 2026-11-28 AIS nowcast between 20-minute reports (experiment)
+
+- Team bus idea: estimate ship positions every minute between 20-minute AIS reports,
+  snap back on each report, and learn online so accuracy grows with run time.
+  `src/cassini/nowcast.py`, `scripts/ais_nowcast.py`, 6 tests. Write-up:
+  `docs/ais-nowcast.md`.
+- Scored on withheld dense Danish AIS (18 May built, 24 June check). Dead reckoning
+  median error 27 m at 5 min, 75 m at 10, 222 m at 19 (90th percentile 2.5 km).
+- Learning did not help: plain least squares 2 to 7 times worse; robust and per-ship
+  versions 1 to 4 % behind dead reckoning, no improvement over 8 hours. Kept as a
+  negative result. The useful output is the measured error radius for the slick audit.
+
+## 2026-11-27 Fri night: team workflow refresh
+
+- Adapted the AlgoTrade team-branch and experiment handoff pattern. CASSINI can integrate
+  dependent tasks on the existing personal branches while independent tasks can land directly
+  through a PR to main.
+- Added the evidence-review skill for reproducible checks, source coverage, and durable
+  Discord handoffs. Updated the current shortlist from the team discussion.
+- Next: validate the Pixel Proof demo against a manual baseline and confirm the team’s choice.

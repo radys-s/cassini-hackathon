@@ -1,9 +1,25 @@
 # Challenge 3 concept shortlist
 
-For the submission, lead with **historical maritime environmental compliance
-triage** if an aggregate evidence-review decision meets the team's pitch
-scope. The Galápagos grid replay is verified. Individual case review still
-requires a licensed extract with acquisition timestamps.
+The team selected **Second Look** as its challenge 3 proposal. This shortlist
+preserves the alternatives and the verification work that informed that
+choice. The held-out replay on 24 June 2024 found a strong match for 16 of
+33 original detections and 97 of 194 shifted controls. It supports a
+workflow that asks for corroboration before acting on a track match.
+[Pitch and held-out evaluation in PR #25](https://github.com/radys-s/cassini-hackathon/pull/25)
+
+The Royal Danish Navy Command identifies itself as Denmark's CleanSeaNet
+competent authority. Its Maritime Assistance Service receives reports about
+the marine environment. This identifies a prospective pilot workflow.
+Procurement interest is unverified. For challenge relevance, describe the
+task as reviewing suspected unlawful discharges. EU sources specify
+exceptions and a harm condition for relevant criminal offences.
+[Danish Navy and CleanSeaNet](https://www.forsvaret.dk/da/organisation/soevaernet/civile-opgaver/havmiljoe/havmiljoe-opgaven/)
+[Danish marine-environment reporting and evidence roles](https://www.forsvaret.dk/da/organisation/soevaernet/civile-opgaver/havmiljoe/CIS/)
+[Directive (EU) 2024/1203, Article 3(2)(i)](https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=CELEX%3A32024L1203)
+
+The Galápagos grid replay is verified as a separate historical screening
+example. Individual case review still requires a licensed extract with
+acquisition timestamps.
 Keep **Turów land-change review** as the verified engineering demo. Oil spill
 response is the strongest adjacent prototype, but a replay of an accidental
 spill has a weaker connection to the official crime brief. The jury would
@@ -94,12 +110,31 @@ The public Cerulean query for 19 May 2024 and bbox 8,54.5,13,58 returned
 UTC date, and all human-review class labels were blank. The rectangle includes
 surrounding waters, so the response supports prototype access and gives no
 Danish jurisdiction count. The provider publishes historical Danish AIS
-as ZIP-compressed CSV. This environment timed out on HTTPS for the
-date-specific AIS archive, and its HTTP request returned 404. Ask for the
-downloaded file's exact source, checksum and extraction method before calling
-the full replay independently reproducible.
+as ZIP-compressed CSV. The year-prefixed HTTPS storage endpoint returned
+206 for a 16 KiB range of the 931,461,281-byte 19 May archive. Decompressing
+that range verified the embedded CSV's 26-column header and first timestamp
+of 19 May at 00:00. A full local download later matched the team's SHA-256
+`0df413d84d2517c884395597db15cd3cb1203ebcf584baf96c8912b326bd3e51`.
+The 18 May archive also returned a valid byte range. The complete survey
+and held-out replay were reported in PR #25. This audit independently verified
+the May 19 archive, region and control geometry.
 [Exact public Cerulean query](https://api.cerulean.skytruth.org/collections/public.slick_plus/items?f=json&bbox=8,54.5,13,58&datetime=2024-05-19T00%3A00%3A00Z%2F2024-05-19T23%3A59%3A59Z&limit=100)
 [Danish historical AIS and access terms](https://www.brs.dk/da/om-os/organisation/sikre-farvande/ais-data/)
+[19 May HTTPS archive](https://s3.eu-central-1.amazonaws.com/aisdata.ais.dk/2024/aisdk-2024-05-19.zip)
+[18 May HTTPS archive](https://s3.eu-central-1.amazonaws.com/aisdata.ais.dk/2024/aisdk-2024-05-18.zip)
+
+SkyTruth's published terms restrict service use to environmental conservation.
+Their default is CC BY-SA 4.0 for data and derivative products and Apache 2.0
+for code. Retain the attribution, mark modifications, and check the terms of
+third-party material before distributing an export.
+[SkyTruth terms](https://skytruth.org/terms-of-service)
+
+Demo credit for the original detections and the derived controls:
+
+> [SkyTruth Cerulean](https://cerulean.skytruth.org), 2026,
+> [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+> Shifted-control geometry and analysis by Second Look. Accessed 2026-11-28.
+> Contains modified Copernicus Sentinel-1 data (2024).
 
 Use the same candidate pool and time window for simple track proximity and
 drift-aware scoring. Run both on the original polygon and on predeclared
@@ -110,6 +145,70 @@ plausible settings reverse the lead, the analyst records insufficient
 evidence. An independently verified case would be needed to claim a gain
 in attribution accuracy. Cerulean candidate ranks provide a comparator and
 share the same observation, so agreement cannot validate identification.
+
+Using the survey's exact bbox (9.5,54.3,13.5,58.0), the public API returned
+43 detections. The survey's 3 km length filter retained 37. Eleven of those
+had less than 12 hours of available same-day AIS history before acquisition.
+As a diagnostic, the 296 shifted centrelines yielded 232 within the survey
+bounds and off the Natural Earth land mask. Requiring at least 500 m separation
+from the original sampled centreline reduced that to 166, leaving five
+detections without any eligible shifts. Only 23 also cleared the maximum
+age-dependent tolerance for their detection. Publish the eligible shifts per
+detection and compare within case. Nearby shifts can share the same traffic
+and should not be treated as independent labeled negatives.
+
+The revised survey at `4f6560d` uses a different separation rule, excluding
+shifts with over 20% of sampled points within 1 km of the original. Independently
+running that rule on the same data retained 208 controls and left four of
+37 detections without a control. The current 0.2° forcing grid ends at
+57.9°N while the survey box ends at 58°N. Eight original centrelines and
+18 retained controls include points above the forcing grid. Expand the
+forcing grid or label and exclude cases that lack modeled support.
+
+The revised direction score also needs to respect multipart geometry.
+Twenty of the 37 detections have multiple centreline parts. Computing
+headings after concatenating them shifted 56 sampled headings by over 25°
+in 19 cases compared with computing headings independently within each part.
+The threshold is the model's own angle cutoff. This confirms sensitivity
+at part boundaries, with the impact on vessel ranks still unmeasured.
+
+The survey's current intermediary returned HTTP 429 during the team's replay.
+An account-free fallback is the original Copernicus Marine SMOC Zarr object
+store. The new subset command cached 36 consecutive UTC hours on a 3 × 3
+native grid in Kiel Bay. All 324 time and location cells had both current
+components. The independently decoded sample at 54.75°N, 10.916667°E,
+2024-05-19 12:00 UTC agreed with the cached east and north values
+(0.05859 and −0.06641 m/s). The slick branch's advection function accepted
+that grid. A regional comparison against the existing forcing cache and a
+full vessel replay are still needed before replacing the intermediary.
+[SMOC dataset STAC record](https://stac.marine.copernicus.eu/metadata/GLOBAL_ANALYSISFORECAST_PHY_001_024/cmems_mod_glo_phy_anfc_merged-uv_PT1H-i_202211/dataset.stac.json)
+[Copernicus Marine product and terms](https://data.marine.copernicus.eu/product/GLOBAL_ANALYSISFORECAST_PHY_001_024/description)
+
+```bash
+uv run --with numcodecs scripts/smoc_subset.py 10.82,54.66,11.01,54.86 \
+  2024-05-18T12:00:00Z 2024-05-19T23:00:00Z data/smoc-check/kiel.npz
+```
+
+The NPZ gives (u,v) in m/s, native latitude and longitude, and UTC epoch
+seconds. Missing modeled water values are NaN. Keep the source reference
+in any resulting replay and apply the provider's attribution terms.
+
+The regional fetch used bbox 9.3,54.1,13.7,58.2 and all 48 hourly time steps
+from 18–19 May. It returned a 49 × 53 native grid. Both velocity components
+were available for all 48 hours at 1,421 of 2,597 cells. Six variable chunks
+returned HTTP 403 and were recorded in the NPZ under `unavailable_chunks`.
+The CLI fails by default on an unavailable chunk. For the audit, ran it
+with `--keep-missing-chunks` so their cells would remain NaN.
+
+The revised survey bounds at `9cc711d` returned the same 43 record IDs as
+before, including 37 after the length filter. Honza now computes headings
+per centreline part and uses 12 km and 20 km shifts. Under those updated
+rules, 159 of 188 retained controls and 31 of the 37 originals had four
+valid current neighbors at every sampled centreline point. Three controls
+had no such points. Two original centrelines extended beyond the native
+download, despite the query rectangle fitting inside it. This measures
+interpolation availability at the observation geometry. Full candidate-track
+and release-path support still needs checking before scoring a case.
 
 This variant earns the lead-demo slot only once it produces a visible and
 reproducible difference from proximity on the original and control polygons.

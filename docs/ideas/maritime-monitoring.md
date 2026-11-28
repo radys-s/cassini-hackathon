@@ -45,7 +45,8 @@ PyArrow. Both inputs can be cached for offline replay.
 
 Positive means that the study's AIS-unmatched, model-weighted fishing metric
 is above zero. The cells are cumulative over the study window. Do not sum
-zones because their spatial records may overlap. In the Conservation Zone,
+zones. The two no-take archive records share 97 positive cells. Their union
+has 116 positive cells. In the Conservation Zone,
 80 of 108 positive intersecting cells cross the boundary. A cell with a
 positive metric can contain activity on either side. A positive cell inside
 the zone still leaves fishing behaviour, vessel identity and authorization
@@ -56,7 +57,26 @@ case. The 710,989-byte archive named
 `no_take_mpas_dark_detections_top15.csv.zip` contains 15 boundary records.
 The full record-level study ZIP is 1.73 GB and was not downloaded.
 
+Clipping the archived Conservation Zone at 0.70°N leaves 45 positive
+intersecting cells, including 21 wholly inside and 24 crossing the clipped
+boundary. This sensitivity cut uses the latitude in the original 2016
+Agreement No. 026-A. The subsequent Agreement No. 093 replaces that
+sanctuary delimitation with a boundary defined by eastern and western
+coordinates and excludes Bajo Norte de la isla Pinta. The archive's
+`no_take` field is a study classification. An event-level legal review
+needs the official boundary, applicable rule and relevant permit records
+for the event date.
+[Original Agreement No. 026-A, Articles 1–3](https://faolex.fao.org/docs/pdf/ecu166180.pdf)
+[Amending Agreement No. 093, Articles 1–2](https://www.galapagos.gob.ec/wp-content/uploads/downloads/2016/10/Acuerdo_Ministerial_N093_Reforma_Santuario_Marino.pdf)
+
 ![The same radar grid evaluated under two spatial rules. The count drops from 108 positive overlapping cells to 28 wholly inside the archived zone.](../assets/galapagos-boundary-review.png)
+
+Demo caption: 108 positive 0.2° cells overlap the archived Conservation Zone.
+Eighty cross its boundary and 28 lie wholly inside. Positive means a
+model-weighted AIS-unmatched fishing score above zero over 2017–2021.
+This supports area screening. Vessel identification and fishing activity
+require finer and independently corroborated observations.
+[Adapted from Paolo et al., analysis archive v4, CC BY 4.0](https://doi.org/10.6084/m9.figshare.24309475.v4)
 
 For a 30-second demo, ask the audience whether to request the source scenes
 for all 108 cells. Reveal the 80 crossing the boundary. Keep those open for
@@ -66,6 +86,64 @@ better location before any case review.
 
 Add `--figure docs/assets/galapagos-boundary-review.png` to regenerate the
 two-panel comparison offline from the same files.
+
+### Southwest Rockall authorisation case
+
+Ireland's Sea-Fisheries Protection Authority reports a guilty plea for fishing
+without authorisation in the southwest Rockall zone between 14 and 19 May
+2020. Article 5 of Regulation (EU) No 1236/2010 describes the authorised-vessel
+lists for the NEAFC Regulatory Area. The February 2020 version of Implementing
+Regulation (EU) No 433/2012 sets out how Member States report authorisations
+and changes. The NEAFC map shows the broader Regulatory Area. The public case
+summary does not specify a smaller case polygon or a precise incident track.
+[SFPA case outcome](https://www.sfpa.ie/Who-We-Are/News/Details/master-of-fishing-vessel-fined-for-illegal-fishing-activity)
+[Regulation (EU) No 1236/2010](https://eur-lex.europa.eu/eli/reg/2010/1236/oj)
+[Implementing Regulation (EU) No 433/2012, February 2020 text](https://eur-lex.europa.eu/eli/reg_impl/2012/433/2020-02-11/eng)
+[NEAFC Regulatory Areas map](https://neafc.org/managing_fisheries/measures/ra_map)
+
+The team's Global Fishing Watch query returned ten apparent-fishing events for
+the case vessel in May 2020. All ten fell between 15 May 00:33 UTC and 18 May
+15:16 UTC. GFW reported high seas and NEAFC region tags for each event, with
+no corresponding public authorisation. Its vessel profile lists a NEAFC
+authorisation beginning on 22 May 2020. Event positions summarise inferred
+fishing activity. The authority's case outcome independently establishes the
+offence. Count the ten events as one case when evaluating the workflow.
+[Global Fishing Watch Events API](https://api-doc.globalfishingwatch.org/our-apis/documentation/docs/v3/events)
+
+### Dogger Bank scallop closure case
+
+The UK Marine Management Organisation published a confirmed case from July
+2020. Its surveillance flight photographed scallop dredging, vessel monitoring
+system records placed the dredger in the closed area on two occasions, and the
+master admitted dredging. The public case summary gives the month. Exact event
+times, track points and the surveillance image still need to be recovered for
+an independent replay. The two occurrences share a case and vessel, so they
+should stay together in any evaluation split.
+[MMO court case](https://www.gov.uk/government/news/court-action-for-illegal-scallop-fishing)
+
+The initial king scallop closure ran from 12 July to 8 August 2020 and
+covered ICES rectangles 39F1, 39F2, 39F3, 38F1, 38F2, 38F3, 37F1 and 37F2.
+The spatial layer gives the union as 1–3°E at 54–54.5°N and 1–4°E at
+54.5–55.5°N. Rectangle 37F3 falls outside the union. Use the eight-cell
+closure and the applicable licence condition for the historical check.
+[MMO closure notice](https://www.gov.uk/government/news/suspension-of-scallop-fishing-in-parts-of-the-north-sea)
+[ICES rectangle layer](https://services.arcgis.com/JJzESW51TqeY9uat/ArcGIS/rest/services/Offshore_Wind_and_Byelaws__Stage_3__WFL1/FeatureServer/1)
+
+The team's Global Fishing Watch search resolved six historical identities for
+the same MMSI. Querying those identities for June–August 2020 returned seven
+apparent-fishing events, all in the English Channel. It returned zero in the
+Dogger Bank closure cells. The public event feed therefore missed the known
+case in this comparison. This check does not distinguish missing AIS fixes
+from an event-classifier miss or gaps in the available data product.
+[Global Fishing Watch Events API](https://api-doc.globalfishingwatch.org/our-apis/documentation/docs/v3/events)
+
+The evidence card should show the closure and its effective date, a
+timestamped location or track if available, and the evidence for the type of
+activity. Compare the confirmed case against a transit or boundary-ambiguous
+example. Measure whether the review distinguishes a lead worth corroborating
+from presence alone. The court case supplies the outcome for the positive
+example. One positive illustrates the workflow, while estimating accuracy
+requires a larger set of independently resolved cases.
 
 ### Point Lobos candidate
 

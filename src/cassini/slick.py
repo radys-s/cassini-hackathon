@@ -43,6 +43,18 @@ def _clock(text: str, cache: dict[str, float]) -> float:
     return cache[day] + int(text[11:13]) * 3600 + int(text[14:16]) * 60 + int(text[17:19])
 
 
+def _csv_member(archive: zipfile.ZipFile) -> zipfile.ZipInfo:
+    members = [m for m in archive.infolist() if not m.is_dir()]
+    chosen = next((m for m in members if m.filename.lower().endswith(".csv")), None)
+    if chosen is None:
+        chosen = next((m for m in members if m.filename.lower().endswith((".txt", ".tsv"))), None)
+    if chosen is None and members:
+        chosen = members[0]
+    if chosen is None:
+        raise ValueError("archive contains no data member")
+    return chosen
+
+
 def read_ais(
     zip_path: Path, bbox: BBox, t_start: float, t_end: float, min_gap_s: float = 60.0
 ) -> dict[str, dict]:
@@ -53,7 +65,7 @@ def read_ais(
     """
     tracks: dict[str, dict] = {}
     days: dict[str, float] = {}
-    with zipfile.ZipFile(zip_path) as archive, archive.open(archive.infolist()[0]) as raw:
+    with zipfile.ZipFile(zip_path) as archive, archive.open(_csv_member(archive)) as raw:
         reader = csv.reader(io.TextIOWrapper(raw, encoding="utf-8", errors="replace"))
         next(reader)
         for row in reader:

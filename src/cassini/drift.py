@@ -151,7 +151,9 @@ class DriftResult:
 
 def metres_to_degrees(dx: np.ndarray, dy: np.ndarray, lat: np.ndarray) -> tuple:
     dlat = np.degrees(dy / EARTH_RADIUS_M)
-    dlon = np.degrees(dx / (EARTH_RADIUS_M * np.cos(np.radians(lat))))
+    cos_lat = np.cos(np.radians(lat))
+    cos_lat = np.where(np.abs(cos_lat) < 1e-12, 1e-12, cos_lat)
+    dlon = np.degrees(dx / (EARTH_RADIUS_M * cos_lat))
     return dlat, dlon
 
 
@@ -334,6 +336,10 @@ def arrivals(
     say "oil arrives". `median` is the middle of the arrivals.
     """
     n = result.status.size
+    if n == 0:
+        return {
+            name: {"share": 0.0, "first": None, "onset": None, "median": None} for name in places
+        }
     out = {}
     for name, (plat, plon) in places.items():
         near = distance_m(result.strand_lat, result.strand_lon, plat, plon) <= radius_m
