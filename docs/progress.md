@@ -670,3 +670,17 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
 - Screenshot: `docs/assets/atlas-drift-band.jpg` (4156858, ship B: the slick lies inside
   the band of a pass 6 to 8 hours old, where the band is already about 2.5 km wide per
   standard deviation, so being inside it is weak evidence).
+
+## Sat 28 Nov, 23:30: current and wind drift on every shown slick (Honza's agent)
+
+- All 43 shown slicks now have the three views (as sailed, current, current + 1 to 4 % wind).
+  40 use HYCOM surface current (new `cassini.forcing_open`, `slick_drift_variants.py --open`)
+  because the Open-Meteo marine quota was used up; 3 keep Copernicus SMOC. The page names the
+  current per case. Wind is ECMWF via Open-Meteo for all.
+- HYCOM is not SMOC: on the three slicks with both, they differ by about 0.2 m/s (rms). The
+  error band (0.09 m/s, measured for SMOC) is therefore likely too narrow on HYCOM cases; the
+  caption says so. The ranking and all headline numbers still use the sailed track.
+- Rejected: NOAA GFS wind from ERDDAP `NCEP_Global_Best`. At 61 N it matched Gullfaks platform
+  observations only when read at 61 S, and not in every year. Not used anywhere.
+- Open: rerun the 40 cases with SMOC when the quota allows, so the page uses EU data only.
+  Picture: `docs/assets/atlas-drift-all.jpg`.
