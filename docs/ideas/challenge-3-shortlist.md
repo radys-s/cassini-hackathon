@@ -67,6 +67,55 @@ separately. Queue entries remain unverified. Use the Turów CLI's provenance and
 review convention while the maritime data path is tested.
 [Verified Turów replay](border-triage.md#verified-historical-replay)
 
+### Direct-fit variant under development: historical slick review
+
+Honza's candidate combines a May 2024 Cerulean detection in Danish waters,
+archived coastal AIS and the existing current-driven model. Its analyst
+decision is whether the public evidence is sufficient to request the next
+piece of corroboration. Candidate vessel labels should be pseudonymous in
+the demo and a score should describe spatial consistency under specified
+assumptions.
+
+Cerulean already combines track parity, proximity and timing, exposes
+candidate sources, and exports incident reports. It documents wind and
+currents as context layers. EMSA goes further. CleanSeaNet already offers
+forecasting and backtracking to coastal states, and its guidance describes
+both forward and backward modeling alongside vessel tracks. The proposed
+weekend contribution is a reproducible comparison of how ranking changes
+when an analyst varies the environmental inputs on one archived case.
+Evidence that a customer needs a separate tool remains a business hypothesis.
+[Cerulean association methods](https://skytruth.org/cerulean/methods)
+[Cerulean incident reports](https://skytruth.org/cerulean/guide-slick-details)
+[EMSA CleanSeaNet service](https://www.emsa.europa.eu/csn-menu.html)
+[EMSA evidence and drift guidance](https://www.emsa.europa.eu/earth-observation-products/how-does-sar-detection-work/download/2409/1879/23.html)
+
+The public Cerulean query for 19 May 2024 and bbox 8,54.5,13,58 returned
+44 records across six Sentinel-1 scenes. All records matched the requested
+UTC date, and all human-review class labels were blank. The rectangle includes
+surrounding waters, so the response supports prototype access and gives no
+Danish jurisdiction count. The provider publishes historical Danish AIS
+as ZIP-compressed CSV. This environment timed out on HTTPS for the
+date-specific AIS archive, and its HTTP request returned 404. Ask for the
+downloaded file's exact source, checksum and extraction method before calling
+the full replay independently reproducible.
+[Exact public Cerulean query](https://api.cerulean.skytruth.org/collections/public.slick_plus/items?f=json&bbox=8,54.5,13,58&datetime=2024-05-19T00%3A00%3A00Z%2F2024-05-19T23%3A59%3A59Z&limit=100)
+[Danish historical AIS and access terms](https://www.brs.dk/da/om-os/organisation/sikre-farvande/ais-data/)
+
+Use the same candidate pool and time window for simple track proximity and
+drift-aware scoring. Run both on the original polygon and on predeclared
+nearby open-water controls from the same acquisition. Show the leading
+candidate's margin over the runner-up, consistency across forcing choices,
+and incomplete track coverage. If the controls also rank strongly, or
+plausible settings reverse the lead, the analyst records insufficient
+evidence. An independently verified case would be needed to claim a gain
+in attribution accuracy. Cerulean candidate ranks provide a comparator and
+share the same observation, so agreement cannot validate identification.
+
+This variant earns the lead-demo slot only once it produces a visible and
+reproducible difference from proximity on the original and control polygons.
+The Galápagos grid comparison remains a verified evidence-review demo if
+that gate stays open.
+
 ## B. Coastal inspection priorities
 
 **Decision.** A port authority, coastal agency or spill contractor chooses
