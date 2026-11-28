@@ -56,6 +56,17 @@ case. The 710,989-byte archive named
 `no_take_mpas_dark_detections_top15.csv.zip` contains 15 boundary records.
 The full record-level study ZIP is 1.73 GB and was not downloaded.
 
+![The same radar grid evaluated under two spatial rules. The count drops from 108 positive overlapping cells to 28 wholly inside the archived zone.](../assets/galapagos-boundary-review.png)
+
+For a 30-second demo, ask the audience whether to request the source scenes
+for all 108 cells. Reveal the 80 crossing the boundary. Keep those open for
+spatial verification and request timestamped observations for the 28 wholly
+inside. The decision an analyst makes on screen is which evidence needs a
+better location before any case review.
+
+Add `--figure docs/assets/galapagos-boundary-review.png` to regenerate the
+two-panel comparison offline from the same files.
+
 ### Point Lobos candidate
 
 Monterey Bay is a candidate because the NOAA boundary inventory returned a
