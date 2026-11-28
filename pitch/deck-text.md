@@ -226,7 +226,8 @@ and the fixes from the check:
 Open risks a juror can still press:
 
 - The demo shows one detection, but 48.5 % vs 50.0 % is the day's rate, not that
-  detection's own. With at most 8 controls per slick, a per-alert rate is noisy.
+  detection's own. The atlas now shows a per-slick check with up to 112 shifted copies;
+  it is still a coarse rate from local traffic, not a probability.
 - The vessel-in-scene answer is not tested by us. Say so if asked.
 - Denmark's MAS is a user we read about, not one we spoke to. Slide 7's TO FILL is the
   only place a real user can appear. Without it, the business score rests on two
