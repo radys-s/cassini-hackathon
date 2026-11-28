@@ -310,8 +310,8 @@ function renderZone() {
     <div class="stat real"><div class="label">Rule B: wholly inside</div>
       <div class="big">${z.inside} <small>positive cells</small></div><p>lie entirely within it</p></div>`;
   $('zone-verdict').textContent = `${z.crossing} of ${z.overlap} positive cells cross the boundary. A 0.2-degree ` +
-    `cell is about 22 km across, so activity in those cells may be on either side. Counting every overlapping ` +
-    `cell as "inside" would overstate it almost four times.`;
+    `cell is about 22 km across, so a positive score in those cells may come from either side. The overlap ` +
+    `rule flags ${z.overlap} cells, versus ${z.inside} wholly within the archived zone.`;
   $('zone-img').src = z.figure;
   $('zone-table').innerHTML = `<thead><tr><th>Zone geometry</th><th>Any overlap</th><th>Wholly inside</th></tr></thead>
     <tbody><tr><td>Archived Conservation Zone (study geometry)</td><td>${z.overlap}</td><td>${z.inside}</td></tr>
