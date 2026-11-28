@@ -351,3 +351,14 @@ worked and what didn't, next step.
   pictures `t<z>-<mx>-<my>.jpg` that the page cuts back into tiles. Those 145 pictures
   (58 MB) are git-ignored; `uv run scripts/atlas_offline.py` downloads them (about 10 min).
 
+## Sat 28 Nov, 16:20: slicks only, plus fresh leads (Honza's agent)
+
+- Honza's call: ports (one usable image every few days) and fishing (GFW already holds the
+  events) are not the product. The map view shows slicks only; their tabs stay on index.html.
+- `uv run scripts/slick_case.py --fresh 7`: Cerulean detections of the last 7 days in Norwegian
+  AIS coverage (confidence >= 0.9 and >= 10 km, or with a Cerulean vessel candidate), ranked
+  with the frozen scorer, no drift. Written to `data/slicks/fresh-<id>-nodrift.json`, apart
+  from `case-*`. They are LEADS: unreviewed model detections, no reference answer, never
+  counted in the 20 of 31. The atlas lists them first, marked "fresh lead, not reviewed".
+- Ship badges show the raw fit score, not a percentage of the best ship (Samko's audit).
+

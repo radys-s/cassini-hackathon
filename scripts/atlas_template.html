@@ -203,7 +203,7 @@ function places(kind) {
   if (kind === 'port') return D.ports.map((p, i) => ({kind, i, name: p.region, lon: (p.bbox[0] + p.bbox[2]) / 2, lat: (p.bbox[1] + p.bbox[3]) / 2,
     badge: p.passes.reduce((a, q) => a + q.summary.objects_without_ais, 0)}));
   if (kind === 'slick') return D.slicks.cases.map((c, i) => ({kind, i, name: `${c.length_km} km slick`, lon: (c.box[0] + c.box[2]) / 2,
-    lat: (c.box[1] + c.box[3]) / 2, badge: c.rank === 1 ? '1' : c.rank ? String(c.rank) : '?'}));
+    lat: (c.box[1] + c.box[3]) / 2, badge: c.fresh ? 'new' : c.rank === 1 ? '1' : c.rank ? String(c.rank) : '?'}));
   return D.fishing.cases.map((c, i) => ({kind, i, name: c.title, lon: c.where[0], lat: c.where[1], badge: c.events_tagged || null}));
 }
 
@@ -262,12 +262,14 @@ function overview() {
     $('sub').innerHTML = `<span class="pill dark">${S.total} radar detections reviewed</span><span class="pill">${S.ranked} could be ranked</span>`;
     $('hero').innerHTML = `<div class="big">${S.top1}<small> of ${S.ranked}</small></div>
       <p>blind rankings put SkyTruth's own top candidate first; ${S.top3} put it in the first three.</p>
-      <div class="duo"><div><b>${S.most_vessels}</b><span>ships within reach in the busiest case</span></div>
+      <div class="duo"><div><b>${S.fresh || S.most_vessels}</b><span>${S.fresh ? 'fresh detections of the last days, ranked as leads' : 'ships within reach in the busiest case'}</span></div>
       <div><b>${S.sets.length}</b><span>regions: ${S.sets.map(q => q.name.split(',')[0]).join(', ')}</span></div></div>`;
-    $('list-title').textContent = 'Detections'; $('list-count').textContent = `${S.cases.length} cases, hit or miss`;
+    const nFresh = S.fresh || 0;
+    $('list-title').textContent = nFresh ? 'Newest first' : 'Detections';
+    $('list-count').textContent = nFresh ? `${nFresh} fresh leads · ${S.cases.length - nFresh} checked cases` : `${S.cases.length} cases, hit or miss`;
     $('list').innerHTML = S.cases.map((c, i) => `<button class="item" data-i="${i}"><span class="n">${i + 1}</span>
       <span><b>${day(c.image_utc.slice(0, 10))} · ${c.length_km} km</b><small>${c.vessels} ships within reach · ${c.label.replace('Vessel, ', '')}</small></span>
-      <span class="pill ${c.rank === 1 ? 'ok' : ''}">${c.rank ? 'rank ' + c.rank : c.named_in_ais ? 'no score' : 'not in AIS'}</span></button>`).join('');
+      <span class="pill ${c.fresh ? 'accent' : c.rank === 1 ? 'ok' : ''}">${c.fresh ? 'lead · fit ' + c.top_score.toFixed(2) : c.rank ? 'rank ' + c.rank : c.named_in_ais ? 'no score' : 'not in AIS'}</span></button>`).join('');
     $('note').textContent = "Agreement with SkyTruth's candidate is not proof of the source.";
     setLegend([]);
   } else {
@@ -333,7 +335,7 @@ function openPort() {
 function openSlick() {
   const c = D.slicks.cases[place.i];
   $('title').textContent = `${c.length_km} km slick, ${day(c.image_utc.slice(0, 10))}`;
-  $('sub').innerHTML = `<span class="pill dark">Sentinel-1 radar · ${c.image_utc.slice(11, 16)} UTC</span><span class="pill">${c.vessels} ships within reach</span>`;
+  $('sub').innerHTML = `${c.fresh ? '<span class="pill accent">fresh lead, not reviewed</span>' : ''}<span class="pill dark">Sentinel-1 radar · ${c.image_utc.slice(11, 16)} UTC</span><span class="pill">${c.vessels} ships within reach</span>`;
   const source = c.ships.find(v => v.is_source);
   $('hero').innerHTML = revealed
     ? `<div class="big">${c.rank ? '#' + c.rank : 'n/a'}<small> of ${c.vessels}</small></div>
@@ -341,15 +343,22 @@ function openSlick() {
        Agreement is not proof of the source.</p>`
     : `<div class="big">${c.ships.length}<small> best-fitting ships</small></div>
        <p>The pink line is the slick. The letters are ships that sailed past in the 12 hours before. Ship A fits best. Tap a ship, then reveal SkyTruth's top candidate.</p>`;
-  $('hero').innerHTML += `<div class="passes"><button id="reveal" aria-pressed="${revealed}">${revealed ? 'Hide the answer' : "Reveal SkyTruth's candidate"}</button></div>`;
-  $('reveal').onclick = () => { revealed = !revealed; openSlick(); };
+  if (c.fresh) {
+    $('hero').innerHTML = `<div class="big">${c.ships.length}<small> candidate ships</small></div>
+      <p>Detected ${day(c.image_utc.slice(0, 10))} by SkyTruth Cerulean's model on Sentinel-1. No analyst has reviewed it and there is no
+      known answer: this ranking is a lead for an inspector, not a finding. The detection itself may be a false alarm.</p>`;
+  } else {
+    $('hero').innerHTML += `<div class="passes"><button id="reveal" aria-pressed="${revealed}">${revealed ? 'Hide the answer' : "Reveal SkyTruth's candidate"}</button></div>`;
+    $('reveal').onclick = () => { revealed = !revealed; openSlick(); };
+  }
   $('list-title').textContent = 'Our ranking'; $('list-count').textContent = `detection ${c.id}`;
   const max = Math.max(...c.ships.map(v => v.score), 0.01);
   $('list').innerHTML = c.ships.map((v, i) => `<button class="item ${pick === i ? 'on' : ''}" data-i="${i}"><span class="n">${i + 1}</span>
-    <span><b>Ship ${v.label}</b><small>passed ${v.passed_h_before[0]} to ${v.passed_h_before[1]} h before the image · score ${v.score.toFixed(2)}</small></span>
-    <span class="pill ${revealed && v.is_source ? 'ok' : ''}">${revealed && v.is_source ? 'SkyTruth' : Math.round(100 * v.score / max) + ' %'}</span></button>`).join('');
+    <span><b>Ship ${v.label}</b><small>passed ${v.passed_h_before[0]} to ${v.passed_h_before[1]} h before the image</small></span>
+    <span class="pill ${revealed && v.is_source ? 'ok' : ''}">${revealed && v.is_source ? 'SkyTruth' : 'fit ' + v.score.toFixed(2)}</span></button>`).join('');
   $('list').querySelectorAll('.item').forEach(b => b.onclick = () => { pick = +b.dataset.i; openSlick(); });
-  $('note').textContent = 'Ships are shown without identity. The reference is SkyTruth Cerulean\'s best-ranked candidate, not a court finding.';
+  $('note').textContent = c.fresh ? 'Ships are shown without identity. A lead to check, not an accusation: the fit can be chance, and the slick may not be oil.'
+    : 'Ships are shown without identity. The reference is SkyTruth Cerulean\'s best-ranked candidate, not a court finding.';
   const SHOWN = 5, flat = c.lines.flat();
   const mid = [flat.reduce((s, q) => s + q[0], 0) / flat.length, flat.reduce((s, q) => s + q[1], 0) / flat.length];
   const k = Math.cos(mid[1] * Math.PI / 180);

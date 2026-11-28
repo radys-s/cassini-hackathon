@@ -190,7 +190,7 @@ def main():
         dx = max(max(xs) - min(xs), 0.08) * 2.2 + 0.3
         dy = max(max(ys) - min(ys), 0.04) * 2.2 + 0.15
         places[f"slick{i}"] = mosaic(
-            f"slick{i}",
+            f"s{c['id']}",  # by detection id: the list order changes as leads arrive
             (min(xs) - dx, min(ys) - dy, max(xs) + dx, max(ys) + dy),
             11,
             80,

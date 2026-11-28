@@ -703,7 +703,32 @@ def atlas(look: dict) -> dict | None:
         },
         "cases": [{**c, "where": FISHING_PLACES[c["key"]]} for c in look["fishing"]["cases"]],
     }
-    return {"built": look["built"], "ports": ports, "slicks": look["cases"], "fishing": fishing}
+    # Fresh detections ranked as leads (scripts/slick_case.py --fresh N): no reference answer,
+    # so they are listed apart from the checked cases and never counted in any score.
+    fresh = []
+    for f in sorted((ROOT / "data" / "slicks").glob("fresh-*-nodrift.json")):
+        r = json.loads(f.read_text(encoding="utf-8"))
+        if "scene" in r and r["scene"]["ships"] and r["likelihood_top"][0]["score"] > 0:
+            fresh.append(
+                {
+                    "id": r["case"],
+                    "image_utc": r["image_utc"],
+                    "length_km": r["length_km"],
+                    "label": "not reviewed",
+                    "vessels": r["vessels_within_reach"],
+                    "named_in_ais": False,
+                    "rank": None,
+                    "fresh": True,
+                    "top_score": r["likelihood_top"][0]["score"],
+                    **r["scene"],
+                }
+            )
+    fresh.sort(key=lambda c: c["image_utc"], reverse=True)
+    for c in fresh:
+        for ship in c["ships"]:
+            ship["is_source"] = False  # Cerulean's own guess is not shown as an answer
+    slicks = {**look["cases"], "cases": fresh + look["cases"]["cases"], "fresh": len(fresh)}
+    return {"built": look["built"], "ports": ports, "slicks": slicks, "fishing": fishing}
 
 
 def main() -> None:
