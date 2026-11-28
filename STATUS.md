@@ -11,9 +11,13 @@
 
 ## Product decision
 1. **Challenge.** The team selected challenge **3**.
-2. **Submission demo.** Candidate selection is pending. Compare the historical
-   maritime evidence review, Turów change review and interactive Kerch replay
-   in the [shortlist](docs/ideas/challenge-3-shortlist.md).
+2. **Product (Tomáš decided Sat 28 Nov, 08:20; teammates may still object).** A second
+   opinion before an inspector boards a ship: for each Sentinel-1 slick, candidate ships
+   from drifted AIS tracks plus that slick's chance rate from shifted controls, labelled
+   "nameable" or "can't tell". User: pollution authority / port state control (illegal
+   discharge, Directive 2005/35/EC). Kerch drift = one slide; Turów, Galápagos and the
+   jammer idea = at most one "other leads" slide. Rationale:
+   `docs/ideas/stress-test-jammer-leads.md` and the review in PR 22.
 3. **Roles and team coordinator:** pending team confirmation for TAIKAI.
 
 ## Must do (owners)
@@ -29,7 +33,7 @@
 ## Claimed (who is editing what right now)
 | Person / agent | Branch | Files / dirs | Since |
 |---|---|---|---|
-| | | | |
+| Tomáš (agent) | tomas/slick-stratify | `scripts/slick_stratify.py`, `tests/test_slick_stratify.py`, `docs/slick-stratify.md` (new files; Honza's slick code is read, not edited) | Sat 08:20 |
 
 ## Works
 - `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)
