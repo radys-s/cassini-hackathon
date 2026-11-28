@@ -260,3 +260,17 @@ worked and what didn't, next step.
 - Not evidence of any offence: permits are unknown (the public indicator does not cover
   Ecuadorian licences) and the zone is study geometry. Shown as a small table under
   module 2 of `app/index.html`, off the rehearsal path.
+
+## 2026-11-28 Port call check, simulated exercise, more survey days
+
+- **Port call check** (`scripts/port_call.py`, 4 tests, tab on `app/index.html`): one berth
+  in Aarhus, the four clear Sentinel-2 passes on days we hold Danish AIS for. On 18 May,
+  30 July and 15 October a 229 m cargo ship reports itself stationary at the berth within
+  38 s of the image and the image shows an object at that position (brightness 117, 121,
+  150); on 6 August no ship of 150 m or more reports the berth and the image shows water
+  (20). Three "supported", one "no call, image agrees". Three different vessels
+  (pseudonyms). Limits: one berth, four passes, no disputed call, the image cannot tell
+  which ship it is, the 40-brightness threshold was set after seeing these four values.
+  Screenshot: `docs/assets/port-call-check.jpg`.
+- **Simulated exercise** tab and the planted-slick shortlist numbers: `docs/slick-leads.md`.
+- **Seven survey days**, endpoint rule, first-detection subset: all in `docs/slick-leads.md`.

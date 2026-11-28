@@ -155,3 +155,12 @@ Sentinel cheat sheet:
 - Caveats from the provider: region tags of fishing events are computed from track points;
   the public authorisation indicator covers listed high-seas/RFMO registries only
   (https://api-doc.globalfishingwatch.org/our-apis/documentation/docs/v3/general-api-doc/data-caveats).
+
+## Sentinel-2 true colour over Danish ports (port call check)
+
+- Copernicus Sentinel-2 L2A `visual` COGs, 10 m, via Element84 Earth Search
+  (`https://earth-search.aws.element84.com/v1`), no login. Scenes used: tile 32VNH on
+  2024-05-18, 2024-07-30, 2024-08-06, 2024-10-15. Contains modified Copernicus Sentinel
+  data (2024).
+- Ship positions: Danish Maritime Authority historical AIS (see above), vessels shown as
+  pseudonyms with length and type only.

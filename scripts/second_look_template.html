@@ -127,6 +127,18 @@
   .cases button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #04121f;
     font-weight: 600; }
   @media (max-width: 900px) { .excols { grid-template-columns: 1fr; } }
+  .passes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+  .pass { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
+  .pass img { width: 100%; display: block; image-rendering: pixelated; }
+  .pass div { padding: 10px 12px; font-size: 13px; }
+  .pass h4 { margin: 0 0 4px; font-size: 14px; }
+  .pass p { margin: 0 0 4px; color: var(--muted); }
+  .pass .v { display: inline-block; font-size: 11px; letter-spacing: .05em; text-transform: uppercase;
+    font-weight: 700; padding: 2px 8px; border-radius: 3px; margin-top: 4px; }
+  .pass .v.ok { background: rgba(63,185,80,.16); color: #3fb950; }
+  .pass .v.none { background: rgba(147,163,179,.18); color: var(--muted); }
+  .pass .v.unk { background: rgba(210,153,34,.16); color: var(--warn); }
+  @media (max-width: 900px) { .passes { grid-template-columns: 1fr 1fr; } }
   .armnote { color: var(--warn); font-size: 12.5px; }
   details.log { margin-top: 14px; color: var(--muted); font-size: 12.5px; }
   details.log textarea { width: 100%; height: 120px; background: var(--bg); color: var(--text);
@@ -147,6 +159,7 @@
 <nav class="tabs" aria-label="Modules">
   <button class="chip" id="tab-slick" aria-pressed="true">Slick to ship</button>
   <button class="chip ctl" id="tab-exercise" aria-pressed="false">Exercise (simulated)</button>
+  <button class="chip ctl" id="tab-port" aria-pressed="false">Port call check</button>
   <button class="chip ctl" id="tab-zone" aria-pressed="false">Fishing near a zone</button>
   <span class="spacer"></span>
   <a class="chip" href="other.html">Other leads (coast, land) &rarr;</a>
@@ -204,6 +217,14 @@
     </aside>
   </div>
   <div class="pooled" style="margin-top:20px" id="ex-stats"></div>
+</main>
+
+<main id="port" hidden>
+  <h2>Port call check: do two independent sources agree about a berth?</h2>
+  <p class="lede">A ship says by AIS that it is lying at a berth. A Sentinel-2 image taken within minutes shows
+    whether something is there. Real data, one berth, every clear pass on the days we hold AIS for.</p>
+  <div class="passes" id="port-passes"></div>
+  <div class="pooled" id="port-notes"></div>
 </main>
 
 <main id="zone" hidden>
@@ -498,9 +519,40 @@ function renderExercise() {
       A shortlist is a list of ships worth a closer look, not a finding. Real detections are on the first tab.</p>`;
 }
 
+function renderPort() {
+  const P = D.port;
+  if (!P || !P.passes.length) { $('tab-port').hidden = true; return; }
+  const cls = v => v === 'supported' ? 'ok' : v.startsWith('no call') ? 'none' : 'unk';
+  $('port-passes').innerHTML = P.passes.map(p => `<div class="pass">
+    <img src="${p.image}" alt="Sentinel-2 true colour crop of the berth on ${p.day}">
+    <div><h4>${niceDay(p.day)}</h4>
+      <p>Image ${p.pass_utc.slice(11, 16)} UTC, tile cloud ${p.tile_cloud_percent} %</p>
+      <p>AIS: ${p.ais ? `${p.ais.type.toLowerCase()} ship, ${p.ais.length_m} m, stationary at the berth; fix
+        ${Math.abs(p.ais.fix_offset_s)} s ${p.ais.fix_offset_s < 0 ? 'before' : 'after'} the image`
+        : 'no ship of 150 m or more reports this berth'}</p>
+      <p>Image at that position: ${p.brightness >= P.rule.object_brightness ? 'an object' : 'water'}
+        (brightness ${p.brightness})</p>
+      <span class="v ${cls(p.verdict)}">${p.verdict}</span></div></div>`).join('');
+  const ok = P.passes.filter(p => p.verdict === 'supported').length;
+  const none = P.passes.filter(p => p.verdict.startsWith('no call')).length;
+  $('port-notes').innerHTML = `<h3>${P.port}: ${ok} of ${P.passes.length} passes support a reported call,
+      ${none} shows an empty berth when no ship reports it</h3>
+    <p>Rule: a ship of at least ${P.rule.min_length_m} m, stationary within ${P.rule.max_berth_distance_m} m of the
+      berth, with an AIS fix at most ${P.rule.max_fix_offset_s / 60} minutes from the image. The image test is the
+      mean brightness of the 30 m around the reported position (ring); open water here is 10 to 20, the threshold
+      is ${P.rule.object_brightness}. The bar shows the ship's reported length at image scale.</p>
+    <p>What this shows: at 10 m a free Copernicus image can confirm that something ship-sized lies where a ship
+      says it is, and that the berth is empty when nobody claims it. It cannot tell which ship it is, and there is
+      no "contradicted" verdict: cloud, shadow or a short AIS gap can explain a mismatch. One berth, four passes;
+      no disputed call was tested. Vessels are pseudonymised.</p>
+    <p>${P.sources.image}. ${P.sources.ais}.</p>`;
+}
+
 function show(which) {
   $('slick').hidden = which !== 'slick'; $('zone').hidden = which !== 'zone';
   $('exercise').hidden = which !== 'exercise';
+  $('port').hidden = which !== 'port';
+  $('tab-port').setAttribute('aria-pressed', which === 'port');
   $('tab-exercise').setAttribute('aria-pressed', which === 'exercise');
   $('tab-slick').setAttribute('aria-pressed', which === 'slick');
   $('tab-zone').setAttribute('aria-pressed', which === 'zone');
@@ -508,6 +560,8 @@ function show(which) {
 $('tab-slick').onclick = () => show('slick');
 $('tab-zone').onclick = () => show('zone');
 $('tab-exercise').onclick = () => show('exercise');
+$('tab-port').onclick = () => show('port');
+renderPort();
 renderExercise();
 $('built').textContent = 'Built ' + D.built;
 if (ARM === 'baseline') $('armnote').textContent = 'Baseline view for a rehearsal: controls, day totals and the verdict are hidden.';

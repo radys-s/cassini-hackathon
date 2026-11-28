@@ -479,6 +479,15 @@ def exercise_module() -> dict | None:
     }
 
 
+def port_module() -> dict | None:
+    """Port call check card (scripts/port_call.py)."""
+    card = ROOT / "data" / "portcall" / "card.json"
+    if not card.exists():
+        print("port call module left out: run scripts/port_call.py")
+        return None
+    return json.loads(card.read_text(encoding="utf-8"))
+
+
 def zone_module() -> dict | None:
     """Area screening near a protected zone. Numbers from scripts/mpa_grid_review.py."""
     picture = ROOT / "docs" / "assets" / "galapagos-boundary-review.png"
@@ -520,6 +529,7 @@ def main() -> None:
         "days": survey_days(),
         "pooled": pooled_summary(),
         "exercise": exercise_module(),
+        "port": port_module(),
         "zone": zone_module(),
     }
     if not look["days"]:
