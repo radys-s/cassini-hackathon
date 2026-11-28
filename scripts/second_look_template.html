@@ -170,6 +170,7 @@
 </header>
 <nav class="tabs" aria-label="Modules">
   <button class="chip" id="tab-slick" aria-pressed="true">Slick to ship</button>
+  <button class="chip ctl" id="tab-cases" aria-pressed="false">Real cases</button>
   <button class="chip ctl" id="tab-exercise" aria-pressed="false">Exercise (simulated)</button>
   <button class="chip ctl" id="tab-sweep" aria-pressed="false">Port sweep</button>
   <button class="chip ctl" id="tab-port" aria-pressed="false">Port call check</button>
@@ -208,6 +209,24 @@
     proof of an offence.</p>
   <details class="log"><summary>Rehearsal log (decisions made in this browser, this view)</summary>
     <textarea id="log" readonly></textarea></details>
+</main>
+
+<main id="cases" hidden>
+  <h2>Real cases: slicks SkyTruth's analysts attributed to a ship</h2>
+  <p class="lede">Real Sentinel-1 detections and real ship tracks. The tool ranks every ship of the previous
+    12 hours without knowing the answer. Pick a case, look at the ranking, then reveal SkyTruth's top candidate.</p>
+  <div class="cases" id="rc-cases"></div>
+  <div class="excols">
+    <div class="exmap" id="rc-map"></div>
+    <aside class="detail" style="position:static">
+      <h3 id="rc-title"></h3>
+      <p class="id" id="rc-sub"></p>
+      <div class="reveal"><button id="rc-reveal">Reveal SkyTruth's top candidate</button><span id="rc-answer"></span></div>
+      <table class="rank" style="max-width:none;width:100%"><thead><tr><th>Rank</th><th>Ship</th>
+        <th>Passed (h before image)</th><th>Score</th></tr></thead><tbody id="rc-rank"></tbody></table>
+    </aside>
+  </div>
+  <div class="pooled" style="margin-top:20px" id="rc-stats"></div>
 </main>
 
 <main id="exercise" hidden>
@@ -604,9 +623,10 @@ function renderSweep() {
       streak${p.streaks.length === 1 ? '' : 's'} set aside.</p>
     <p><b>All passes:</b> the image shows an object at ${sum('vessels_supported')} of ${sum('vessels_reporting')}
       reported positions (${pc(sum('vessels_supported'), sum('vessels_reporting'))}); for vessels of 50 m or more,
-      ${sum('vessels_50m_plus_supported')} of ${sum('vessels_50m_plus')}. Control: the same test at the same
+      ${sum('vessels_50m_plus_supported')} of ${sum('vessels_50m_plus')}. Comparison: the same test at the same
       positions on passes when no vessel reports there fires ${C.supported} of ${C.tested}
-      (${pc(C.supported, C.tested)}).</p>
+      (${pc(C.supported, C.tested)}). That is not an optical false-alarm rate: a real object without an AIS
+      report can lie there too.</p>
     <p>${sum('objects_without_ais')} objects on open water have no AIS report
       (${sum('objects_without_ais_50m_plus')} of them 50 m or more across); ${streaks} streaks set aside.
       An object without an AIS report is a lead for a closer look, not a finding: small boats need no AIS, and
@@ -615,16 +635,84 @@ function renderSweep() {
     <p>Rule: near-infrared band at 10 m. Water is where the darkest of the passes is below ${R.water_nir};
       open water is ${R.shore_buffer_m} m from anything else (${S.open_water_km2} km&sup2;). An object is a group of at
       least ${R.min_pixels} pixels well above the pass's water level; groups longer than ${R.streak_m} m are streaks.
-      An AIS position needs a fix within ${R.max_fix_gap_s / 60} minutes of the pass. A vessel accounts for an
+      An AIS position is compared only when fixes within ${R.max_fix_gap_s / 60} minutes lie on both sides of
+      the pass, or when the vessel can have moved at most ${R.position_slack_m} m since its one fix; ${sum('vessels_reporting') - sum('vessels_position_known')}
+      vessels fail that and count as "cannot tell". A vessel accounts for an
       object within ${R.match_base_m} m plus its length. "Cannot tell" covers boats smaller than a pixel and
       vessels on water the reference never saw empty. Vessels are pseudonymised.</p>
     <p>${S.sources.image}. ${S.sources.ais}.</p>`;
+}
+
+let rcCase = 0, rcShip = 0, rcShown = false;
+function renderCases() {
+  const X = D.cases;
+  if (!X || !X.cases.length) { $('tab-cases').hidden = true; return; }
+  const c = X.cases[rcCase];
+  $('rc-cases').innerHTML = X.cases.map((q, i) =>
+    `<button data-i="${i}" aria-pressed="${i === rcCase}">${q.image_utc.slice(0, 10)}</button>`).join('');
+  $('rc-cases').querySelectorAll('button').forEach(b => b.onclick = () => {
+    rcCase = +b.dataset.i; rcShip = 0; rcShown = false; renderCases(); });
+  const [w, s, e, n] = c.box, k = Math.cos((s + n) / 2 * Math.PI / 180);
+  const W = 640, H = Math.max(260, Math.min(620, Math.round(W * (n - s) / ((e - w) * k))));
+  const pt = q => `${((q[0] - w) / (e - w) * W).toFixed(1)},${((n - q[1]) / (n - s) * H).toFixed(1)}`;
+  const path = pts => pts.length ? 'M' + pts.map(pt).join('L') : '';
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Detected slick and the tracks of the best-ranked ships">`;
+  c.ships.forEach((v, i) => {
+    const cls = 'trk' + (rcShown && v.is_source ? ' src' : i === rcShip ? ' on' : '');
+    svg += `<path class="${cls}" d="${path(v.track)}"/>`;
+  });
+  c.lines.forEach(l => { svg += `<path class="slk" d="${path(l)}"/>`; });
+  const km = 5 / (111.32 * k) / (e - w) * W;
+  svg += `<line x1="14" y1="${H - 14}" x2="${14 + km}" y2="${H - 14}" stroke="#93a3b3" stroke-width="2"/>
+    <text x="14" y="${H - 20}" fill="#93a3b3" font-size="11">5 km</text></svg>`;
+  $('rc-map').innerHTML = svg + `<div class="legend" style="margin:6px 4px 2px">
+    <span><i class="r"></i>detected slick (Cerulean centre line)</span>
+    <span><i style="background:#5d7086"></i>ship tracks (top ${c.ships.length})</span>
+    <span><i style="background:var(--accent)"></i>selected</span>
+    ${rcShown ? '<span><i style="background:#3fb950"></i>SkyTruth&#39;s top candidate</span>' : ''}</div>`;
+  $('rc-title').textContent = `${niceDay(c.image_utc.slice(0, 10))}: ${c.length_km} km slick`;
+  $('rc-sub').textContent = `Cerulean detection ${c.id} · image ${c.image_utc.slice(11, 16)} UTC · SkyTruth label "${c.label}" · ${c.vessels} ships within reach`;
+  const max = Math.max(...c.ships.map(v => v.score), 0.01);
+  $('rc-rank').innerHTML = c.ships.map((v, i) =>
+    `<tr data-i="${i}" class="${i === rcShip ? 'on' : ''}${rcShown && v.is_source ? ' src' : ''}">
+      <td>${i + 1}</td><td>Ship ${v.label}</td>
+      <td>${v.passed_h_before[0]} to ${v.passed_h_before[1]}</td>
+      <td><span class="barw" style="width:${Math.round(70 * v.score / max)}px"></span>${v.score.toFixed(2)}</td></tr>`).join('');
+  $('rc-rank').querySelectorAll('tr').forEach(r => r.onclick = () => { rcShip = +r.dataset.i; renderCases(); });
+  $('rc-reveal').textContent = rcShown ? 'Hide the answer' : "Reveal SkyTruth's top candidate";
+  $('rc-reveal').onclick = () => { rcShown = !rcShown; renderCases(); };
+  const shown = c.ships.find(v => v.is_source);
+  $('rc-answer').textContent = !rcShown ? '' : shown
+    ? `SkyTruth's top candidate is Ship ${shown.label}: our rank ${c.rank} of ${c.vessels}.`
+    : c.named_in_ais ? `SkyTruth's top candidate is in the AIS data but not in our first ${c.ships.length}`
+      + (c.rank ? ` (rank ${c.rank}).` : ' (it got no score).')
+    : "SkyTruth's top candidate is not in the open AIS data, so it could not be ranked.";
+  $('rc-stats').innerHTML = `<h3>All ${X.total} analyst-labelled vessel slicks, replayed blind</h3>
+    <p>${X.no_ais} lie outside the open AIS coverage and ${X.none_in_reach} have no ship within reach, so
+      <b>${X.ranked}</b> could be ranked. SkyTruth lists several candidate ships per slick; its best-ranked one is in the open AIS in ${X.named_in_ais} of them.
+      Our ranking puts it <b>first in ${X.top1}</b> and in the first three in ${X.top3}. In the ${X.crowded} cases
+      with ten or more ships within reach (median ${Math.round(X.crowded_median)}, most ${X.most_vessels}) it is first
+      in ${X.crowded_top1}.</p>
+    <p>${X.drift_applied ? 'Ship tracks are carried to the image time with the current field.'
+      : '<b>The cases drawn here were run without the drift step</b> (tracks left where the ships sailed), because the currents service refused more requests on this machine. '
+        + (X.with_drift ? `The registered run with drift, done on a teammate's machine, gives the same counts: present in ${X.with_drift.present}, first in ${X.with_drift.top1}, first three in ${X.with_drift.top3}.` : 'The registered run with drift is still to come.')}
+      Every case that could be ranked is listed above, hit or miss.</p>
+    <p>What this is not: the reference is SkyTruth's own best-ranked candidate (their AIS matcher; an analyst
+      labelled the slick as coming from a vessel), not a court finding. ${X.coincident} of the ${X.ranked} are labelled "coincident": the ship is still at the end of
+      the slick on the image, the easy end of the problem. Shifted controls are not clean in busy water
+      (${X.controls_strong} of ${X.controls} control slicks reach strong coverage; the top score beats all of its
+      own controls in ${X.beats_controls} of ${X.ranked} cases), so a first rank says which ship fits best, not
+      that it is the source. Ships are shown without identity.</p>
+    <p>Detections and labels: SkyTruth Cerulean (CC BY-SA 4.0). AIS: Norwegian Coastal Administration,
+      Kystdatahuset open data.</p>`;
 }
 
 function show(which) {
   $('slick').hidden = which !== 'slick'; $('zone').hidden = which !== 'zone';
   $('exercise').hidden = which !== 'exercise';
   $('port').hidden = which !== 'port';
+  $('cases').hidden = which !== 'cases';
+  $('tab-cases').setAttribute('aria-pressed', which === 'cases');
   $('sweep').hidden = which !== 'sweep';
   $('tab-sweep').setAttribute('aria-pressed', which === 'sweep');
   $('tab-port').setAttribute('aria-pressed', which === 'port');
@@ -636,6 +724,8 @@ $('tab-slick').onclick = () => show('slick');
 $('tab-zone').onclick = () => show('zone');
 $('tab-exercise').onclick = () => show('exercise');
 $('tab-port').onclick = () => show('port');
+$('tab-cases').onclick = () => show('cases');
+renderCases();
 $('tab-sweep').onclick = () => show('sweep');
 renderSweep();
 renderPort();

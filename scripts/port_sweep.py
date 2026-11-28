@@ -63,8 +63,9 @@ MAX_FIX_GAP_S = 900.0  # an AIS position needs a fix this close to the pass
 MATCH_BASE_M = 100.0  # an object is explained by a vessel within this plus its length
 
 
-def position(track: dict, t_pass: float) -> tuple[float, float, float, float] | None:
-    """Latitude, longitude, speed (knots) and fix gap (s) of a vessel at the pass time:
+def position(track: dict, t_pass: float) -> tuple[float, float, float, float, bool] | None:
+    """Latitude, longitude, speed (knots), fix gap (s) and whether fixes lie on both sides,
+    for a vessel at the pass time:
     interpolated when fixes within 15 minutes lie on both sides, else the nearest fix
     within 15 minutes, else None."""
     t = track["t"]
@@ -79,7 +80,7 @@ def position(track: dict, t_pass: float) -> tuple[float, float, float, float] | 
         lon = track["lon"][before] + w * (track["lon"][after] - track["lon"][before])
         gap = min(t_pass - t[before], t[after] - t_pass)
         near = before if w < 0.5 else after
-        return float(lat), float(lon), float(track["sog"][near]), float(gap)
+        return float(lat), float(lon), float(track["sog"][near]), float(gap), True
     k = before if before is not None else after
     if k is None:
         return None
@@ -88,7 +89,19 @@ def position(track: dict, t_pass: float) -> tuple[float, float, float, float] | 
         float(track["lon"][k]),
         float(track["sog"][k]),
         float(abs(t[k] - t_pass)),
+        False,
     )
+
+
+def known_position(speed_kn: float, gap_s: float, bracketed: bool) -> bool:
+    """Whether a reported position can be compared with the image: interpolated between
+    fixes on both sides, or from one fix after which the vessel can have moved at most
+    50 m (speed times gap). A moving vessel with one fix minutes away is not compared."""
+    if bracketed:
+        return True
+    if np.isnan(speed_kn):
+        return gap_s <= 30.0
+    return speed_kn * 0.5144 * gap_s <= POSITION_SLACK_M
 
 
 def vessels_in(tracks: dict, t_pass: float, bbox: tuple) -> list[dict]:
@@ -106,6 +119,7 @@ def vessels_in(tracks: dict, t_pass: float, bbox: tuple) -> list[dict]:
                 "lon": at[1],
                 "speed_kn": None if np.isnan(at[2]) else round(at[2], 1),
                 "fix_gap_s": round(at[3]),
+                "position_known": known_position(at[2], at[3], at[4]),
                 "length_m": float(track["length_m"]) if track["length_m"] else None,
                 "type": track["ship_type"] or "unknown",
             }
@@ -209,6 +223,8 @@ def empty_position_controls(passes: list[dict], masks: dict) -> dict:
     for home in passes:
         for v in home["vessels"]:
             length = v["length_m"] or 0.0
+            if not v["position_known"]:
+                continue
             for other in passes:
                 if other is home:
                     continue
@@ -308,12 +324,15 @@ def sweep_pass(day: str, t_pass: float, data: dict, masks: dict, tracks: dict) -
     )
     for v, (row, col, x, y) in zip(vessels, placed, strict=True):
         v.update(row=row, col=col, x=x, y=y)
-        v["verdict"] = check_vessel(
-            row, col, v["length_m"] or 0.0, nir, masks["darkest"], masks["water"], limit
-        )
+        v["verdict"] = "cannot tell"
+        if v["position_known"]:
+            v["verdict"] = check_vessel(
+                row, col, v["length_m"] or 0.0, nir, masks["darkest"], masks["water"], limit
+            )
         inside = 0 <= row < nir.shape[0] and 0 <= col < nir.shape[1]
         v["on_reference_water"] = bool(inside and masks["water"][row, col])
-    vessels_m = [(v["x"], v["y"], v["length_m"] or 0.0) for v in vessels]
+    vessels_m = [(v["x"], v["y"], v["length_m"] or 0.0) for v in vessels if v["position_known"]]
+    matchable = [v for v in vessels if v["position_known"]]
     objects, streaks, too_small = [], [], 0
     for group in groups((nir >= limit) & masks["open"], LINK_PX):
         if len(group) < MIN_PIXELS:
@@ -333,7 +352,7 @@ def sweep_pass(day: str, t_pass: float, data: dict, masks: dict, tracks: dict) -
                 "pixels": len(group),
                 "extent_m": round(extent_m(group)),
                 "peak_nir": round(float(nir[group[:, 0], group[:, 1]].max())),
-                "vessel": vessels[match]["vessel"] if match is not None else None,
+                "vessel": matchable[match]["vessel"] if match is not None else None,
             }
         )
     seen = {o["vessel"] for o in objects if o["vessel"]}
@@ -357,6 +376,7 @@ def summarise(result: dict) -> dict:
     big = [v for v in vessels if (v["length_m"] or 0) >= 50]
     return {
         "vessels_reporting": len(vessels),
+        "vessels_position_known": sum(v["position_known"] for v in vessels),
         "vessels_supported": sum(v["verdict"] == "supported" for v in vessels),
         "vessels_50m_plus": len(big),
         "vessels_50m_plus_supported": sum(v["verdict"] == "supported" for v in big),

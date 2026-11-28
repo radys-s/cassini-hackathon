@@ -279,9 +279,12 @@ worked and what didn't, next step.
   Sentinel-2 passes. Direction A: of 156 vessels AIS places in the region at the pass
   times, the near-infrared image shows an object at 124 reported positions (79 %); for
   vessels of 50 m or more, 36 of 37. Control: the same test at the same positions on
-  passes when no vessel reports there fires 12 of 115 (10 %). Direction B: 111 objects
-  on open water have no AIS report (30, 40, 31, 10 per pass; 36 are 50 m or more across),
-  26 objects are accounted for by an AIS vessel, 10 wake or glint streaks set aside.
+  passes when no vessel reports there fires 12 of 111 (11 %); that is a comparison at
+  positions without an AIS report, not an optical false-alarm rate. Direction B: 112
+  objects on open water have no AIS report (30, 40, 32, 10 per pass; 37 are 50 m or more
+  across), 25 objects are accounted for by an AIS vessel, 10 wake or glint streaks set
+  aside. After a teammate's audit a moving vessel with a single fix minutes from the pass
+  is no longer compared (2 of 156 vessels).
   Limits: an object without an AIS report is a lead, not a finding (leisure boats need
   no AIS; buoys, wake fragments and shallows are in the count); nobody checked them on
   the ground; the rules (100 m shore buffer, 500 m streak rule, three-pixel position
@@ -295,3 +298,11 @@ worked and what didn't, next step.
   a historical event-feed miss. Review decisions precede the official outcomes.
 - The two cases illustrate review behavior. Attribution and detection accuracy
   remain unmeasured.
+
+- **Real cases** tab and `scripts/slick_case.py` (3 tests): blind replay of the 55
+  analyst-labelled vessel slicks around Norway with open Norwegian AIS. 19 could be
+  ranked; SkyTruth's best-ranked vessel candidate is in the open AIS in 14, ranked first
+  by us in 11 and in the first three in 13 (run without the drift step; the with-drift run
+  is owed). An earlier count ("14 of 17") scored against any listed candidate and was
+  withdrawn. Details and limits: `docs/slick-leads.md`, last section. New data source
+  recorded below in `docs/data-sources.md`. Screenshot: `docs/assets/real-cases.jpg`.
