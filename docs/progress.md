@@ -489,3 +489,12 @@ worked and what didn't, next step.
   when opened from disk. Checked by eye at 1440 px and 390 px.
 - Open: on a phone the ship card covers most of the map. Not on the stage path (desktop).
   Next: rehearse `serve_atlas.py` on the presentation machine, then pick the stage case.
+
+## 2026-11-28: cross-domain maritime case review
+
+The evidence desk now lets a reviewer choose a record before revealing the reference for
+three historical alerts. The examples use a Cerulean slick, the Offshore Brighton fishery
+case and a held-out Oslofjord port pass. The sources-only and assisted views log first
+decisions and visible time in memory. Both ran from disk in Chromium at 390 and 1280 px.
+The [plan](maritime-review-plan.md) gives the stage sequence, reviewer comparison and a
+customs pilot contingent on partner records. Human reviewer outcomes are still unknown.

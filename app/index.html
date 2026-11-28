@@ -157,6 +157,12 @@
   .swtile b { display: block; font-size: 24px; line-height: 1.15; }
   .swtile span { font-size: 12px; color: var(--muted); }
   @media (max-width: 900px) { .swcols { grid-template-columns: 1fr; } }
+  #review { max-width: 820px; }
+  .review-trial nav.tabs, body:not(.review-trial) #review-exit { display: none; }
+  #review-evidence { margin: 0 0 16px; }
+  #review-evidence svg, #review-evidence img { max-height: 270px; }
+  #review-choice { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px; max-width: 100%; }
   .armnote { color: var(--warn); font-size: 12.5px; }
   details.log { margin-top: 14px; color: var(--muted); font-size: 12.5px; }
   details.log textarea { width: 100%; height: 120px; background: var(--bg); color: var(--text);
@@ -171,10 +177,11 @@
 <body>
 <header>
   <h1>Second Look</h1>
-  <p class="ctl">Before a ship is named: is the match any better than a shifted control?</p>
+  <p class="ctl" id="desk-question">Before a ship is named: is the match any better than a shifted control?</p>
   <span class="built" id="built"></span>
 </header>
 <nav class="tabs" aria-label="Modules">
+  <button class="chip ctl" id="tab-review" aria-pressed="false">Case review</button>
   <button class="chip" id="tab-slick" aria-pressed="true">Slick to ship</button>
   <button class="chip ctl" id="tab-cases" aria-pressed="false">Real cases</button>
   <button class="chip ctl" id="tab-exercise" aria-pressed="false">Exercise (simulated)</button>
@@ -187,6 +194,42 @@
   <a class="chip ctl" href="rockall.html">Fishing case review &rarr;</a>
   <a class="chip" href="other.html">Other leads (coast, land) &rarr;</a>
 </nav>
+
+<main id="review" hidden>
+  <h2>Which record would you request next?</h2>
+  <p class="lede">Review a historical maritime alert. Record your first decision to reveal the reference.</p>
+  <div class="cases" id="review-queue" aria-label="Historical cases"></div>
+  <section class="pooled" aria-labelledby="review-title">
+    <h3 id="review-title"></h3>
+    <p id="review-source"></p>
+    <p id="review-observation"></p>
+    <p id="review-context"></p>
+  </section>
+  <div id="review-evidence"></div>
+  <form id="review-form" class="reveal">
+    <label for="review-choice">Next check</label>
+    <select id="review-choice" required>
+      <option value="">Choose a record…</option>
+      <option value="pollution">Independent pollution observation or sample</option>
+      <option value="gear">Full vessel track and fishing gear record</option>
+      <option value="harbour">Dated harbour or berth log</option>
+      <option value="refer">Refer for enforcement on the available evidence</option>
+      <option value="close">Close without a further check</option>
+    </select>
+    <button type="submit">Record decision</button>
+  </form>
+  <div class="pooled" id="review-result" tabindex="-1" aria-live="polite" hidden>
+    <h3>Historical reference</h3>
+    <p id="review-answer"></p>
+    <p id="review-record"></p>
+    <a id="review-link" hidden>Read the authority’s case report</a>
+  </div>
+  <details class="log"><summary>Session decisions</summary>
+    <p>Copy this log before closing or refreshing the page. Times include only time spent viewing the case.</p>
+    <textarea id="review-log" aria-label="Case review session log" readonly></textarea>
+  </details>
+  <p id="review-exit"><a href="index.html">Exit rehearsal and open the full desk</a></p>
+</main>
 
 <main id="slick">
   <h2>Does a ship track explain this radar slick?</h2>
@@ -685,6 +728,26 @@ function renderSweep() {
 }
 
 let rcCase = 0, rcShip = 0, rcShown = false;
+function slickTrackMap(c, selectedShip, revealed) {
+  const [w, s, e, n] = c.box, k = Math.cos((s + n) / 2 * Math.PI / 180);
+  const W = 640, H = Math.max(260, Math.min(620, Math.round(W * (n - s) / ((e - w) * k))));
+  const pt = q => `${((q[0] - w) / (e - w) * W).toFixed(1)},${((n - q[1]) / (n - s) * H).toFixed(1)}`;
+  const path = pts => pts.length ? 'M' + pts.map(pt).join('L') : '';
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Detected slick and the tracks of the best-ranked ships">`;
+  c.ships.forEach((v, i) => {
+    const cls = 'trk' + (revealed && v.is_source ? ' src' : i === selectedShip ? ' on' : '');
+    svg += `<path class="${cls}" d="${path(v.track)}"/>`;
+  });
+  c.lines.forEach(l => { svg += `<path class="slk" d="${path(l)}"/>`; });
+  const km = 5 / (111.32 * k) / (e - w) * W;
+  svg += `<line x1="14" y1="${H - 14}" x2="${14 + km}" y2="${H - 14}" stroke="#93a3b3" stroke-width="2"/>
+    <text x="14" y="${H - 20}" fill="#93a3b3" font-size="11">5 km</text></svg>`;
+  return svg + `<div class="legend" style="margin:6px 4px 2px">
+    <span><i class="r"></i>detected slick (Cerulean centre line)</span>
+    <span><i style="background:#5d7086"></i>ship tracks (top ${c.ships.length})</span>
+    <span><i style="background:var(--accent)"></i>selected</span>
+    ${revealed ? '<span><i style="background:#3fb950"></i>SkyTruth&#39;s top candidate</span>' : ''}</div>`;
+}
 function renderCases() {
   const X = D.cases;
   if (!X || !X.cases.length) { $('tab-cases').hidden = true; return; }
@@ -693,24 +756,7 @@ function renderCases() {
     `<button data-i="${i}" aria-pressed="${i === rcCase}">${q.image_utc.slice(0, 10)}</button>`).join('');
   $('rc-cases').querySelectorAll('button').forEach(b => b.onclick = () => {
     rcCase = +b.dataset.i; rcShip = 0; rcShown = false; renderCases(); });
-  const [w, s, e, n] = c.box, k = Math.cos((s + n) / 2 * Math.PI / 180);
-  const W = 640, H = Math.max(260, Math.min(620, Math.round(W * (n - s) / ((e - w) * k))));
-  const pt = q => `${((q[0] - w) / (e - w) * W).toFixed(1)},${((n - q[1]) / (n - s) * H).toFixed(1)}`;
-  const path = pts => pts.length ? 'M' + pts.map(pt).join('L') : '';
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Detected slick and the tracks of the best-ranked ships">`;
-  c.ships.forEach((v, i) => {
-    const cls = 'trk' + (rcShown && v.is_source ? ' src' : i === rcShip ? ' on' : '');
-    svg += `<path class="${cls}" d="${path(v.track)}"/>`;
-  });
-  c.lines.forEach(l => { svg += `<path class="slk" d="${path(l)}"/>`; });
-  const km = 5 / (111.32 * k) / (e - w) * W;
-  svg += `<line x1="14" y1="${H - 14}" x2="${14 + km}" y2="${H - 14}" stroke="#93a3b3" stroke-width="2"/>
-    <text x="14" y="${H - 20}" fill="#93a3b3" font-size="11">5 km</text></svg>`;
-  $('rc-map').innerHTML = svg + `<div class="legend" style="margin:6px 4px 2px">
-    <span><i class="r"></i>detected slick (Cerulean centre line)</span>
-    <span><i style="background:#5d7086"></i>ship tracks (top ${c.ships.length})</span>
-    <span><i style="background:var(--accent)"></i>selected</span>
-    ${rcShown ? '<span><i style="background:#3fb950"></i>SkyTruth&#39;s top candidate</span>' : ''}</div>`;
+  $('rc-map').innerHTML = slickTrackMap(c, rcShip, rcShown);
   $('rc-title').textContent = `${niceDay(c.image_utc.slice(0, 10))}: ${c.length_km} km slick`;
   $('rc-sub').textContent = `Cerulean detection ${c.id} · image ${c.image_utc.slice(11, 16)} UTC · SkyTruth label "${c.label}" · ${c.vessels} ships within reach`;
   const max = Math.max(...c.ships.map(v => v.score), 0.01);
@@ -787,7 +833,114 @@ function renderFishing() {
       release. Powered by Global Fishing Watch.</p>`;
 }
 
+// Pin historical examples so a refreshed dataset cannot silently change a rehearsal case.
+const reviewCases = [];
+const replay = D.cases?.cases?.find(c => c.id === 3697473);
+if (replay) reviewCases.push({
+  id: String(replay.id), title: 'Possible discharge', source: 'Sentinel-1 · SkyTruth Cerulean · ' +
+    (replay.box[0] < -30 ? 'US NOAA AIS' : 'Norwegian Coastal Administration AIS') + ' · ' +
+    replay.image_utc.replace('T', ' ') + ' UTC',
+  observation: `Detection ${replay.id} spans ${replay.length_km} km. ${replay.vessels} AIS tracks are within reach.`,
+  context: 'Several ships can fit the same slick. The tracks and the radar image alone cannot establish the substance or its source.',
+  answer: replay.rank ? `SkyTruth’s AIS-based reference candidate ranked ${replay.rank} in this replay. Independent attribution remains unknown.` :
+    'The replay did not rank SkyTruth’s reference candidate. Independent attribution remains unknown.',
+  record: 'Check an independent pollution observation or sample for this image time.'
+});
+const brighton = D.fishing?.cases?.find(c => c.key === 'C' && c.title.includes('Brighton'));
+if (brighton) reviewCases.push({
+  id: 'brighton-2024-04', title: 'Fishing near a restriction', source: 'Offshore Brighton · Global Fishing Watch · ' + brighton.period,
+  observation: `${brighton.events_tagged} of ${brighton.events.length} apparent fishing events carry the broad protected-area tag.`,
+  context: 'The protected-area tag uses an event centre. The gear restriction covers specified parts of the area.',
+  answer: brighton.geometry + ' ' + brighton.outcome,
+  record: 'Request the full track and gear record. An event centre cannot place the whole operation.', link: brighton.source
+});
+const oslo = D.sweep?.find(region => region.key === 'oslo');
+const pass = oslo?.passes.find(p => p.scene === 'S2B_32VNM_20240521_0_L2A');
+if (pass) reviewCases.push({
+  id: pass.scene, title: 'Unmatched harbour objects', source: 'Inner Oslofjord · Sentinel-2 and Norwegian open AIS · ' + pass.pass_utc.replace('T', ' ') + ' UTC',
+  observation: `${pass.summary.objects_without_ais} of ${pass.summary.objects} image objects had no matching AIS report on this pass.`,
+  context: `Image clutter can also trigger the detector. Across the Oslofjord passes, it fired at ${oslo.empty_position_controls.supported} of ${oslo.empty_position_controls.tested} control positions.`,
+  answer: 'This replay contains no independent identification of the unmatched objects. Vessel registration and cargo remain unknown.',
+  record: 'Request the harbour or berth log for the image time before interpreting a missing match.'
+});
+const reviewMode = Q.get('review') === 'sources' ? 'sources' : 'assisted';
+const decisions = new Map();
+const elapsed = new Map();
+let reviewCase = reviewCases[0], since = null;
+function timeReview() {
+  const now = performance.now();
+  if (since !== null) elapsed.set(reviewCase.id, elapsed.get(reviewCase.id) + now - since);
+  since = reviewCase && !$('review').hidden && !document.hidden && !decisions.has(reviewCase.id) ? now : null;
+}
+function renderReview() {
+  if (!reviewCase) { $('tab-review').hidden = true; return; }
+  const c = reviewCase, entry = decisions.get(c.id);
+  $('review-title').textContent = c.title;
+  $('review-source').textContent = c.source;
+  $('review-observation').textContent = c.observation;
+  $('review-context').textContent = reviewMode === 'assisted' ? c.context : '';
+  $('review-context').hidden = reviewMode === 'sources';
+  const evidence = $('review-evidence');
+  evidence.replaceChildren();
+  if (c.id === String(replay?.id)) {
+    evidence.className = 'exmap';
+    evidence.innerHTML = slickTrackMap(replay, 0, Boolean(entry));
+  } else if (c.id === pass?.scene) {
+    evidence.className = '';
+    const img = new Image();
+    img.src = pass.image;
+    img.alt = 'Sentinel-2 pass with AIS positions and image detections marked';
+    img.style.maxWidth = '100%';
+    evidence.append(img);
+  } else {
+    evidence.className = '';
+    const list = document.createElement('ul');
+    for (const e of brighton.events) {
+      const row = document.createElement('li');
+      row.textContent = e.start.replace('T', ' ') + ' UTC · event centre ' + e.lat + '°, ' + e.lon + '°';
+      list.append(row);
+    }
+    evidence.append(list);
+  }
+  $('review-choice').value = entry?.choice || '';
+  $('review-form').hidden = Boolean(entry);
+  $('review-result').hidden = !entry;
+  $('review-answer').textContent = entry ? c.answer : '';
+  $('review-record').textContent = entry ? 'Your choice: ' + $('review-choice').selectedOptions[0].text + '. ' + c.record : '';
+  $('review-link').hidden = !(entry && c.link);
+  if (entry && c.link) $('review-link').href = c.link;
+  else $('review-link').removeAttribute('href');
+  for (const button of $('review-queue').children) button.setAttribute('aria-pressed', button.value === c.id);
+}
+for (const c of reviewCases) {
+  const button = document.createElement('button');
+  button.textContent = c.title;
+  button.value = c.id;
+  button.onclick = () => { timeReview(); since = null; reviewCase = c; renderReview(); timeReview(); };
+  $('review-queue').append(button);
+  elapsed.set(c.id, 0);
+}
+$('review-form').onsubmit = event => {
+  event.preventDefault();
+  if (!reviewCase || decisions.has(reviewCase.id) || !$('review-choice').value) return;
+  timeReview();
+  const entry = {case_id: reviewCase.id, view: reviewMode, choice: $('review-choice').value,
+    seconds: Math.round(elapsed.get(reviewCase.id) / 100) / 10};
+  decisions.set(reviewCase.id, entry);
+  since = null;
+  $('review-log').value = [...decisions.values()].map(row => JSON.stringify(row)).join('\n');
+  renderReview();
+  $('review-result').focus();
+};
+document.addEventListener('visibilitychange', timeReview);
+renderReview();
+
 function show(which) {
+  $('desk-question').textContent = which === 'review' ? 'Maritime evidence review' :
+    'Before a ship is named: is the match any better than a shifted control?';
+  $('review').hidden = which !== 'review';
+  $('tab-review').setAttribute('aria-pressed', which === 'review');
+  timeReview();
   $('slick').hidden = which !== 'slick'; $('zone').hidden = which !== 'zone';
   $('exercise').hidden = which !== 'exercise';
   $('port').hidden = which !== 'port';
@@ -802,6 +955,7 @@ function show(which) {
   $('fcases').hidden = which !== 'fcases';
   $('tab-fcases').setAttribute('aria-pressed', which === 'fcases');
 }
+$('tab-review').onclick = () => show('review');
 $('tab-slick').onclick = () => show('slick');
 $('tab-zone').onclick = () => show('zone');
 $('tab-fcases').onclick = () => show('fcases');
@@ -819,6 +973,10 @@ if (ARM === 'baseline') $('armnote').textContent = 'Baseline view for a rehearsa
 renderZone();
 if (day) { picked = defaultRow(day); render(); }
 else { $('slick').innerHTML = '<p class="note">No survey output found. Run scripts/slick_survey.py first.</p>'; }
+if (['sources', 'assisted'].includes(Q.get('review')) && reviewCase && ARM !== 'baseline') {
+  document.body.classList.add('review-trial');
+  show('review');
+}
 </script>
 </body>
 </html>
