@@ -339,6 +339,13 @@ def run_steps(all_steps: list[Step], args: argparse.Namespace) -> int:
     ran = skipped = failed = 0
     strict_skip = False
     for step in all_steps:
+        if (failed or (args.strict and strict_skip)) and step.name in {
+            "build-desk",
+            "atlas-offline",
+        }:
+            print(f"skip  {step.name}: an earlier stage failed or lacked a required input")
+            skipped += 1
+            continue
         state, reason = status(step)
         if state == "SKIP":
             print(f"skip  {step.name}: {reason}")

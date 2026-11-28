@@ -114,3 +114,27 @@ def test_desk_preflight_requires_every_displayed_survey(tmp_path, monkeypatch):
         (folder / f"survey-{date}-12h.json").touch()
     desk = ba.app_steps()[0]
     assert desk.missing() == [f"data/slicks/survey-{ba.PAGE_DAYS[-1]}-12h.json"]
+
+
+def test_keep_going_does_not_package_after_a_failed_stage(tmp_path, monkeypatch):
+    from argparse import Namespace
+    from subprocess import CalledProcessError
+
+    monkeypatch.setattr(ba, "ROOT", tmp_path)
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts/nothing.py").touch()
+    calls = []
+
+    def run(command, **kwargs):
+        calls.append(command[-1])
+        if command[-1] == "failure":
+            raise CalledProcessError(1, command)
+
+    monkeypatch.setattr(ba.subprocess, "run", run)
+    steps = [
+        step(name=name, args=(name,))
+        for name in ("failure", "diagnostic", "build-desk", "atlas-offline")
+    ]
+    args = Namespace(force=False, dry_run=False, timeout=10, keep_going=True, strict=False)
+    assert ba.run_steps(steps, args) == 1
+    assert calls == ["failure", "diagnostic"]

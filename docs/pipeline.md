@@ -164,3 +164,7 @@ and passed the same blocked-network smoke. Repeating the checked-in online and
 packaged checks at `6fd2802` passed all three modules after the WebP change.
 The rebuilt package check applies to `f33d878`. Rehearse the exact revision
 selected for the stage on the actual demo machine.
+
+With `--keep-going`, a failed stage still allows later diagnostics to run. App
+generation and offline packaging are skipped after any earlier failure. In
+strict mode a missing prerequisite also blocks packaging.
