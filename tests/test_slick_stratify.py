@@ -52,3 +52,40 @@ def test_small_group_fails_even_with_big_gap():
     res = st.evaluate(rows, None)
     assert res["discovery"]["low"]["slicks"] == 5
     assert res["discovery_pass"] is False
+
+
+def test_wind_window_group_and_sampling():
+    rows = [dict(row(10, 0.9, [0.0]), wind_ms=5.0) for _ in range(10)]
+    rows += [dict(row(10, 0.0, [0.9]), wind_ms=1.0) for _ in range(10)]
+    res = st.evaluate(rows, None)
+    assert res["wind"]["discovery"]["slicks"] == 10
+    assert res["wind_discovery_pass"] is True
+
+    wind = [
+        {
+            "latitude": 55.0,
+            "longitude": 10.0,
+            "hourly": {
+                "time": ["2024-05-19T10:00", "2024-05-19T11:00"],
+                "wind_speed_10m": [2.0, 6.0],
+            },
+        },
+        {
+            "latitude": 57.0,
+            "longitude": 12.0,
+            "hourly": {
+                "time": ["2024-05-19T10:00", "2024-05-19T11:00"],
+                "wind_speed_10m": [9.0, 9.5],
+            },
+        },
+    ]
+    item = {
+        "id": 1,
+        "slick_timestamp": "2024-05-19T10:41:00",
+        "centerlines": {
+            "features": [
+                {"geometry": {"type": "LineString", "coordinates": [[10.0, 55.0], [10.1, 55.1]]}}
+            ]
+        },
+    }
+    assert st.slick_wind([item], wind) == {1: 6.0}

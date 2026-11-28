@@ -42,6 +42,23 @@ group with the same threshold must show real rate minus control rate of at least
 - Discovery fails → the product is pitched as an audit: "when today's tools would name
   the wrong ship". No other split is tried as a rescue.
 
+## Second pre-registered hypothesis: is it even oil? (added before any run, Sat 08:30)
+
+Tomáš's idea from the Copernicus oil-spill webinar: many radar "slicks" are look-alikes.
+Below about 3 m/s of wind, calm water looks dark without any oil; above about 10 m/s, waves
+break real slicks up. A slick seen in a 3-10 m/s wind is more likely to be real oil, so a
+ship match should mean more there.
+
+- Variable: 10 m wind speed at the slick's centroid and image hour, from the same Open-Meteo
+  archive wind the survey already uses for drift (nearest grid cell, nearest
+  hour).
+- Group: slicks with wind in [3, 10] m/s. The same three discovery criteria and the same
+  held-out criterion as the traffic split apply.
+- Two hypotheses are tested, so neither counts as "nameable" unless it also passes on the
+  held-out day. No third split is added after seeing results.
+- Radar interference stripes (RFI) are noted as a further look-alike source but not
+  tested here: Cerulean does not flag them, and checking scenes by hand is out of time.
+
 ## Exploratory (reported, never used as evidence)
 
 The same table for slick length (3-10 km vs over 10 km) and for Cerulean's own

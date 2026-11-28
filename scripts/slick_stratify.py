@@ -18,6 +18,37 @@ from pathlib import Path
 import numpy as np
 
 STRONG = 0.8
+WIND_WINDOW = (3.0, 10.0)  # m/s; outside it, look-alikes (calm) or broken-up slicks (rough)
+
+
+def slick_wind(items: list[dict], wind: list[dict]) -> dict[int, float]:
+    """10 m wind speed (m/s) at each slick's centroid and image hour: nearest Open-Meteo
+    grid point and nearest hour. `items` = Cerulean listing, `wind` = the "wind" part of
+    the survey's forcing cache."""
+    lat = np.array([w["latitude"] for w in wind])
+    lon = np.array([w["longitude"] for w in wind])
+    out = {}
+    for item in items:
+        pts = [p for f in item["centerlines"]["features"] for p in _coords(f["geometry"])]
+        c_lon, c_lat = np.mean(pts, axis=0)
+        k = int(np.argmin((lat - c_lat) ** 2 + ((lon - c_lon) * np.cos(np.radians(c_lat))) ** 2))
+        hours = [t[:13] for t in wind[k]["hourly"]["time"]]
+        stamp = item["slick_timestamp"]
+        hour = stamp[:13] if int(stamp[14:16]) < 30 else _next_hour(stamp[:13])
+        out[item["id"]] = float(wind[k]["hourly"]["wind_speed_10m"][hours.index(hour)])
+    return out
+
+
+def _coords(geometry: dict) -> list:
+    if geometry["type"] == "LineString":
+        return geometry["coordinates"]
+    return [p for line in geometry["coordinates"] for p in line]
+
+
+def _next_hour(hour: str) -> str:
+    from datetime import datetime, timedelta
+
+    return (datetime.fromisoformat(hour) + timedelta(hours=1)).isoformat()[:13]
 
 
 def rates(rows: list[dict]) -> dict:
@@ -54,6 +85,10 @@ def split(rows: list[dict], key: str, threshold: float) -> tuple[list, list]:
     return low, high
 
 
+def in_wind(rows: list[dict]) -> list[dict]:
+    return [r for r in rows if WIND_WINDOW[0] <= r["wind_ms"] <= WIND_WINDOW[1]]
+
+
 def evaluate(discovery: list[dict], held_out: list[dict] | None) -> dict:
     threshold = float(np.median([r["vessels_nearby"] for r in discovery]))
     low, high = split(discovery, "vessels_nearby", threshold)
@@ -70,6 +105,12 @@ def evaluate(discovery: list[dict], held_out: list[dict] | None) -> dict:
             "high": rates(h_high),
         }
         result["held_out_pass"] = held_out_passes(result["held_out"]["low"])
+    if all("wind_ms" in r for r in discovery):
+        result["wind"] = {"window_ms": list(WIND_WINDOW), "discovery": rates(in_wind(discovery))}
+        result["wind_discovery_pass"] = discovery_passes(result["wind"]["discovery"])
+        if held_out is not None and all("wind_ms" in r for r in held_out):
+            result["wind"]["held_out"] = rates(in_wind(held_out))
+            result["wind_held_out_pass"] = held_out_passes(result["wind"]["held_out"])
     exploratory = {}
     for name, key, cut in (
         ("length_km", "length_km", 10.0),
@@ -85,13 +126,28 @@ def evaluate(discovery: list[dict], held_out: list[dict] | None) -> dict:
     return result
 
 
+def load(survey: Path) -> list[dict]:
+    """Survey rows plus `wind_ms`, read from the survey's cached Cerulean and forcing files
+    next to it (data/slicks/cerulean-<date>.json, forcing-<date>.json)."""
+    data = json.loads(survey.read_text(encoding="utf-8"))
+    rows = data["rows"]
+    listing = survey.parent / f"cerulean-{data['date']}.json"
+    forcing = survey.parent / f"forcing-{data['date']}.json"
+    if listing.exists() and forcing.exists():
+        items = json.loads(listing.read_text(encoding="utf-8"))
+        wind = slick_wind(items, json.loads(forcing.read_text())["wind"])
+        for r in rows:
+            r["wind_ms"] = wind[r["id"]]
+    return rows
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("discovery", type=Path)
     ap.add_argument("--held-out", type=Path)
     args = ap.parse_args()
-    disc = json.loads(args.discovery.read_text(encoding="utf-8"))["rows"]
-    held = json.loads(args.held_out.read_text(encoding="utf-8"))["rows"] if args.held_out else None
+    disc = load(args.discovery)
+    held = load(args.held_out) if args.held_out else None
     print(json.dumps(evaluate(disc, held), indent=1))
 
 
