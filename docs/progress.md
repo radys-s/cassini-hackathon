@@ -361,4 +361,14 @@ worked and what didn't, next step.
   from `case-*`. They are LEADS: unreviewed model detections, no reference answer, never
   counted in the 20 of 31. The atlas lists them first, marked "fresh lead, not reviewed".
 - Ship badges show the raw fit score, not a percentage of the best ship (Samko's audit).
+- **Next port of call** (`scripts/slick_ports.py`, tests in `tests/test_slick_ports.py`): for the
+  three best-ranked ships of each Norwegian case and fresh lead, the voyage under way at
+  the image time (or the next one) from the Norwegian Coastal Administration's open voyage
+  register: destination, notified ETA, ship type. 76 cases looked up, 48 with at least one
+  notified voyage. A filed destination, not a confirmed arrival; ships stay pseudonymous.
+- **Fit rule for fresh leads** (`LEAD_FIT = 1.0` in build_desk.py), added after Honza saw
+  "best" ships whose track missed the slick by kilometres: a fresh detection is shown as a
+  lead only if the best ship scores 1.0 or more (12 of 118 on 28 Nov). Chosen after looking
+  at the data; a display rule, not a validated threshold. Cases under it say "No match".
+- Markers on the far side of the globe are hidden (they piled up along its edge).
 

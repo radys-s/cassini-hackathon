@@ -646,6 +646,13 @@ FISHING_PLACES = {
 }
 
 
+# A fresh detection is shown as a lead only if the best ship's fit score reaches this.
+# Chosen on 28 Nov AFTER looking at the data: below about 1.0 the best track typically
+# lies kilometres from the slick, while 23 of the 24 checked cases where our first ship
+# agrees with SkyTruth score 1.29 or more. A display rule, not a validated threshold.
+LEAD_FIT = 1.0
+
+
 def atlas(look: dict) -> dict | None:
     """Data for the map-first page (app/atlas.html): the same results as the desk, with
     coordinates instead of embedded pictures. Copies the unmarked Sentinel-2 overlays next
@@ -717,7 +724,7 @@ def atlas(look: dict) -> dict | None:
         if not f.exists():
             continue
         r = json.loads(f.read_text(encoding="utf-8"))
-        if "scene" in r and r["scene"]["ships"] and r["likelihood_top"][0]["score"] > 0:
+        if "scene" in r and r["scene"]["ships"] and r["likelihood_top"][0]["score"] >= LEAD_FIT:
             fresh.append(
                 {
                     "id": r["case"],
@@ -736,12 +743,23 @@ def atlas(look: dict) -> dict | None:
     for c in fresh:
         for ship in c["ships"]:
             ship["is_source"] = False  # Cerulean's own guess is not shown as an answer
+    cases = fresh + [dict(c) for c in look["cases"]["cases"]]
+    for c in cases:  # next port of call of the best-ranked ships (scripts/slick_ports.py)
+        port_file = ROOT / "data" / "slicks" / f"ports-{c['id']}.json"
+        if not port_file.exists():
+            continue
+        by_label = {
+            r["label"]: r["port"] for r in json.loads(port_file.read_text(encoding="utf-8"))
+        }
+        c["ships"] = [{**s, "port": by_label.get(s["label"])} for s in c["ships"]]
+        c["ports_checked"] = True
     slicks = {
         **look["cases"],
-        "cases": fresh + look["cases"]["cases"],
+        "cases": cases,
         "fresh": len(fresh),
         "fresh_scan": {k: scan[k] for k in ("scanned_utc", "days")} if scan else None,
         "fresh_scanned": len(scan["ids"]) if scan else 0,
+        "fit_min": LEAD_FIT,
     }
     return {"built": look["built"], "ports": ports, "slicks": slicks, "fishing": fishing}
 

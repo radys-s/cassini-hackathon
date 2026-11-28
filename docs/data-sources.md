@@ -193,4 +193,7 @@ Sentinel cheat sheet:
 - **Terrain tiles** (Mapzen terrarium on AWS open data, `elevation-tiles-prod`): open data,
   attribution "Mapzen / AWS"; sources listed at github.com/tilezen/joerd.
 - **MapLibre GL JS 5.3.0** (BSD-3-Clause), loaded from unpkg; font Manrope (OFL) from Google Fonts.
+- **Voyage register, Norway** (Kystdatahuset `api/voyage/for-ships/by-mmsi`, SafeSeaNet Norway
+  notifications, Norwegian Coastal Administration, NLOD licence): origin, destination, ETD,
+  ETA and ship type per notified voyage. Used for the next port of call of ranked ships.
 
