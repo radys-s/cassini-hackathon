@@ -47,6 +47,11 @@
   .tip[hidden] { display: block; opacity: 0; transform: translateY(-6px); pointer-events: none; }
   .tip h3 { margin: 0 0 2px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
   .tip p { margin: 0; color: var(--soft); font-size: 12.5px; }
+  .tip .facts { list-style: none; margin: 8px 0 6px; padding: 0; display: grid; gap: 5px; font-size: 12.5px; color: var(--ink); }
+  .tip .facts li { display: grid; grid-template-columns: 54px 1fr; gap: 8px; }
+  .tip .facts b { color: var(--soft); font-weight: 600; }
+  .tip .facts em { font-style: normal; font-weight: 700; color: #b4541a; }
+  .tip .fine { font-size: 11px; }
   .tip .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .tip img { width: 100%; border-radius: 12px; margin-top: 10px; display: block; image-rendering: pixelated; }
   .pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px;
@@ -465,13 +470,16 @@ function openSlick() {
     badges.push(new maplibregl.Marker({element: el}).setLngLat(nearest(v.track)).addTo(map));
   });
   tip(pick === null ? null : `<div class="row"><h3>Ship ${c.ships[pick].label}</h3><span class="pill dark">rank ${pick + 1} of ${c.vessels}</span></div>
-    <p>${c.ships[pick].track.length > 1 ? `Sailed past the slick ${c.ships[pick].passed_h_before[0]} to ${c.ships[pick].passed_h_before[1]} h before the radar image.` : 'Was in the wider area in the 12 hours before the image, but none of its positions lie near the slick.'}
-    ${pick === 0 ? 'Its track fits the slick best.' : 'Its track fits the slick less well than Ship A.'}
-    ${c.ships[pick].unlikely ? `Declared on AIS as: ${kindOf(c.ships[pick]).toLowerCase()}. A small private boat is an unlikely source of a slick this size; the ranking does not use ship type, so read this fit with care.` : c.ships[pick].kind || c.ships[pick].length_m ? `Declared on AIS as: ${kindOf(c.ships[pick]).toLowerCase()} (self-declared; not used in the ranking).` : 'Its type is not in the AIS data we have.'}
-    ${driftMode === 'wind' && c.ships[pick].wind ? 'The dotted lines are a model, not an observation: blue is the ocean current alone, violet adds wind drag.'
-      : driftMode === 'current' && c.ships[pick].drift ? 'The dotted blue line is a model, not an observation: where a discharge from this ship would have been carried by the ocean current by the time of the image. Wind drag is not in this line.'
-      : c.ships[pick].drift ? 'Wind and current move a slick away from the track that left it; switch the view to see the modelled drift.'
-      : 'Drift is not modelled for this ship: wind and current move a slick away from the track that left it, so a gap between the two is expected.'}</p>
+    <ul class="facts">
+      <li><b>Type</b>${c.ships[pick].kind || c.ships[pick].length_m ? `${kindOf(c.ships[pick])}${c.ships[pick].unlikely ? ' <em>unlikely source</em>' : ''}` : 'not in the AIS data we have'}</li>
+      <li><b>Passed</b>${c.ships[pick].track.length > 1 ? `${c.ships[pick].passed_h_before[0]} to ${c.ships[pick].passed_h_before[1]} h before the radar image` : 'in the wider area, no position near the slick'}</li>
+      <li><b>Fit</b>${c.ships[pick].score.toFixed(2)}${pick === 0 ? ', the best of the ships here' : ', below Ship A'}</li>
+      <li><b>Drift</b>${driftMode === 'wind' && c.ships[pick].wind ? 'dotted lines: blue current, violet current + wind (model)'
+        : driftMode === 'current' && c.ships[pick].drift ? 'dotted blue line: carried by the current (model, no wind)'
+        : c.ships[pick].drift ? 'modelled; switch the view to see it'
+        : 'not modelled for this ship'}</li>
+    </ul>
+    <p class="fine">Type and length are what the ship declares on AIS. The ranking uses the sailed track only${c.ships[pick].unlikely ? '; a small private boat is an unlikely source of a slick this size, so read this fit with care' : ''}.</p>
     ${pick < 3 && c.ships[pick].score >= D.slicks.fit_min ? meet(c.ships[pick].port, c.ports_checked) : ''}`);
   setLegend([['#ff2d75', 'slick seen by radar'], ['#ffffff', 'other ships that passed'], ['#f5a524', 'selected ship, as sailed'], ...(drifting.length ? [['#5fd0ff', 'carried by the current, with its error band (model)']] : []), ...(drifting.length && driftMode === 'wind' ? [['#c9b6ff', 'current + wind drag (model)']] : []), ...(revealed ? [['#3ddc97', "SkyTruth's candidate"]] : []),
     ...(seen.some(o => o[2] === 'none') ? [['#ffe600', 'object in the radar image, no AIS report', true]] : []),
