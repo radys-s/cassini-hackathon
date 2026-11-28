@@ -117,6 +117,8 @@
     font-size: 12px; font-weight: 700; color: var(--night-soft); }
   .item b { display: block; font-size: 13.5px; font-weight: 600; }
   .item small { color: var(--night-soft); font-size: 11.5px; }
+  .hero p.ref { color: var(--soft); }
+  .hero p.ref.weak { padding: 9px 11px; border-radius: 12px; background: #fff4dc; color: #3a2600; }
   .item .go { color: var(--accent); font-weight: 600; }
   .meet { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fff4dc; color: #3a2600; font-size: 12.5px; }
   .meet b { display: block; font-size: 14px; }
@@ -249,7 +251,7 @@ function tip(html) { const t = $('tip'); if (!html) { t.hidden = true; return; }
 
 function resetLayers() {
   if (!ready) return;
-  ['vessels', 'objects', 'slick', 'tracks', 'chosen', 'fish'].forEach(id => map.getSource(id) && map.getSource(id).setData(empty));
+  ['vessels', 'objects', 'slick', 'tracks', 'chosen', 'drift', 'fish'].forEach(id => map.getSource(id) && map.getSource(id).setData(empty));
   if (map.getLayer('overlay')) map.setLayoutProperty('overlay', 'visibility', 'none');
   clearMarkers(badges);
 }
@@ -358,7 +360,10 @@ function openSlick() {
   $('hero').innerHTML = revealed
     ? `<div class="big">${c.rank ? '#' + c.rank : 'n/a'}<small> of ${c.vessels}</small></div>
        <p>${source ? `SkyTruth's top candidate is Ship ${source.label}.` : c.named_in_ais ? "SkyTruth's top candidate is in the AIS data but outside our first ten." : "SkyTruth's top candidate is not in the open AIS data."}
-       Agreement is not proof of the source.</p>`
+       Agreement is not proof of the source.</p>
+       ${c.ref_score === undefined ? '' : `<p class="ref ${c.ref_score < 0 ? 'weak' : ''}">${c.ref_score < 0
+         ? `<b>Weak reference.</b> SkyTruth's own score for this candidate is ${c.ref_score.toFixed(2)}, below zero; its confident picks score about 0.5. Its list has ${c.ref_listed} candidate ships, so a disagreement here says little.`
+         : `SkyTruth's own score for this candidate: ${c.ref_score.toFixed(2)} (its confident picks score about 0.5); ${c.ref_listed} candidate ship${c.ref_listed === 1 ? '' : 's'} listed.`}</p>`}`
     : `<div class="big">${c.ships.length}<small> best-fitting ships</small></div>
        <p>The pink line is the slick. The letters are ships that sailed past in the 12 hours before. Ship A fits best. Tap a ship, then reveal SkyTruth's top candidate.</p>`;
   if (!c.ships.length || c.ships[0].score < D.slicks.fit_min) {
@@ -373,10 +378,17 @@ function openSlick() {
     $('hero').innerHTML += `<div class="passes"><button id="reveal" aria-pressed="${revealed}">${revealed ? 'Hide the answer' : "Reveal SkyTruth's candidate"}</button></div>`;
     $('reveal').onclick = () => { revealed = !revealed; openSlick(); };
   }
+  if (c.chance && c.ships.length && c.ships[0].score >= D.slicks.fit_min) {
+    const n = c.chance.as_good, of = c.chance.of;
+    $('hero').insertAdjacentHTML('beforeend', `<p class="ref ${n >= 2 ? 'weak' : ''}"><b>Chance check: ${n} of ${of}.</b> `
+      + `We moved this slick 12 and 20 km in four directions, to water where nothing was detected, and ranked the same ships again. `
+      + (n === 0 ? `No copy found a ship fitting as well as Ship A fits here.`
+        : `${n} ${n === 1 ? 'copy' : 'copies'} found a ship fitting at least as well as Ship A fits here${n >= 2 ? ', so traffic alone can produce a fit like this one' : ''}.`) + `</p>`);
+  }
   $('list-title').textContent = 'Our ranking'; $('list-count').textContent = `detection ${c.id}`;
   const max = Math.max(...c.ships.map(v => v.score), 0.01);
   $('list').innerHTML = c.ships.map((v, i) => `<button class="item ${pick === i ? 'on' : ''}" data-i="${i}"><span class="n">${i + 1}</span>
-    <span><b>Ship ${v.label}</b><small>passed ${v.passed_h_before[0]} to ${v.passed_h_before[1]} h before the image${v.port && v.score >= D.slicks.fit_min ? `<br><span class="go">&rarr; notified for ${v.port.destination}, ETA ${when(v.port.eta_utc)}</span>` : ''}</small></span>
+    <span><b>Ship ${v.label}</b><small>${v.track.length > 1 ? `passed ${v.passed_h_before[0]} to ${v.passed_h_before[1]} h before the image` : 'in the area, but no track near the slick'}${v.port && v.score >= D.slicks.fit_min ? `<br><span class="go">&rarr; notified for ${v.port.destination}, ETA ${when(v.port.eta_utc)}</span>` : ''}</small></span>
     <span class="pill ${revealed && v.is_source ? 'ok' : ''}">${revealed && v.is_source ? 'SkyTruth' : 'fit ' + v.score.toFixed(2)}</span></button>`).join('');
   $('list').querySelectorAll('.item').forEach(b => b.onclick = () => { pick = +b.dataset.i; openSlick(); });
   $('note').textContent = c.fresh ? 'Ships are shown without identity. A lead to check, not an accusation: the fit can be chance, and the slick may not be oil.'
@@ -393,6 +405,9 @@ function openSlick() {
   if (revealed && source && source.track.length > 1) chosen.push(line(source.track, {kind: 'source'}));
   if (pick !== null && c.ships[pick].track.length > 1 && !(revealed && c.ships[pick].is_source)) chosen.push(line(c.ships[pick].track, {kind: 'pick'}));
   map.getSource('chosen').setData(fc(chosen));
+  // modelled, never the observed path: where a discharge from the ship would have drifted to
+  const drifting = [...new Set([pick !== null ? c.ships[pick] : null, revealed ? source : null])].filter(v => v && v.drift);
+  map.getSource('drift').setData(fc(drifting.map(v => line(v.drift))));
   clearMarkers(badges);
   const tag = document.createElement('div'); tag.className = 'sl'; tag.textContent = `Slick · ${c.length_km} km`;
   badges.push(new maplibregl.Marker({element: tag, anchor: 'bottom', offset: [0, -10]}).setLngLat(flat.reduce((n, q) => q[1] > n[1] ? q : n, flat[0])).addTo(map));
@@ -403,10 +418,12 @@ function openSlick() {
     badges.push(new maplibregl.Marker({element: el}).setLngLat(nearest(v.track)).addTo(map));
   });
   tip(pick === null ? null : `<div class="row"><h3>Ship ${c.ships[pick].label}</h3><span class="pill dark">rank ${pick + 1} of ${c.vessels}</span></div>
-    <p>Sailed past the slick ${c.ships[pick].passed_h_before[0]} to ${c.ships[pick].passed_h_before[1]} h before the radar image.
-    ${pick === 0 ? 'Its track fits the slick best.' : 'Its track fits the slick less well than Ship A.'}</p>
+    <p>${c.ships[pick].track.length > 1 ? `Sailed past the slick ${c.ships[pick].passed_h_before[0]} to ${c.ships[pick].passed_h_before[1]} h before the radar image.` : 'Was in the wider area in the 12 hours before the image, but none of its positions lie near the slick.'}
+    ${pick === 0 ? 'Its track fits the slick best.' : 'Its track fits the slick less well than Ship A.'}
+    ${c.ships[pick].drift ? 'The dotted blue line is a model, not an observation: where a discharge from this ship would have been carried by the ocean current by the time of the image. Wind drag on the slick is not included, so it can be off by kilometres.'
+      : 'Drift is not modelled here: wind and current move a slick away from the track that left it, so a gap between the two is expected.'}</p>
     ${pick < 3 && c.ships[pick].score >= D.slicks.fit_min ? meet(c.ships[pick].port, c.ports_checked) : ''}`);
-  setLegend([['#ff2d75', 'slick seen by radar'], ['#ffffff', 'other ships that passed'], ['#f5a524', 'selected ship'], ...(revealed ? [['#3ddc97', "SkyTruth's candidate"]] : [])]);
+  setLegend([['#ff2d75', 'slick seen by radar'], ['#ffffff', 'other ships that passed'], ['#f5a524', 'selected ship, as sailed'], ...(drifting.length ? [['#5fd0ff', 'where the current would have carried its discharge (model, no wind)']] : []), ...(revealed ? [['#3ddc97', "SkyTruth's candidate"]] : [])]);
 }
 
 /* ---------- a fishing case ---------- */
@@ -470,13 +487,15 @@ map.once('style.load', () => {
   map.setTerrain({source: 'dem', exaggeration: 1.5});
   map.addSource('overlay', {type: 'image', url: 'atlas-img/' + D.ports[0].passes[0].overlay, coordinates: D.ports[0].passes[0].corners});
   map.addLayer({id: 'overlay', type: 'raster', source: 'overlay', layout: {visibility: 'none'}, paint: {'raster-fade-duration': 300, 'raster-saturation': -0.1, 'raster-contrast': 0.28, 'raster-brightness-max': 0.88}});
-  for (const id of ['vessels', 'objects', 'slick', 'tracks', 'chosen', 'fish']) map.addSource(id, {type: 'geojson', data: empty});
+  for (const id of ['vessels', 'objects', 'slick', 'tracks', 'chosen', 'drift', 'fish']) map.addSource(id, {type: 'geojson', data: empty});
   map.addLayer({id: 'tracks', type: 'line', source: 'tracks', layout: {'line-cap': 'round', 'line-join': 'round'},
     paint: {'line-color': '#ffffff', 'line-opacity': .7, 'line-width': 1.8, 'line-dasharray': [1.5, 2]}});
   map.addLayer({id: 'chosen-glow', type: 'line', source: 'chosen', layout: {'line-cap': 'round', 'line-join': 'round'},
     paint: {'line-color': ['match', ['get', 'kind'], 'source', '#3ddc97', '#f5a524'], 'line-width': 16, 'line-opacity': .3, 'line-blur': 8}});
   map.addLayer({id: 'chosen', type: 'line', source: 'chosen', layout: {'line-cap': 'round', 'line-join': 'round'},
     paint: {'line-color': ['match', ['get', 'kind'], 'source', '#3ddc97', '#f5a524'], 'line-width': 4.5}});
+  map.addLayer({id: 'drift', type: 'line', source: 'drift', layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': '#5fd0ff', 'line-width': 3, 'line-dasharray': [0.6, 1.6]}});
   map.addLayer({id: 'slick-glow', type: 'line', source: 'slick', layout: {'line-cap': 'round'}, paint: {'line-color': '#ff4f8b', 'line-width': 30, 'line-opacity': .4, 'line-blur': 14}});
   map.addLayer({id: 'slick-edge', type: 'line', source: 'slick', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#ffffff', 'line-width': 9}});
   map.addLayer({id: 'slick', type: 'line', source: 'slick', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#ff2d75', 'line-width': 6}});

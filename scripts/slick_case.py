@@ -6,6 +6,7 @@ rank the same ship?
     uv run scripts/slick_case.py --no-drift # same, tracks left where the ships sailed
     uv run scripts/slick_case.py --us --no-drift  # 2023 cases in US waters, NOAA AIS
     uv run scripts/slick_case.py --fresh 30       # detections of the last 30 days, as leads
+    uv run scripts/slick_case.py --fresh 7 --drift 5733933  # chosen leads again, with drift
 
 Cases: SkyTruth Cerulean detections in the box -2,56,32,72 from 2023 to 2025 whose analyst
 label contains "Vessel" (coincident, recent, old) and that carry a source vessel. One of
@@ -333,6 +334,8 @@ def run_case(
             day.isoformat(),
             step_deg=0.2,
             cache=OUT / f"case-{case_id}-forcing.json",
+            # a fresh detection is newer than the reanalysis archive reaches
+            wind_url=drift_data.RECENT_WIND_URL if prefix == "fresh" else drift_data.ARCHIVE_URL,
         )
         prepared = slick.drift_tracks(tracks, forcing, t_image)
     near = lik.pl.near_box(prepared, s_lat, s_lon)
@@ -448,14 +451,21 @@ def main() -> None:
     us = "--us" in sys.argv
     if "--fresh" in sys.argv:  # recent detections as leads: ranked, never scored
         days = int(sys.argv[sys.argv.index("--fresh") + 1])
+        with_drift = "--drift" in sys.argv  # off by default: a scan is many requests
+        only = {int(a) for a in sys.argv[1:] if a.isdigit() and int(a) != days}
         done = []
         for item in fresh_cases(days):
+            if only and item["id"] not in only:
+                continue
             try:
-                result = run_case(item, lik, survey, False, fetch_ais, prefix="fresh")
+                result = run_case(item, lik, survey, with_drift, fetch_ais, prefix="fresh")
             except (requests.RequestException, ValueError, KeyError) as error:
                 print(f"{item['id']}: failed ({type(error).__name__}: {error})", flush=True)
                 continue
             done.append(result["case"])
+            if with_drift:  # an extra run of chosen detections: the scan's manifest stays
+                print(result["case"], "with drift, scene", "scene" in result, flush=True)
+                continue
             # The manifest of THIS scan, rewritten as it goes: the page shows only these ids.
             manifest = {
                 "scanned_utc": f"{datetime.now(UTC):%Y-%m-%d %H:%M}",
