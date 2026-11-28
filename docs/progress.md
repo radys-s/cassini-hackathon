@@ -358,3 +358,22 @@ worked and what didn't, next step.
   documentation. The checked-in rehearsal pages remain the fastest launch path.
 - The Turów chain completed in a fresh run and reused all three outputs on the next run.
   The full desk rebuild still needs local survey, AIS and fishing inputs.
+
+## 2026-11-28 One-command rebuild of the desk inputs (`scripts/build_all.py`)
+
+- Added `scripts/build_all.py`: an ordered runner over every script that produces a file
+  under `data/` read by `scripts/build_desk.py`, with `--list`, `--dry-run`, `--only`,
+  `--skip`, `--force`, `--keep-going`, `--strict` and `--timeout`. Steps are skipped,
+  with the reason, when a script, an input file or a required env var is missing; the
+  `build-desk` step is skipped when the seven 12-hour survey files are absent, so a
+  partial cache cannot replace the checked-in desk. Each step declares its inputs,
+  outputs, env vars and notes.
+- Added `tests/test_build_all.py` (9 tests): previous-day arithmetic, missing-input and
+  env reporting, up-to-date globs, status ordering, name filtering, command building,
+  manifest script existence and output declaration, producer-before-consumer ordering,
+  and the chance-table look-back set.
+- Wrote `docs/pipeline.md`: the one command, raw inputs with fetch commands, the full
+  step table with caches, measured and estimated runtimes, token requirements and the
+  partial-data rules.
+- Measured on this machine: Turów chain (pair + NDVI + triage) 34 s and Kerch drift
+  ensemble plus observed check 1 min 40 s. Ruff and pytest pass.
