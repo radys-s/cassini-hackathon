@@ -205,7 +205,7 @@ const fc = features => ({type: 'FeatureCollection', features});
 const pt = (lon, lat, properties = {}) => ({type: 'Feature', properties, geometry: {type: 'Point', coordinates: [lon, lat]}});
 const line = (coordinates, properties = {}) => ({type: 'Feature', properties, geometry: {type: 'LineString', coordinates}});
 
-let mode = 'slick', place = null, passIndex = 0, pick = null, revealed = false, spin = true, driftMode = 'none';
+let mode = 'slick', place = null, passIndex = 0, pick = null, revealed = false, spin = true, driftPref = 'current', driftMode = 'none';
 let markers = [], badges = [], ready = false, waiting = null;
 
 function places(kind) {
@@ -419,7 +419,7 @@ function openSlick() {
   // modelled, never the observed path: where a discharge from the ship would have drifted to
   // Three views of the same ship: as sailed, carried by the current, and a fan for 1 to 4 % wind drag.
   const modes = [['none', 'As sailed'], ...(c.ships.some(v => v.drift) ? [['current', 'Current']] : []), ...(c.ships.some(v => v.wind) ? [['wind', 'Current + wind']] : [])];
-  if (!modes.some(m => m[0] === driftMode)) driftMode = 'none';
+  driftMode = modes.some(m => m[0] === driftPref) ? driftPref : 'none';  // the chosen view, where this case has it
   const focus = [...new Set([pick !== null ? c.ships[pick] : null, revealed ? source : null])].filter(Boolean);
   const drifting = driftMode === 'none' ? [] : focus.filter(v => driftMode === 'wind' ? v.wind : v.drift);
   map.getSource('drift').setData(fc(drifting.flatMap(v => driftMode === 'wind'
@@ -428,11 +428,11 @@ function openSlick() {
   if (modes.length > 1) {
     const m = c.variants && c.variants[driftMode];
     $('hero').insertAdjacentHTML('beforeend', `<div class="passes" id="driftsw">${modes.map(([k, t]) => `<button data-d="${k}" aria-pressed="${k === driftMode}">${t}</button>`).join('')}</div>`
-      + `<p class="ref">${driftMode === 'none' ? 'The track as the ship reported it on AIS. The ranking and every number on this page use this view.'
-        : driftMode === 'current' ? 'Modelled: where the ocean current would have carried a discharge from the selected ship by the time of the image.'
-        : 'Modelled: the same with wind drag on the slick, one line each for 1, 2, 3 and 4 % of the wind speed. The spread of the fan is the uncertainty.'}`
+      + `<p class="ref">${driftMode === 'none' ? 'Only the track as the ship reported it on AIS. The ranking and every number on this page use this track.'
+        : driftMode === 'current' ? 'Modelled: where the ocean current would have carried a discharge from the selected ship by the time of the image. The ranking still uses the sailed track.'
+        : 'Modelled: the same with wind drag on the slick, one line each for 1, 2, 3 and 4 % of the wind speed. The fan shows how much the result depends on the wind drag chosen; errors in the current and in the wind data are not in it.'}`
       + (m ? ` With this view the mean distance from the slick to Ship A's line is ${m.gap_km} km${revealed && m.reference_rank ? `, and SkyTruth's candidate would rank #${m.reference_rank}` : ''}.` : '') + `</p>`);
-    $('driftsw').querySelectorAll('button').forEach(b => b.onclick = () => { driftMode = b.dataset.d; openSlick(); });
+    $('driftsw').querySelectorAll('button').forEach(b => b.onclick = () => { driftPref = b.dataset.d; openSlick(); });
   }
   clearMarkers(badges);
   const tag = document.createElement('div'); tag.className = 'sl'; tag.textContent = `Slick · ${c.length_km} km`;
