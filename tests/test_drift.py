@@ -119,3 +119,59 @@ def test_result_is_labelled_as_a_prediction_with_its_source():
     r = drift.simulate(uniform_forcing(), 45.0, 36.5, 0.0, hours=1, params=STILL, n=5)
     assert r.kind == "predicted"
     assert r.forcing_source == "test"
+
+
+def _onshore_then_offshore():
+    f = uniform_forcing(v_wind=10.0, hours=48)
+    v = f.v_wind.copy()
+    v[12:] = -10.0  # after 12 h the wind turns and blows away from the coast
+    return drift.Forcing(f.times, f.lats, f.lons, f.u_cur, f.v_cur, f.u_wind, v, "test")
+
+
+def _north_coast(lat, lon):
+    return lat > 45.05
+
+
+def test_stranded_particles_stay_ashore_by_default():
+    r = drift.simulate(
+        _onshore_then_offshore(),
+        45.0,
+        36.5,
+        0.0,
+        hours=40,
+        params=STILL,
+        n=100,
+        is_land=_north_coast,
+    )
+    assert r.fraction(drift.BEACHED) == 1.0
+    assert r.strand_t.size == 100
+
+
+def test_refloating_lets_them_leave_when_the_wind_turns_and_keeps_the_first_stranding():
+    p = drift.DriftParams("test", 0.03, 0.03, diffusion_m2s=0.0, refloat_half_life_h=1.0)
+    r = drift.simulate(
+        _onshore_then_offshore(), 45.0, 36.5, 0.0, hours=40, params=p, n=100, is_land=_north_coast
+    )
+    assert r.fraction(drift.AFLOAT) > 0.95
+    assert np.median(r.lat[-1]) < 44.9
+    assert not np.isnan(r.beached_at).any()  # all of them did touch the coast first
+    assert r.beached_at.max() < 12 * 3600
+    hit = drift.arrivals(r, {"coast": (45.05, 36.5)}, radius_m=5000)["coast"]
+    assert hit["share"] == 1.0 and hit["first"] < 12 * 3600
+
+
+def test_state_history_tracks_release_and_stranding():
+    r = drift.simulate(
+        _onshore_then_offshore(),
+        45.0,
+        36.5,
+        0.0,
+        hours=30,
+        params=STILL,
+        n=200,
+        release_hours=3,
+        is_land=_north_coast,
+    )
+    assert r.state.shape == r.lat.shape
+    assert (r.state[0] == drift.NOT_RELEASED).mean() > 0.9
+    assert (r.state[-1] == drift.BEACHED).all()

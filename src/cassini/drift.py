@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 EARTH_RADIUS_M = 6_371_000.0
-AFLOAT, BEACHED, OUT_OF_DOMAIN = 0, 1, 2
+AFLOAT, BEACHED, OUT_OF_DOMAIN, NOT_RELEASED = 0, 1, 2, 3
 
 LandTest = Callable[[np.ndarray, np.ndarray], np.ndarray]
 """(lat, lon) arrays -> boolean array, True where the point is on land."""
@@ -81,7 +81,11 @@ class DriftParams:
     `windage_min/max`: each particle draws its own wind-drift factor (fraction of the
     10 m wind speed) uniformly from this range. `deflection_deg`: drift direction is
     rotated to the right of the wind in the northern hemisphere. `diffusion_m2s`:
-    horizontal eddy diffusivity for the random walk.
+    horizontal eddy diffusivity for the random walk. `refloat_half_life_h`: None means a
+    stranded particle stays ashore for good (the OpenDrift default); a number lets
+    stranded particles wash off again at that half-life, as NOAA GNOME does (about an
+    hour for exposed rock, about a day for sand). They move on only when wind and
+    current carry them seaward.
     """
 
     name: str
@@ -89,6 +93,7 @@ class DriftParams:
     windage_max: float
     deflection_deg: float = 0.0
     diffusion_m2s: float = 10.0
+    refloat_half_life_h: float | None = None
 
 
 # Open-Meteo's surface current (Copernicus Marine SMOC) already contains tides and the
@@ -108,11 +113,18 @@ class DriftResult:
     lat: np.ndarray  # (steps, particles)
     lon: np.ndarray
     status: np.ndarray  # (particles,) AFLOAT / BEACHED / OUT_OF_DOMAIN at the end
-    beached_at: np.ndarray  # (particles,) epoch seconds, NaN if never beached
+    beached_at: np.ndarray  # (particles,) epoch seconds of the first stranding, NaN if none
     params: DriftParams
     forcing_source: str
     kind: str = "predicted"  # never "observed": this is a model output
     notes: list[str] = field(default_factory=list)
+    # Every stranding event (a particle can strand more than once if it refloats).
+    strand_t: np.ndarray = field(default_factory=lambda: np.empty(0))
+    strand_lat: np.ndarray = field(default_factory=lambda: np.empty(0))
+    strand_lon: np.ndarray = field(default_factory=lambda: np.empty(0))
+    strand_particle: np.ndarray = field(default_factory=lambda: np.empty(0, dtype=int))
+    # (steps, particles) AFLOAT / BEACHED / OUT_OF_DOMAIN / NOT_RELEASED at each output step.
+    state: np.ndarray = field(default_factory=lambda: np.empty((0, 0), dtype=np.uint8))
 
     def fraction(self, status: int) -> float:
         return float(np.mean(self.status == status))
@@ -142,7 +154,8 @@ def simulate(
     """Release `n` particles around (lat0, lon0) at `t0` and drift them for `hours`.
 
     `release_hours` > 0 spreads the release over that time (a leaking wreck).
-    A particle that moves onto land stops at its last position at sea (beached).
+    A particle that moves onto land stops at its last position at sea (beached); with
+    `params.refloat_half_life_h` set it can wash off again later.
     A particle that leaves the forcing grid is frozen and marked OUT_OF_DOMAIN.
     """
     rng = np.random.default_rng(seed)
@@ -162,9 +175,24 @@ def simulate(
     steps = round(hours * 3600.0 / dt_s)
     keep = max(1, round(output_every_s / dt_s))
     out_t, out_lat, out_lon = [t0], [lat.copy()], [lon.copy()]
+    ev_t, ev_lat, ev_lon, ev_idx = [], [], [], []
+
+    def snapshot(now: float) -> np.ndarray:
+        state = status.astype(np.uint8)
+        if release_t is not None:
+            state[release_t > now] = NOT_RELEASED
+        return state
+
+    out_state = [snapshot(t0)]
+    refloat_p = 0.0
+    if params.refloat_half_life_h:
+        refloat_p = 1.0 - 0.5 ** (dt_s / (params.refloat_half_life_h * 3600.0))
 
     for i in range(steps):
         t = t0 + i * dt_s
+        if refloat_p > 0:
+            ashore = np.flatnonzero(status == BEACHED)
+            status[ashore[rng.uniform(0, 1, ashore.size) < refloat_p]] = AFLOAT
         active = status == AFLOAT
         if release_t is not None:
             active &= release_t <= t
@@ -186,12 +214,18 @@ def simulate(
             move = ~hit & ~left
             lat[idx[move]], lon[idx[move]] = new_lat[move], new_lon[move]
             status[idx[hit]] = BEACHED
-            beached_at[idx[hit]] = t + dt_s
+            first = idx[hit][np.isnan(beached_at[idx[hit]])]
+            beached_at[first] = t + dt_s
+            ev_t.append(np.full(hit.sum(), t + dt_s))
+            ev_lat.append(lat[idx[hit]].copy())
+            ev_lon.append(lon[idx[hit]].copy())
+            ev_idx.append(idx[hit])
             status[idx[left]] = OUT_OF_DOMAIN
         if (i + 1) % keep == 0 or i == steps - 1:
             out_t.append(t + dt_s)
             out_lat.append(lat.copy())
             out_lon.append(lon.copy())
+            out_state.append(snapshot(t + dt_s))
 
     return DriftResult(
         times=np.array(out_t),
@@ -201,6 +235,11 @@ def simulate(
         beached_at=beached_at,
         params=params,
         forcing_source=forcing.source,
+        strand_t=np.concatenate(ev_t) if ev_t else np.empty(0),
+        strand_lat=np.concatenate(ev_lat) if ev_lat else np.empty(0),
+        strand_lon=np.concatenate(ev_lon) if ev_lon else np.empty(0),
+        strand_particle=np.concatenate(ev_idx) if ev_idx else np.empty(0, dtype=int),
+        state=np.array(out_state),
     )
 
 
@@ -215,16 +254,19 @@ def distance_m(lat1, lon1, lat2, lon2) -> np.ndarray:
 
 
 def arrivals(result: DriftResult, places: dict[str, tuple[float, float]], radius_m: float) -> dict:
-    """For each named coastal place: share of particles beached within `radius_m` and
-    the time of the first and the median arrival (epoch seconds, None if none arrive)."""
-    final_lat, final_lon = result.lat[-1], result.lon[-1]
-    beached = result.status == BEACHED
+    """For each named coastal place: share of particles that stranded within `radius_m`
+    at any time, and the time of the first and the median first stranding there
+    (epoch seconds, None if none arrive)."""
+    n = result.status.size
     out = {}
     for name, (plat, plon) in places.items():
-        near = beached & (distance_m(final_lat, final_lon, plat, plon) <= radius_m)
-        t = result.beached_at[near]
+        near = distance_m(result.strand_lat, result.strand_lon, plat, plon) <= radius_m
+        first: dict[int, float] = {}
+        for p, t in zip(result.strand_particle[near], result.strand_t[near], strict=True):
+            first.setdefault(int(p), float(t))  # events are in time order
+        t = np.array(list(first.values()))
         out[name] = {
-            "share": float(near.mean()),
+            "share": t.size / n,
             "first": float(t.min()) if t.size else None,
             "median": float(np.median(t)) if t.size else None,
         }
@@ -234,7 +276,7 @@ def arrivals(result: DriftResult, places: dict[str, tuple[float, float]], radius
 def search_area(result: DriftResult, step: int, quantile: float = 0.95) -> dict:
     """Centre and radius of the circle holding `quantile` of the still-floating particles
     at output step `step`. The simplest honest search area for a rescue coordinator."""
-    floating = np.isnan(result.beached_at) | (result.beached_at > result.times[step])
+    floating = result.state[step] == AFLOAT
     lat, lon = result.lat[step][floating], result.lon[step][floating]
     if lat.size == 0:
         return {"lat": None, "lon": None, "radius_m": None, "particles": 0}

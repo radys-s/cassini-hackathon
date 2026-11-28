@@ -77,6 +77,13 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--windage-min", type=float, default=drift.OIL.windage_min)
     ap.add_argument("--windage-max", type=float, default=drift.OIL.windage_max)
+    ap.add_argument(
+        "--refloat-hours",
+        type=float,
+        default=None,
+        help="half-life for stranded oil to wash off again (default: it stays ashore)",
+    )
+    ap.add_argument("--tag", default="", help="suffix for the output files of a scenario")
     args = ap.parse_args()
 
     case = CASES[args.case]
@@ -88,7 +95,11 @@ def main() -> None:
     is_land = drift_data.land_mask(case["bbox"], ROOT / "data" / "ne_10m_land.geojson")
 
     params = drift.DriftParams(
-        drift.OIL.name, args.windage_min, args.windage_max, diffusion_m2s=drift.OIL.diffusion_m2s
+        drift.OIL.name,
+        args.windage_min,
+        args.windage_max,
+        diffusion_m2s=drift.OIL.diffusion_m2s,
+        refloat_half_life_h=args.refloat_hours,
     )
     summary = {
         "case": case["title"],
@@ -151,11 +162,12 @@ def main() -> None:
                     },
                 }
             )
-    (out / "result.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
-    (out / "particles.geojson").write_text(
+    suffix = f"_{args.tag}" if args.tag else ""
+    (out / f"result{suffix}.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    (out / f"particles{suffix}.geojson").write_text(
         json.dumps({"type": "FeatureCollection", "features": features}), encoding="utf-8"
     )
-    print(f"\nwrote {out / 'result.json'}")
+    print(f"\nwrote {out / f'result{suffix}.json'}")
 
 
 if __name__ == "__main__":
