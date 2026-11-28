@@ -401,7 +401,10 @@ function stopPlay() { if (playing) clearInterval(playing); playing = null; $('t-
 function drawTime() {
   const c = place && place.kind === 'slick' && D.slicks.cases[place.i], T = c && c.timeline;
   if (!T || !ready) return;
-  const last = T.ships[0].p.length - 1, image = -T.from_min / T.step_min;
+  // The slider ends at the last step where any ship has a position: the very last steps have
+  // no AIS report after them to interpolate to, which is missing data, not an empty sea.
+  let last = T.ships[0].p.length - 1; const image = -T.from_min / T.step_min;
+  while (last > image && !T.ships.some(v => v.p[last])) last--;
   if (tStep === null) tStep = image;
   tStep = Math.max(0, Math.min(last, tStep));
   const sel = pick !== null ? c.ships[pick].label : null, src = revealed ? (c.ships.find(v => v.is_source) || {}).label : null;
@@ -417,7 +420,7 @@ function drawTime() {
   const min = Math.round(Math.abs(tStep - image) * T.step_min), span = `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`;
   $('t-range').max = last; $('t-range').value = tStep;
   $('t-label').textContent = min === 0 ? 'Radar image taken' : tStep < image ? `${span} before the image` : `${span} after the image`;
-  $('t-note').textContent = `AIS positions, straight lines between reports · ${-T.from_min / 60} h before to ${T.after_h} h after`;
+  $('t-note').textContent = `AIS positions, straight lines between reports · ${-T.from_min / 60} h before to ${Math.round((last - image) * T.step_min / 6) / 10} h after`;
   $('timebar').hidden = false;
 }
 function openSlick() {
