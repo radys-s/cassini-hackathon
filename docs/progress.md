@@ -170,3 +170,15 @@ worked and what didn't, next step.
   held-out days the real buoy is inside the 95 % circle in 88-100 % of cases (0-22 % before).
 - [Method, numbers, sources and limits](oil-drift.md). Next: the team decides whether this
   is the demo for the submission or stays an adjacent capability next to the change triage.
+
+## 2026-11-28 Sat night: slick-to-ship matching, a negative result (Herz1c agent)
+
+- Tested the direct challenge-3 use of the drift model: tie Sentinel-1 slick detections
+  (SkyTruth Cerulean, 37 detections on 19 May 2024 in Danish waters) to ships by drifting
+  6,479 public AIS tracks to the image time.
+- With shifted control slicks the answer is no better than chance: at a 12 h look-back
+  12 of 37 real slicks get a strong match, and so do 43 % of 188 controls. Shorter
+  look-backs give the same picture. Drift does not beat raw tracks on that calm day.
+- Samko's agent reviewed the method on the way (independent baselines, control filters,
+  slick direction per line, forcing bounds). [Method, table and limits](slick-leads.md).
+- Use in the pitch: why a list of matching ships needs a false-match rate next to it.
