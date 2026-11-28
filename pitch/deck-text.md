@@ -41,8 +41,8 @@ Notes (about 50 words):
 On slide:
 
 > **Satellite slick alerts often name a suspect ship.
-> Second Look tests that match against fake slicks so the inspector knows when to
-> escalate or ask for corroboration.**
+> Second Look tests a ship-matching score against shifted controls. For a track-only lead,
+> request corroboration.**
 >
 > First user: Denmark's Maritime Assistance Service (Navy, Joint Operations Centre), which
 > receives EMSA CleanSeaNet alerts.
@@ -65,25 +65,26 @@ the corner on every frame: **REPLAY: historical data, 19 May 2024**.
 
 Notes (about 150 words), spoken over the demo:
 
-> This is a real slick seen by Sentinel-1 on 19 May 2024 in Danish waters, replayed. Here
+> This is a slick detection from Sentinel-1 on 19 May 2024 in Danish waters, replayed. Here
 > is the top ship from our standard track-along-slick match.
 >
 > Second Look runs the same match again, on fake copies of this slick, shifted 12 to 20
-> kilometres to water where no ship laid it. Across that day, the same match appears
-> at 43 percent of the fake slicks. So we cannot show this match beats chance.
+> kilometres, using the same day's AIS tracks. Across that day, 43 percent of the
+> shifted controls also got a strong match. The real detections matched less often.
 > Escalating on this alone would be a guess; ask for corroboration.
 >
 > We tested in advance, on a second, blind day, whether low traffic or a moderate wind
-> makes a name count. Neither did. What we test next: the ship seen at the head of the
-> slick in the same radar image.
+> improved separation from the controls. Neither passed the gate. We selected 25 June
+> in advance for a separate ship-at-slick-end test. The query returned zero eligible
+> detections, so that test produced no verdict.
 
 ## Slide 5: The number (25 s)
 
 On slide:
 
 > Blind test, 24 June 2024 (written down before the run):
-> **16 of 33** real slicks (48.5 %) matched vs **50 %** of 194 fake slicks
-> Low traffic: 43 % vs 49 % (14 slicks) · Wind 3–10 m/s: 56 % vs 50 % (18 slicks, p = 0.22; gate +25 pp)
+> **16 of 33** detections (48.5 %) matched vs **97 of 194** shifted controls (50.0 %)
+> Low traffic: 43 % vs 49 % (14 slicks) · Wind 3–10 m/s: 56 % vs 50 % (18 slicks, gate +25 pp)
 >
 > Earlier sanity check, 19 May 2024: **12 of 37** (32 %) vs **43 %** of 188 fake slicks
 >
@@ -91,14 +92,14 @@ On slide:
 
 Source line, small: Sentinel-1 detections via SkyTruth Cerulean; Danish Maritime
 Authority AIS; 12 h look-back, ≥80 % of the slick explained. Paired gap: −0.5 pp (24 Jun,
-p = 0.54); −7.2 pp (19 May, 36 slicks). `docs/slick-leads.md`, `docs/slick-stratify.md`.
+32 slicks); −7.2 pp (19 May, 36 slicks). `docs/slick-leads.md`, `docs/slick-stratify.md`.
 
 Notes (about 60 words):
 
 > Here is the number. On a blind test day, 24 June, our track-along-slick score matched
-> half of the real slicks and half of the fake ones. Neither low traffic nor moderate
-> wind beat the fakes, and we wrote the gate down beforehand so we could not bend it. It
-> did not pass, and we say so.
+> about half of the detections and half of the shifted controls. Neither low traffic nor moderate
+> wind passed the gate we set beforehand. The detections have no verified oil or source
+> labels. These rates describe our score.
 
 ## Slide 6: EU space data (15 s)
 
@@ -129,28 +130,29 @@ On slide:
 >
 > TO FILL: one sentence from a mentor or an enforcement contact.
 >
-> **Next:** 100+ fake slicks per real slick, so each alert gets its own rate. Run
-> Cerulean's own top candidates through the same check.
+> **Next:** Test additional control placements before reporting a rate per alert.
+> Compare our candidates with Cerulean's published candidates where available.
+> Testing Cerulean's score against controls requires rerunning it on shifted inputs.
 
 Notes (about 50 words):
 
 > Two payers. Authorities who want every boarding to count, and shipowners who want an
 > accusation tested before they are detained. TO FILL: what the mentor told us. Next, we
-> give every single alert its own fake-slick rate, and we run the existing services'
-> candidates through the same check.
+> want to know whether our top candidates overlap with Cerulean's. That comparison
+> needs verified source labels to establish accuracy.
 
 ## Slide 8: Same method, other leads (10 s)
 
 On slide:
 
-> Same rule for every satellite lead: show how often it appears by chance.
+> Other ways to show uncertainty in satellite evidence
 > - Oil drift, Kerch Strait 2024: error circle fitted on real buoys
 > - Land change, Turów border 2021-2024: area as a range, not one number
 
 Notes (about 25 words):
 
-> The rule works beyond ships. Every satellite lead should say how often it appears by
-> chance. Second Look: a second look before anyone acts.
+> Kerch uses drift uncertainty. Turów shows how a change estimate varies with the
+> threshold. Second Look uses shifted controls for slick matching.
 
 ## Demo video, 90 s (backup, unlisted)
 
@@ -162,10 +164,10 @@ data, 19 May 2024**.
 | 0-10 s | Map of Danish waters, Sentinel-1 slick outlined | Sentinel-1 slick, 19 May 2024, Danish waters | "A slick seen by Sentinel-1 radar on 19 May 2024." |
 | 10-25 s | Ship tracks drift to the image time; one track lies along the slick, label "Vessel A" | Ships' AIS tracks, drifted with Copernicus Marine currents | "We drift every nearby ship's track with the sea current to the moment of the image. One lies along the slick." |
 | 25-35 s | Card: "Suspect: Vessel A, explains ≥80 % of the slick" | A track-along-slick match names a suspect | "This is how a match names a suspect." |
-| 35-55 s | Shifted fake slicks appear 12-20 km away; several light up as matched | Same match on fake slicks where no ship laid oil | "Now the same match on fake copies of the slick, where no ship laid oil." |
+| 35-55 s | Shifted fake slicks appear 12-20 km away; several light up as matched | Same score on shifted controls | "Now we run the same score on shifted copies of the detection." |
 | 55-65 s | Rate panel: "Fake slicks matched that day: 43 % (188)" | That day: 43 % of fake slicks match | "That day, 43 percent of the fakes match too." |
 | 65-75 s | Verdict banner: "Cannot tell from track alone — request corroboration" | Verdict | "So on a track match alone, we cannot show this beats chance. Request corroboration." |
-| 75-90 s | The pre-registered table for 24 June with "no group passed", then the line "Next: the ship seen at the slick's head in the same image" | Blind test, 24 June 2024: no group passed | "On a second day we tested in advance what would make a name count. Nothing did yet. Next: the ship in the same image." |
+| 75-90 s | The pre-registered table for 24 June with "no group passed", then "25 June endpoint test: zero eligible detections, no verdict" | Blind test, 24 June 2024: no group passed | "Neither group passed on 24 June. The separate endpoint test had no eligible detections, so it produced no verdict." |
 
 End card (2 s, inside the 90 s): "Second Look · Copernicus Sentinel-1, Copernicus Marine,
 Danish Maritime Authority AIS · slick detections: SkyTruth Cerulean".
@@ -189,8 +191,7 @@ and the fixes from the check:
    for an authority is a guess with nothing behind it.
 7. Slide 8 leaves out the jammer idea from the pitch plan: never run, and it costs seconds.
 8. H2 is a 3-10 m/s wind window, i.e. moderate wind, not calm: the spoken line says
-   "a moderate wind". The +6 pp on H2 (p = 0.22, two image times) is not evidence and is
-   shown only as a failed gate.
+   "a moderate wind". The +6 pp on H2 (two image times) is shown only as a failed gate.
 
 9. Fixed in the check: the demo said "for slicks like this one, 43 %", which implies a
    subgroup. The 43 % is over all 188 controls of the day, so it now says "across that
@@ -201,8 +202,8 @@ and the fixes from the check:
 Open risks a juror can still press:
 
 - The demo shows one slick, but its 43 % is the day's rate, not that slick's own. A
-  juror may ask "and this slick?" Answer: 8 controls per slick is too few; slide 7's next
-  step fixes it.
+  juror may ask "and this slick?" With at most 8 controls per slick, the rate is noisy.
+  Slide 7 proposes testing additional control placements.
 - Denmark's MAS is a user we read about, not one we spoke to. Slide 7's TO FILL is the
   only place a real user can appear. Without it, the business score rests on two
   hypotheses.
