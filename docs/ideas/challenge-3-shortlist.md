@@ -86,7 +86,10 @@ from the time an impact report was filed and from verified time of first
 contact. The Copernicus Marine hourly Black Sea analysis/forecast catalogue
 lists the incident dates under the 2.5 km currents product. The team's first
 replay was reported in Discord. This audit verified the catalogue window and
-published comparator and has yet to reproduce the team's input retrieval.
+published comparator and verified the historical fields returned by the two
+APIs used by the branch. In a paired open-water run, land versus sea wind-cell
+selection shifted particle locations by a median of 4.86 km at 48 hours.
+[Independent forcing sensitivity review](kerch-forcing-review.md)
 [NOAA incident record](https://incidentnews.noaa.gov/incident/10889)
 [Copernicus Marine product and dataset coverage](https://data.marine.copernicus.eu/product/BLKSEA_ANALYSISFORECAST_PHY_007_001/services)
 [Copernicus Kerch case](https://www.copernicus.eu/sites/default/files/2025-04/The%20Black%20Sea%20Kerch%20Straits%20maritime%20accident%20oil%20spill%20simulations%20in%20December%202024.pdf)

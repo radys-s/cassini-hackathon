@@ -138,3 +138,8 @@ worked and what didn't, next step.
   through the new protected-area review CLI. Of 108 positive cells
   intersecting the archive's Conservation Zone, 80 straddled the boundary.
   [Replay inputs and limits](ideas/maritime-monitoring.md#verified-galápagos-aggregate-replay).
+- Independently tested Honza's Kerch branch and queried its actual current
+  and wind inputs. All 25 targeted tests passed. In an open-water comparison
+  of 2,000 paired trajectories, changing only the wind grid selection moved
+  the median endpoint 4.86 km at 48 hours.
+  [Forcing sensitivity review](ideas/kerch-forcing-review.md).
