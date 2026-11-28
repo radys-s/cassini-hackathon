@@ -456,10 +456,16 @@ def main() -> None:
                 print(f"{item['id']}: failed ({type(error).__name__}: {error})", flush=True)
                 continue
             done.append(result["case"])
+            # The manifest of THIS scan, rewritten as it goes: the page shows only these ids.
+            manifest = {
+                "scanned_utc": f"{datetime.now(UTC):%Y-%m-%d %H:%M}",
+                "days": days,
+                "ids": done,
+            }
+            (OUT / "fresh-list.json").write_text(json.dumps(manifest), encoding="utf-8")
             print(result["case"], result["image_utc"][:16], f"{result['length_km']} km",
                   "ais", result["vessels_in_fetch"], "in reach", result["vessels_within_reach"],
                   "scene", "scene" in result, flush=True)  # fmt: skip
-        (OUT / "fresh-list.json").write_text(json.dumps(done), encoding="utf-8")
         return
     wanted = {int(a) for a in sys.argv[1:] if a.isdigit()}
     items = [i for i in (us_cases() if us else cases()) if not wanted or i["id"] in wanted]

@@ -262,7 +262,7 @@ function overview() {
     $('sub').innerHTML = `<span class="pill dark">${S.total} radar detections reviewed</span><span class="pill">${S.ranked} could be ranked</span>`;
     $('hero').innerHTML = `<div class="big">${S.top1}<small> of ${S.ranked}</small></div>
       <p>blind rankings put SkyTruth's own top candidate first; ${S.top3} put it in the first three.</p>
-      <div class="duo"><div><b>${S.fresh || S.most_vessels}</b><span>${S.fresh ? 'fresh detections of the last days, ranked as leads' : 'ships within reach in the busiest case'}</span></div>
+      <div class="duo"><div><b>${S.fresh || S.most_vessels}</b><span>${S.fresh ? `leads from ${S.fresh_scanned} detections of the last ${S.fresh_scan.days} days; snapshot ${S.fresh_scan.scanned_utc} UTC` : 'ships within reach in the busiest case'}</span></div>
       <div><b>${S.sets.length}</b><span>regions: ${S.sets.map(q => q.name.split(',')[0]).join(', ')}</span></div></div>`;
     const nFresh = S.fresh || 0;
     $('list-title').textContent = nFresh ? 'Newest first' : 'Detections';

@@ -705,8 +705,17 @@ def atlas(look: dict) -> dict | None:
     }
     # Fresh detections ranked as leads (scripts/slick_case.py --fresh N): no reference answer,
     # so they are listed apart from the checked cases and never counted in any score.
-    fresh = []
-    for f in sorted((ROOT / "data" / "slicks").glob("fresh-*-nodrift.json")):
+    fresh, scan = [], None
+    manifest = ROOT / "data" / "slicks" / "fresh-list.json"
+    if manifest.exists():  # only the ids of the latest scan, never older files left on disk
+        scan = json.loads(manifest.read_text(encoding="utf-8"))
+        if isinstance(scan, list):  # written by the first version of the scan
+            stamp = datetime.fromtimestamp(manifest.stat().st_mtime, UTC)
+            scan = {"scanned_utc": f"{stamp:%Y-%m-%d %H:%M}", "days": 7, "ids": scan}
+    for case_id in scan["ids"] if scan else []:
+        f = ROOT / "data" / "slicks" / f"fresh-{case_id}-nodrift.json"
+        if not f.exists():
+            continue
         r = json.loads(f.read_text(encoding="utf-8"))
         if "scene" in r and r["scene"]["ships"] and r["likelihood_top"][0]["score"] > 0:
             fresh.append(
@@ -727,7 +736,13 @@ def atlas(look: dict) -> dict | None:
     for c in fresh:
         for ship in c["ships"]:
             ship["is_source"] = False  # Cerulean's own guess is not shown as an answer
-    slicks = {**look["cases"], "cases": fresh + look["cases"]["cases"], "fresh": len(fresh)}
+    slicks = {
+        **look["cases"],
+        "cases": fresh + look["cases"]["cases"],
+        "fresh": len(fresh),
+        "fresh_scan": {k: scan[k] for k in ("scanned_utc", "days")} if scan else None,
+        "fresh_scanned": len(scan["ids"]) if scan else 0,
+    }
     return {"built": look["built"], "ports": ports, "slicks": slicks, "fishing": fishing}
 
 
