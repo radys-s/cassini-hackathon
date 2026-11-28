@@ -125,6 +125,21 @@ age-dependent tolerance for their detection. Publish the eligible shifts per
 detection and compare within case. Nearby shifts can share the same traffic
 and should not be treated as independent labeled negatives.
 
+The revised survey at `4f6560d` uses a different separation rule, excluding
+shifts with over 20% of sampled points within 1 km of the original. Independently
+running that rule on the same data retained 208 controls and left four of
+37 detections without a control. The current 0.2° forcing grid ends at
+57.9°N while the survey box ends at 58°N. Eight original centrelines and
+18 retained controls include points above the forcing grid. Expand the
+forcing grid or label and exclude cases that lack modeled support.
+
+The revised direction score also needs to respect multipart geometry.
+Twenty of the 37 detections have multiple centreline parts. Computing
+headings after concatenating them shifted 56 sampled headings by over 25°
+in 19 cases compared with computing headings independently within each part.
+The threshold is the model's own angle cutoff. This confirms sensitivity
+at part boundaries, with the impact on vessel ranks still unmeasured.
+
 This variant earns the lead-demo slot only once it produces a visible and
 reproducible difference from proximity on the original and control polygons.
 The Galápagos grid comparison remains a verified evidence-review demo if
