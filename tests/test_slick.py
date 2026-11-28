@@ -126,3 +126,13 @@ def test_slick_direction_is_not_taken_across_the_gap_between_two_lines():
     far_north = [[10.60, 54.46], [10.60, 54.50]]  # a second piece, offset to the east
     _, _, axis = slick.line_points([north, far_north])
     assert np.allclose(axis, 0.0)  # both pieces run north-south at every point
+
+
+def test_track_points_after_the_image_never_explain_a_slick():
+    s_lat, s_lon, _ = slick.line_points([[[10.50, 54.40], [10.50, 54.45]]])
+    lat = np.linspace(54.40, 54.45, 30)
+    lon = np.full(30, 10.50)
+    late = slick.score(s_lat, s_lon, lat, lon, age_s=np.full(30, -4000.0))
+    assert late["coverage"] == 0.0
+    on_time = slick.score(s_lat, s_lon, lat, lon, age_s=np.full(30, 600.0))
+    assert on_time["coverage"] > 0.95

@@ -127,16 +127,21 @@ def run_scenario(
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--case", default="kerch2024", choices=sorted(CASES))
-    ap.add_argument("--hours", type=float, default=144.0)
+    ap.add_argument("--hours", type=float, default=None, help="default: 144, or the case's")
     ap.add_argument("--particles", type=int, default=2000)
     ap.add_argument("--shown", type=int, default=500, help="particles drawn on the map")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
     case = CASES[args.case]
+    args.hours = args.hours or case.get("map_hours", 144.0)
     out = ROOT / "data" / "drift" / args.case
     forcing = drift_data.fetch_forcing(
-        case["bbox"], case["start"], case["end"], cache=out / "forcing.json"
+        case["bbox"],
+        case["start"],
+        case["end"],
+        step_deg=case.get("step_deg", 0.1),
+        cache=out / "forcing.json",
     )
     is_land, land_source = land_test(case, out)
     rel = case["releases"][0]
@@ -154,6 +159,7 @@ def main() -> None:
         "forcing": forcing.source,
         "land": land_source,
         "bbox": list(case["bbox"]),
+        "wide": bool(case.get("wide_view")),
         "land_overlay": land_overlay(out),
         "scenarios": {},
         "observed": None,

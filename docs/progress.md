@@ -195,3 +195,14 @@ worked and what didn't, next step.
   `docs/assets/lead-desk.jpg`.
 - It is a prototype of the review surface proposed in
   [the storyline](ideas/storyline-leads-not-verdicts.md), for the team to accept or drop.
+
+## 2026-11-28 Sat night: blind second spill case and code review (Herz1c agent)
+
+- Tobago, Gulfstream barge, February 2024. Protocol and pass criterion were committed
+  (`a5f3ea6`) before the first run. Outcome, reported unchanged: failed the criterion
+  (oil reaches Bonaire in 2 of 8 variants, 4 required); the two that arrive do so on
+  26 February, the reported day, 830 km from the release. Details in `docs/oil-drift.md`.
+- An independent read-only review of the drift and slick code found no bug that changes a
+  published number. Applied from it: track points later than the image can no longer
+  match a slick; "oil arrives" is described as an earliest plausible time; per-slick
+  control figures added to `docs/slick-leads.md`.

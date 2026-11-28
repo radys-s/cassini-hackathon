@@ -62,6 +62,12 @@ at 12 h). The drift model does not improve on the raw tracks here; the current w
 that day (around 0.1 m/s or less where we sampled it), so drift moved things by a few
 kilometres at most.
 
+Two notes from an independent review of the code. Counted per slick instead of pooled
+(36 slicks that have controls), the 12-hour figures are 33 % for real slicks against 41 %
+for their controls, so the conclusion stands and the gap is a little smaller. And the
+no-drift baseline uses the same tolerance that grows with age, which already absorbs
+0.18 m/s of drift: in weak currents the two scores are close partly by construction.
+
 What this does and does not show:
 
 - In these waters a few hundred ships pass within reach of any 10-50 km line in 12 hours.
