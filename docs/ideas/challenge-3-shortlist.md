@@ -129,6 +129,13 @@ for code. Retain the attribution, mark modifications, and check the terms of
 third-party material before distributing an export.
 [SkyTruth terms](https://skytruth.org/terms-of-service)
 
+Demo credit for the original detections and the derived controls:
+
+> [SkyTruth Cerulean](https://cerulean.skytruth.org), 2026,
+> [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+> Shifted-control geometry and analysis by Second Look. Accessed 2026-11-28.
+> Contains modified Copernicus Sentinel-1 data (2024).
+
 Use the same candidate pool and time window for simple track proximity and
 drift-aware scoring. Run both on the original polygon and on predeclared
 nearby open-water controls from the same acquisition. Show the leading

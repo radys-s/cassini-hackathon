@@ -68,6 +68,13 @@ boundary geometry and the rule in effect at each acquisition time.
 
 ![The same radar grid evaluated under two spatial rules. The count drops from 108 positive overlapping cells to 28 wholly inside the archived zone.](../assets/galapagos-boundary-review.png)
 
+Demo caption: 108 positive 0.2° cells overlap the archived Conservation Zone.
+Eighty cross its boundary and 28 lie wholly inside. Positive means a
+model-weighted AIS-unmatched fishing score above zero over 2017–2021.
+This supports area screening. Vessel identification and fishing activity
+require finer and independently corroborated observations.
+[Adapted from Paolo et al., analysis archive v4, CC BY 4.0](https://doi.org/10.6084/m9.figshare.24309475.v4)
+
 For a 30-second demo, ask the audience whether to request the source scenes
 for all 108 cells. Reveal the 80 crossing the boundary. Keep those open for
 spatial verification and request timestamped observations for the 28 wholly
