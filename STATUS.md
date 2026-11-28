@@ -86,6 +86,13 @@
 
 - Samko verified flood evidence for Ostrava, Nysa and Głuchołazy. See the [progress log](docs/progress.md#2026-11-27-fri-night-flood-response-demo-evidence-samko). Samko also measured the [Nysa alert footprint and evidence timeline](docs/ideas/nysa-alert-footprint.md). Demo selection is pending.
 
+## Pitch review handoff
+
+- [Second Look slide and video copy](pitch/deck-text.md) and [submission summary](pitch/summary.md)
+  use the 24 June blind audit. The 25 June endpoint test had zero eligible detections.
+- Team details and deck assembly are pending. The implementation thread owns the pitch plan
+  and demo. The pitch copy review is complete and its files are released.
+
 ## Known gaps / risks
 - FlyPix credit budget unknown. Judging rubric is the 2024 Rules of Contest (assumed
   still valid).
