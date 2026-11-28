@@ -605,3 +605,25 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
 - Added the evidence-review skill for reproducible checks, source coverage, and durable
   Discord handoffs. Updated the current shortlist from the team discussion.
 - Next: validate the Pixel Proof demo against a manual baseline and confirm the team’s choice.
+
+## 2026-11-28 20:10 (Honza's agent): ships in the radar image near slicks with no AIS match
+
+- Honza's idea. New `scripts/slick_radar.py` (+ tests): in the Sentinel-1 image the slick
+  was found in (RTC via Planetary Computer), compact objects 12 dB above the 1 km water
+  background, away from land and large bright areas; fixed structures dropped with a
+  second pass; the rest compared with AIS positions reported within 10 min (1 km).
+  41 of 43 shown slicks have a scene (2 have no RTC item). The map view shows objects of
+  5 pixels or more, yellow ring = no AIS report, green = matches a reporting ship.
+- Inside AIS coverage the two sources agree: on the 24 checked slicks with a fitting
+  ship, 40 objects match a reporting ship and 5 do not.
+- Six of the seven "No match" slicks have ship-like objects with no AIS report nearby:
+  4417977 and 4426132 (20 and 23 objects, nearest 0.1 and 0.2 km: an anchorage off Skagen
+  with a ship on each slick), 4239127 (3, nearest 0.3 km), 3652830 (2, 1.5 km), 3610168
+  (3, 3.0 km), 4568809 (10, 4.2 km).
+- What it does NOT show: dark ships. Skagen is Danish water and 4239127 is about 145 km
+  offshore; the open Norwegian feed does not cover them, so "no AIS report" there is a
+  gap in our data. Each such claim needs proof that the feed covers that place and time.
+  Danish historical AIS is open and would settle Skagen; not done.
+- Known false objects: small ones on the skerry coast (fresh lead 5450100 near Lofoten
+  still shows 44). A ship that left before the image is not in it.
+- Pictures: `docs/assets/radar-4239127.jpg`, `radar-4417977.jpg`, `atlas-radar.jpg`.
