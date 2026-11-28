@@ -87,6 +87,29 @@ better location before any case review.
 Add `--figure docs/assets/galapagos-boundary-review.png` to regenerate the
 two-panel comparison offline from the same files.
 
+### Southwest Rockall authorisation case
+
+Ireland's Sea-Fisheries Protection Authority reports a guilty plea for fishing
+without authorisation in the southwest Rockall zone between 14 and 19 May
+2020. Article 5 of Regulation (EU) No 1236/2010 describes the authorised-vessel
+lists for the NEAFC Regulatory Area. The February 2020 version of Implementing
+Regulation (EU) No 433/2012 sets out how Member States report authorisations
+and changes. The NEAFC map shows the broader Regulatory Area. The public case
+summary does not specify a smaller case polygon or a precise incident track.
+[SFPA case outcome](https://www.sfpa.ie/Who-We-Are/News/Details/master-of-fishing-vessel-fined-for-illegal-fishing-activity)
+[Regulation (EU) No 1236/2010](https://eur-lex.europa.eu/eli/reg/2010/1236/oj)
+[Implementing Regulation (EU) No 433/2012, February 2020 text](https://eur-lex.europa.eu/eli/reg_impl/2012/433/2020-02-11/eng)
+[NEAFC Regulatory Areas map](https://neafc.org/managing_fisheries/measures/ra_map)
+
+The team's Global Fishing Watch query returned ten apparent-fishing events for
+the case vessel in May 2020. All ten fell between 15 May 00:33 UTC and 18 May
+15:16 UTC. GFW reported high seas and NEAFC region tags for each event, with
+no corresponding public authorisation. Its vessel profile lists a NEAFC
+authorisation beginning on 22 May 2020. Event positions summarise inferred
+fishing activity. The authority's case outcome independently establishes the
+offence. Count the ten events as one case when evaluating the workflow.
+[Global Fishing Watch Events API](https://api-doc.globalfishingwatch.org/our-apis/documentation/docs/v3/events)
+
 ### Dogger Bank scallop closure case
 
 The UK Marine Management Organisation published a confirmed case from July
