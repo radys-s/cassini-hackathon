@@ -428,3 +428,20 @@ worked and what didn't, next step.
   is marked as "traffic alone can produce a fit like this one".
 - Detection 3163202 (we disagree with Cerulean's pick): 0 of 8.
 - Eight copies is a coarse scale; 0 of 8 is not a probability.
+
+## 2026-11-28 19:15 (Honza's agent): chance check redone with about 100 copies per slick
+
+- Replaces the 8-copy figure of the entry above. New `scripts/slick_chance.py`: each
+  shown slick is copied to 16 directions at 8 to 20 km (112 copies) and re-ranked on the
+  cached AIS, no drift. Copies on land, along the original slick (they would find the
+  same ship; the old 8 did not filter this) or with a search box outside the fetched AIS
+  are dropped. 20 km is the limit of the fetched AIS.
+- 36 shown slicks with fit 1.0 or more: 19 with no copy as good, 7 under 10 %, 10 at 10 %
+  or more. Checked cases (24): 16 / 5 / 3. Fresh leads (12): 3 / 2 / 7, the worst are
+  5449974 (67 of 112) and 5449971 (58 of 112). Most fresh leads at fit 1.0 to 1.3 are not
+  distinguishable from local traffic.
+- 3163202 (we disagree with Cerulean's pick): 0 of 103. Demo case 3514980: 23 of 112.
+- Scorer weakness seen on 4156858: with the modelled current, ship B lies 0.15 km from
+  the slick and ship A 1.50 km, yet A still ranks first (1.96 vs 1.68 in the with-drift
+  run) because A passed 4.5-6 h and B 6.8-8.6 h before the image and the score widens
+  its tolerance with age. The scorer stays frozen; noted, not tuned.

@@ -380,10 +380,11 @@ function openSlick() {
   }
   if (c.chance && c.ships.length && c.ships[0].score >= D.slicks.fit_min) {
     const n = c.chance.as_good, of = c.chance.of;
-    $('hero').insertAdjacentHTML('beforeend', `<p class="ref ${n >= 2 ? 'weak' : ''}"><b>Chance check: ${n} of ${of}.</b> `
-      + `We moved this slick 12 and 20 km in four directions, to water where nothing was detected, and ranked the same ships again. `
+    const share = Math.round(100 * n / of);
+    $('hero').insertAdjacentHTML('beforeend', `<p class="ref ${share >= 10 ? 'weak' : ''}"><b>Chance check: ${n} of ${of}.</b> `
+      + `We copied this slick to ${of} places 8 to 20 km away where nothing was detected and ranked the same ships again. `
       + (n === 0 ? `No copy found a ship fitting as well as Ship A fits here.`
-        : `${n} ${n === 1 ? 'copy' : 'copies'} found a ship fitting at least as well as Ship A fits here${n >= 2 ? ', so traffic alone can produce a fit like this one' : ''}.`) + `</p>`);
+        : `${n} ${n === 1 ? 'copy' : 'copies'} (${share} %) found a ship fitting at least as well as Ship A fits here${share >= 10 ? ', so local traffic alone often produces a fit like this one' : ''}.`) + `</p>`);
   }
   $('list-title').textContent = 'Our ranking'; $('list-count').textContent = `detection ${c.id}`;
   const max = Math.max(...c.ships.map(v => v.score), 0.01);
