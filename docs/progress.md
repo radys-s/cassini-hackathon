@@ -346,3 +346,10 @@ worked and what didn't, next step.
   the EOX basemap bundled as mosaics (world z4, Europe z6, both ports z12) and no terrain,
   for places where tile servers are blocked. Edit `scripts/atlas_template.html`, then run
   `build_desk.py` and `atlas_offline.py`; never edit the built pages by hand.
+
+## Sat 28 Nov, afternoon: rebuild entry point
+
+- Added a single ordered runner for evidence inputs and the atlas builds, plus preflight
+  documentation. The checked-in rehearsal pages remain the fastest launch path.
+- The Turów chain completed in a fresh run and reused all three outputs on the next run.
+  The full desk rebuild still needs local survey, AIS and fishing inputs.
