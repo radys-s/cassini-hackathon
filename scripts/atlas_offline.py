@@ -16,6 +16,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import numpy as np
 import requests
 from PIL import Image
 
@@ -99,9 +100,10 @@ def get(args):
     return (x, y), Image.open(io.BytesIO(r.content)).convert("RGB")
 
 
-def mosaic(name, bbox, z, quality=82, limit=4096):
+def mosaic(name, bbox, z, quality=82, limit=4096, feather=True):
     """One picture of the basemap over a box, at the finest zoom up to z that keeps it
-    within `limit` pixels a side. Kept between runs."""
+    within `limit` pixels a side. Kept between runs. With `feather` the edges fade out
+    (WebP with transparency), so the sharper picture blends into the coarser one under it."""
     while True:
         x0, y1 = tile(bbox[0], bbox[1], z)
         x1, y0 = tile(bbox[2], bbox[3], z)
@@ -109,7 +111,7 @@ def mosaic(name, bbox, z, quality=82, limit=4096):
             break
         z -= 1
     jobs = [(z, x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]
-    path = OUT / "atlas-img" / f"base-{name}.jpg"
+    path = OUT / "atlas-img" / f"base-{name}.{'webp' if feather else 'jpg'}"
     if path.exists():
         img = Image.open(path)
     else:
@@ -118,13 +120,26 @@ def mosaic(name, bbox, z, quality=82, limit=4096):
         img = Image.new("RGB", ((x1 - x0 + 1) * 256, (y1 - y0 + 1) * 256))
         for (x, y), t in tiles.items():
             img.paste(t, ((x - x0) * 256, (y - y0) * 256))
-        img.save(path, quality=quality)
+        if feather:
+            width, height = img.size
+            margin = max(int(min(width, height) * 0.14), 1)
+            ramp_x = np.clip(
+                np.minimum(np.arange(width), width - 1 - np.arange(width)) / margin, 0, 1
+            )
+            ramp_y = np.clip(
+                np.minimum(np.arange(height), height - 1 - np.arange(height)) / margin, 0, 1
+            )
+            alpha = np.outer(ramp_y, ramp_x) ** 0.8 * 255
+            img.putalpha(Image.fromarray(alpha.astype("uint8")))
+            img.save(path, quality=quality, method=4)
+        else:
+            img.save(path, quality=quality)
     w, n = lonlat(x0, y0, z)
     e, s = lonlat(x1 + 1, y1 + 1, z)
     s = max(s, -85.0511)
     n = min(n, 85.0511)
     print(name, f"z{z}", img.size, len(jobs), "tiles")
-    return {"url": f"atlas-img/base-{name}.jpg", "corners": [[w, n], [e, n], [e, s], [w, s]]}
+    return {"url": f"atlas-img/{path.name}", "corners": [[w, n], [e, n], [e, s], [w, s]]}
 
 
 def pyramid(z, bbox):
@@ -155,7 +170,7 @@ def main():
     (OUT / "atlas-img").mkdir(parents=True, exist_ok=True)
     html = (ROOT / "app" / "atlas.html").read_text(encoding="utf-8")
     data = json.loads(re.search(r"const D = (\{.*\});\n", html).group(1))
-    mosaic("world", (-179.9, -84, 179.9, 84), 4, 78)
+    mosaic("world", (-179.9, -84, 179.9, 84), 4, 78, feather=False)
     pyramid(WORLD_Z, (-179.9, -84, 179.9, 84))
     europe = pyramid(EU_Z, EUROPE)
     bases = []
@@ -164,32 +179,32 @@ def main():
     for i, p in enumerate(data["ports"]):
         b = p["bbox"]
         places[f"area-port{i}"] = mosaic(
-            f"area-port{i}", (b[0] - 0.9, b[1] - 0.5, b[2] + 0.9, b[3] + 0.5), 11, 80, limit=3600
+            f"area-port{i}", (b[0] - 1.1, b[1] - 0.6, b[2] + 1.1, b[3] + 0.6), 11, 80, limit=4096
         )
         places[f"port{i}"] = mosaic(
-            f"port{i}", (b[0] - 0.07, b[1] - 0.035, b[2] + 0.07, b[3] + 0.035), 14, limit=3600
+            f"port{i}", (b[0] - 0.12, b[1] - 0.06, b[2] + 0.12, b[3] + 0.06), 14, limit=4096
         )
     for i, c in enumerate(data["slicks"]["cases"]):
         xs = [q[0] for line in c["lines"] for q in line]
         ys = [q[1] for line in c["lines"] for q in line]
-        dx = max(max(xs) - min(xs), 0.08) * 1.6 + 0.1
-        dy = max(max(ys) - min(ys), 0.04) * 1.6 + 0.05
+        dx = max(max(xs) - min(xs), 0.08) * 2.2 + 0.3
+        dy = max(max(ys) - min(ys), 0.04) * 2.2 + 0.15
         places[f"slick{i}"] = mosaic(
             f"slick{i}",
             (min(xs) - dx, min(ys) - dy, max(xs) + dx, max(ys) + dy),
             11,
             80,
-            limit=2048,
+            limit=3072,
         )
     for i, c in enumerate(data["fishing"]["cases"]):
         xs = [e["lon"] for e in c["events"]] or [c["where"][0]]
         ys = [e["lat"] for e in c["events"]] or [c["where"][1]]
         places[f"fish{i}"] = mosaic(
             f"fish{i}",
-            (min(xs) - 1.2, min(ys) - 0.7, max(xs) + 1.2, max(ys) + 0.7),
+            (min(xs) - 1.8, min(ys) - 1.0, max(xs) + 1.8, max(ys) + 1.0),
             9,
             80,
-            limit=2048,
+            limit=3072,
         )
     for f in (ROOT / "app" / "atlas-img").glob("overlay-*.jpg"):
         (OUT / "atlas-img" / f.name).write_bytes(f.read_bytes())
