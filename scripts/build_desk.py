@@ -806,6 +806,18 @@ def atlas(look: dict) -> dict | None:
         c["ships"] = [{**s, "port": by_label.get(s["label"])} for s in c["ships"]]
         stamp = datetime.fromtimestamp(port_file.stat().st_mtime, UTC)
         c["ports_checked"] = f"{stamp:%Y-%m-%d %H:%M}"  # when the register was read
+    for c in cases:  # chance check per slick: do shifted copies find as good a ship?
+        kind = "fresh" if c.get("fresh") else "case"
+        run = ROOT / "data" / "slicks" / f"{kind}-{c['id']}-nodrift.json"
+        if not run.exists():
+            continue
+        r = json.loads(run.read_text(encoding="utf-8"))
+        if r.get("controls") and r.get("likelihood_top"):
+            best = r["likelihood_top"][0]["score"]
+            c["chance"] = {
+                "as_good": sum(k["top"] >= best for k in r["controls"]),
+                "of": len(r["controls"]),
+            }
     for c in cases:  # how sure SkyTruth itself is of its best candidate (score only)
         listed = ROOT / "data" / "slicks" / f"case-{c['id']}-sources.json"
         if c.get("fresh") or not listed.exists():

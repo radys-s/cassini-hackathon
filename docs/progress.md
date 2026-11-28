@@ -416,3 +416,15 @@ worked and what didn't, next step.
   3224076: -0.57, 3669175: -0.07). The revealed answer now shows this score and marks
   those six as a weak reference. Observation made after the fact, not a filter: the
   20-of-31 figure is unchanged, and we agree with two of the six weak ones anyway.
+
+## 2026-11-28 18:45 (Honza's agent): chance check shown per slick
+
+- Samko's idea: the shifted control slicks, so far only pooled, now give each slick its
+  own number. The slick view shows "Chance check: N of 8": of the 8 copies of that slick
+  moved 12 and 20 km in four directions, how many found a ship fitting at least as well
+  as ship A fits the real slick. Data was already in each result file (`controls`).
+- Of the 36 displayed slicks with a fit of 1.0 or more: 23 have 0 of 8, 7 have 1, 3 have
+  2, 2 have 4, 1 has 5. Fresh leads only (12): 5, 3, 2, 1 at four, 1 at five. Two or more
+  is marked as "traffic alone can produce a fit like this one".
+- Detection 3163202 (we disagree with Cerulean's pick): 0 of 8.
+- Eight copies is a coarse scale; 0 of 8 is not a probability.
