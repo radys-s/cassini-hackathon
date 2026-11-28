@@ -66,4 +66,26 @@ The same table for slick length (3-10 km vs over 10 km) and for Cerulean's own
 
 ## Result
 
-To be filled in by the run, in a separate commit.
+### Discovery day, 19 May 2024: both hypotheses fail
+
+Run: `uv run scripts/slick_survey.py --date 2024-05-19 --lookback-hours 12`, then
+`uv run scripts/slick_stratify.py data/slicks/survey-2024-05-19-12h.json`. The survey
+reproduces the published baseline exactly: 12 of 37 real slicks with a strong match,
+43 % of 188 controls (AIS files match the recorded SHA-256).
+
+| Group | Slicks | Controls | Real strong-match rate | Control rate | Gap | Pass? |
+|---|---|---|---|---|---|---|
+| All | 37 | 188 | 32.4 % | 43.1 % | -10.7 pp | n/a |
+| H1 low traffic (<= 339 ships nearby) | 19 | 105 | 31.6 % | 53.3 % | **-21.8 pp** | no |
+| H1 high traffic (reference) | 18 | 83 | 33.3 % | 30.1 % | +3.2 pp | n/a |
+| H2 wind 3-10 m/s | 35 | 177 | 31.4 % | 41.8 % | **-10.4 pp** | no |
+
+- H1 goes the wrong way: in low traffic the shifted controls match *more* often than
+  the real slicks. We do not interpret this further; it is one day.
+- H2 hardly filters: 35 of 37 slicks were in a 3-10 m/s wind, so the look-alike filter
+  cannot separate anything on this day.
+- Exploratory only, not evidence: by length and by Cerulean confidence, no group has
+  real above control either (gaps from -28.6 to -3.5 pp).
+
+Decision, as pre-registered: **no group is "nameable". The product is pitched as an
+audit of the attribution step.** No other split is tried as a rescue.
