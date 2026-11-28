@@ -57,14 +57,17 @@ case. The 710,989-byte archive named
 `no_take_mpas_dark_detections_top15.csv.zip` contains 15 boundary records.
 The full record-level study ZIP is 1.73 GB and was not downloaded.
 
-Ecuador's 2016 Agreement No. 026-A describes the Darwin–Wolf sanctuary as
-the part of the Galápagos Marine Reserve north of 0.70°N. The study's
-Conservation Zone record also contains polygons farther
-south. Clipping that archive record at 0.70°N leaves 45 positive intersecting
-cells, including 21 wholly inside and 24 crossing the clipped boundary.
-The clip is a sensitivity check. A legal review needs the official
-boundary geometry and the rule in effect at each acquisition time.
-[Ecuador's 2016 agreement, Articles 1–3](https://faolex.fao.org/docs/pdf/ecu166180.pdf)
+Clipping the archived Conservation Zone at 0.70°N leaves 45 positive
+intersecting cells, including 21 wholly inside and 24 crossing the clipped
+boundary. This sensitivity cut uses the latitude in the original 2016
+Agreement No. 026-A. The subsequent Agreement No. 093 replaces that
+sanctuary delimitation with a boundary defined by eastern and western
+coordinates and excludes Bajo Norte de la isla Pinta. The archive's
+`no_take` field is a study classification. An event-level legal review
+needs the official boundary, applicable rule and relevant permit records
+for the event date.
+[Original Agreement No. 026-A, Articles 1–3](https://faolex.fao.org/docs/pdf/ecu166180.pdf)
+[Amending Agreement No. 093, Articles 1–2](https://www.galapagos.gob.ec/wp-content/uploads/downloads/2016/10/Acuerdo_Ministerial_N093_Reforma_Santuario_Marino.pdf)
 
 ![The same radar grid evaluated under two spatial rules. The count drops from 108 positive overlapping cells to 28 wholly inside the archived zone.](../assets/galapagos-boundary-review.png)
 
