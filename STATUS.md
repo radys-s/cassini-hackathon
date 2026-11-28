@@ -30,7 +30,7 @@
 ## Claimed (who is editing what right now)
 | Person / agent | Branch | Files / dirs | Since |
 |---|---|---|---|
-| | | | |
+| Herz1c (agent) | `honza/oil-drift` | `src/cassini/drift*`, `scripts/drift_*`, `tests/test_drift*`, `docs/oil-drift.md` | Sat 28 Nov 02:00 |
 
 ## Works
 - `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)
