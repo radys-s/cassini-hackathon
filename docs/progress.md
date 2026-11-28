@@ -384,3 +384,12 @@ worked and what didn't, next step.
   reviewed denominator, and separate matched-case drift comparisons from
   independent runs. A local 55-case export contained no no-drift counterpart,
   so it supports descriptive ranks only.
+
+## Forcing cache integrity
+
+- Cache reuse now requires the same coordinate grid, inclusive UTC dates and
+  provider options. Each response must contain the expected hourly timestamps
+  at each requested location. Legacy caches refetch on first use.
+- The regression exercises same-request reuse and refetches on a changed date,
+  changed grid, or inconsistent location timestamps. Published output impact
+  has not been established.
