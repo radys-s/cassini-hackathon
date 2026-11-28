@@ -279,3 +279,29 @@ seven days and for the other two classes are reported as exploratory.
 wind and the detector decide what is seen. A slick laid in the last hour before the
 morning pass would be classed as seen before. The window is almost as long as the
 look-back, so this tests whether removing old slicks helps, not a narrow time window.
+
+## Result: detections with no nearby earlier detection (run Sat 28 Nov, after the protocol above)
+
+Wording corrected after review: the paired passes give a **first detection on the later
+pass**. An earlier footprint without a detection cannot establish that the slick was
+absent, so the group is called "no nearby earlier detection", not "laid between passes".
+
+Five registered days (`data/slicks/fresh-new5.json`):
+
+| Class | Detections | Real strong | Controls strong | Paired gap (95 %) | Real beats own control (95 %) |
+|---|---|---|---|---|---|
+| No nearby earlier detection ("dated") | 36 on 7 images | 19 (52.8 %) | 92 of 202 (45.5 %) | +7.9 pp (-1.3 to +15.4) | 49.1 % (42.7 to 58.4) |
+| Earlier detection within 10 km | 15 | 5 (33.3 %) | 27 of 85 (31.8 %) | +5.6 pp (-2.9 to +14.7) | 64.3 % (54.7 to 72.2) |
+| Not inside an earlier same-day scene | 100 | 39 (39.0 %) | 205 of 586 (35.0 %) | +4.4 pp (-6.4 to +12.9) | 45.9 % (39.6 to 53.4) |
+
+Per day, detections in the first class: 16 Sep 19, 20 Mar 12, 30 Jul 4, 15 Oct 1, 6 Aug 0.
+
+**Registered reading: "dating does not rescue track matching here".** 35 paired slicks,
+gap +7.9 points against the 25 required, interval reaching below zero.
+
+Exploratory, all seven days (19 May and 24 June were already analysed, and this subset was
+defined after their totals were known): 58 detections, 33 real strong (56.9 %) against
+170 of 345 controls (49.3 %), paired gap +8.2 points, interval +2.4 to +13.5. This is the
+only interval in the whole study that excludes zero. It is small, exploratory and far
+below a level that would support naming a ship; it is a hypothesis for a new registered
+test on other days, not a result.

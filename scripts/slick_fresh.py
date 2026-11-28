@@ -40,7 +40,7 @@ _spec.loader.exec_module(pool)
 
 
 def stamp(text: str) -> float:
-    t = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    t = datetime.fromisoformat(text)
     return (t if t.tzinfo else t.replace(tzinfo=UTC)).timestamp()
 
 
