@@ -449,7 +449,7 @@ read only after ranking. A named vessel that is missing or unranked counts as a 
 **Deviation, declared before the run:** the registered run uses the drift step. Open-Meteo's
 daily quota ran out after 3 scorable cases (ranks 1 of 3, 1 of 18, and one named vessel
 absent from the AIS), so the numbers below are from `--no-drift` (tracks left where the
-ships sailed). The with-drift run is still owed.
+ships sailed). The with-drift run followed and is reported below them.
 
 **Correction, same day:** the first version of this section counted a hit when any of the
 vessels in Cerulean's `source_type_1_ids` was ranked first. That field is a list of up to
@@ -858,7 +858,7 @@ read only after ranking. A named vessel that is missing or unranked counts as a 
 **Deviation, declared before the run:** the registered run uses the drift step. Open-Meteo's
 daily quota ran out after 3 scorable cases (ranks 1 of 3, 1 of 18, and one named vessel
 absent from the AIS), so the numbers below are from `--no-drift` (tracks left where the
-ships sailed). The with-drift run is still owed.
+ships sailed). The with-drift run followed and is reported below them.
 
 Result without drift, all 55 cases:
 
@@ -879,6 +879,13 @@ there was anything to rank, 14 of 17 where the named vessel was in the data.
 Misses: two "Vessel, old" detections of the same image (named vessel in the AIS, not
 scored at all), one "coincident" ranked second, two whose named vessel is not in the open
 AIS.
+
+**Registered with-drift run, done on a teammate's machine at `193946b` (same reference):**
+best-ranked candidate in the open AIS 14, likelihood-inspired score first in 11 and in the
+first three in 13, coverage score first in 11 and in the first three in 12; crowded cases
+first in 9, first three in 11. The counts match the no-drift run except one coverage rank,
+so the drift step made no difference to this result. With drift, 27 of 440 control slicks
+reach strong coverage and 9 of 19 real ones do.
 
 What this does and does not show:
 

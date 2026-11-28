@@ -694,7 +694,8 @@ function renderCases() {
       with ten or more ships within reach (median ${Math.round(X.crowded_median)}, most ${X.most_vessels}) it is first
       in ${X.crowded_top1}.</p>
     <p>${X.drift_applied ? 'Ship tracks are carried to the image time with the current field.'
-      : '<b>Run without the drift step</b> (tracks left where the ships sailed): the currents service refused more requests on the day. The registered run with drift is still to come.'}
+      : '<b>The cases drawn here were run without the drift step</b> (tracks left where the ships sailed), because the currents service refused more requests on this machine. '
+        + (X.with_drift ? `The registered run with drift, done on a teammate's machine, gives the same counts: present in ${X.with_drift.present}, first in ${X.with_drift.top1}, first three in ${X.with_drift.top3}.` : 'The registered run with drift is still to come.')}
       Every case that could be ranked is listed above, hit or miss.</p>
     <p>What this is not: the reference is SkyTruth's own best-ranked candidate (their AIS matcher; an analyst
       labelled the slick as coming from a vessel), not a court finding. ${X.coincident} of the ${X.ranked} are labelled "coincident": the ship is still at the end of

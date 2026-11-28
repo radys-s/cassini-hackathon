@@ -518,8 +518,18 @@ def cases_module() -> dict | None:
 
     crowded = [r for r in ranked if r["vessels_within_reach"] >= 10]
     controls = [c for r in ranked for c in r["controls"]]
+    replica = folder / "cases-summary-drift-tomas.json"
+    with_drift = None
+    if replica.exists():  # the registered with-drift run, done on a teammate's machine
+        block = json.loads(replica.read_text(encoding="utf-8"))["all"]
+        with_drift = {
+            "present": block["named_vessel_in_open_ais"],
+            "top1": block["likelihood_top1"],
+            "top3": block["likelihood_top3"],
+        }
     return {
         "drift_applied": drift_on,
+        "with_drift": with_drift,
         "total": len(rows),
         "no_ais": sum(r["vessels_in_fetch"] == 0 for r in rows),
         "none_in_reach": sum(
