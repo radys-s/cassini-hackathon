@@ -1,7 +1,9 @@
 # Demo and data rebuild
 
-For a rehearsal, open the checked-in `app/index.html`. Use `app/atlas-offline/atlas.html`
-for the packaged map. The current package inlines MapLibre and includes local imagery.
+For a rehearsal, open the checked-in `app/index.html`. For the packaged map run
+`uv run scripts/serve_atlas.py`: it serves `app/atlas-offline/` on 127.0.0.1 and opens it.
+Opened straight from disk, the browser blocks the atlas's own pictures and the map stays
+black (the page then shows an orange warning). The current package inlines MapLibre and includes local imagery.
 Finer zoom tiles are optional local build assets. Verify a cold offline launch on the
 demo machine before rehearsal.
 
@@ -150,8 +152,8 @@ that skip into a failure.
 3. Optional, while still online: `uv run scripts/atlas_offline.py` generates the
    finer local tiles. Run it before travelling or disconnecting. Keep the whole
    `app/atlas-offline/` directory together when copying it to the demo machine.
-4. Disable networking and open `app/atlas-offline/atlas.html` with a fresh
-   browser profile. Repeat the three module checks. If WebGL is unavailable, use
+4. Disable networking, run `uv run scripts/serve_atlas.py` and use the address it
+   opens (`http://127.0.0.1:8000/atlas.html`), ideally in a fresh browser profile. Repeat the three module checks. If WebGL is unavailable, use
    the checked-in `app/index.html` for the method and replay screens.
 
 At `f33d878` the checked-in online and packaged pages both initialized a map
@@ -168,3 +170,9 @@ selected for the stage on the actual demo machine.
 With `--keep-going`, a failed stage still allows later diagnostics to run. App
 generation and offline packaging are skipped after any earlier failure. In
 strict mode a missing prerequisite also blocks packaging.
+
+At `ce00c41` plus the merge of `4b1bfb9`, a blocked-network Chromium check opened all
+43 slick cases (17 with a modelled drift track) with no script failure. It also found
+that `file://` never worked: Chromium taints the tile canvas and blocks the image
+requests, so the basemap stayed black, and the missing charset garbled `·` into `Â·`.
+Both are fixed; the git-ignored zoom tiles still return 404 until step 3 is run.

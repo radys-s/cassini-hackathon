@@ -17,7 +17,9 @@ Pipeline je samostatná vrstva v [PR #33](https://github.com/radys-s/cassini-hac
 | Build | `scripts/build_desk.py` vloží připravená data do HTML. `scripts/atlas_offline.py` přidá lokální MapLibre a mapové snímky. |
 | Prohlížeč | JavaScript a MapLibre vykreslí mapu a obslouží výběr případu, lodi a odhalení reference. |
 
-Při prezentaci otevřeš `app/atlas-offline/atlas.html` přímo z disku. Python s API
+Při prezentaci spustíš `uv run scripts/serve_atlas.py`. Skript zpřístupní
+`app/atlas-offline/` na adrese 127.0.0.1 a otevře ji v prohlížeči. Internet k tomu
+není potřeba. Otevřený přímo z disku atlas nenačte vlastní obrázky a mapa zůstane černá. Python s API
 komunikuje při přípravě dat. Prohlížeč v demu používá hotový balíček. Nový scan se
 promítne do atlasu po novém sestavení. Viz [návod k rebuildu](pipeline.md).
 

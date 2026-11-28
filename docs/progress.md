@@ -458,3 +458,22 @@ worked and what didn't, next step.
   3224076: -0.57, 3669175: -0.07). The revealed answer now shows this score and marks
   those six as a weak reference. Observation made after the fact, not a filter: the
   20-of-31 figure is unchanged, and we agree with two of the six weak ones anyway.
+
+## 2026-11-28 Offline atlas: fixed the black map and the garbled text
+
+- Merged Honza's latest `honza/vessel-desk` (13 commits) into `tomas/build-all` so PR 33
+  merges again. The `drift_data.fetch_forcing` conflict hid a bug: the validated-cache
+  version ignored `wind_url`, so fresh cases would have taken wind from the archive
+  endpoint. Kept both changes; a test now fails on the old code.
+- Blocked-network Chromium smoke over every slick case in the packaged atlas: 43 of 43
+  open with no script failure, 17 carry a modelled drift track.
+- The same check found the packaged map never worked from `file://`. Chromium gives a
+  disk page an opaque origin, so its own tile pictures taint the canvas (`toBlob` throws)
+  and the overlay requests are blocked: the basemap stayed black. The page also lacked a
+  doctype, charset and viewport, so `·` rendered as `Â·` and phones got a 980 px layout.
+  The earlier smoke only checked that a canvas existed and a case opened, so it missed both.
+- Fix: `scripts/serve_atlas.py` serves `app/atlas-offline/` on 127.0.0.1 (no network
+  needed), the generator writes a full document, and the page shows an orange warning
+  when opened from disk. Checked by eye at 1440 px and 390 px.
+- Open: on a phone the ship card covers most of the map. Not on the stage path (desktop).
+  Next: rehearse `serve_atlas.py` on the presentation machine, then pick the stage case.
