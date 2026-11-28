@@ -169,9 +169,9 @@ const D = /*DATA*/null;
 const $ = id => document.getElementById(id);
 const day = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
 const when = s => new Date(s.replace(' ', 'T') + ':00Z').toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC'}) + ' UTC';
-const meet = (p, checked) => p ? `<div class="meet"><b>Where to meet it: ${p.destination}</b>Notified arrival ${when(p.eta_utc)}, ${p.hours_after_image} h after the radar image`
-  + `${p.status === 'under way' ? `, on a voyage from ${p.origin}` : `, its next notified voyage (from ${p.origin})`}. ${p.ship_type || 'Ship'}${p.length_m ? ', ' + Math.round(p.length_m) + ' m' : ''}.</div>`
-  : checked ? '<div class="meet" style="background:#f1efea;color:#6f706d">No voyage to or from a Norwegian port is notified for this ship around that time.</div>' : '';
+const meet = (p, checked) => p ? `<div class="meet"><b>Notified destination: ${p.destination}</b>Estimated arrival as filed: ${when(p.eta_utc)}, ${p.hours_after_image} h after the radar image`
+  + `${p.status === 'under way' ? `, on a voyage from ${p.origin}` : `, its next notified voyage (from ${p.origin})`}. ${p.ship_type || 'Ship'}${p.length_m ? ', ' + Math.round(p.length_m) + ' m' : ''}. A filed plan, not a confirmed arrival. Norwegian voyage register, read ${checked} UTC.</div>`
+  : checked ? '<div class="meet" style="background:#f1efea;color:#6f706d">No voyage to or from a Norwegian port is notified for this ship around that time (register read ' + checked + ' UTC).</div>' : '';
 const pct = (a, b) => b ? Math.round(100 * a / b) + ' %' : 'n/a';
 const ICON = {
   port: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.500"/><path d="M12 7.500V21M5 13a7 7 0 0 0 14 0M8 11h8"/></svg>',
@@ -376,7 +376,7 @@ function openSlick() {
   $('list-title').textContent = 'Our ranking'; $('list-count').textContent = `detection ${c.id}`;
   const max = Math.max(...c.ships.map(v => v.score), 0.01);
   $('list').innerHTML = c.ships.map((v, i) => `<button class="item ${pick === i ? 'on' : ''}" data-i="${i}"><span class="n">${i + 1}</span>
-    <span><b>Ship ${v.label}</b><small>passed ${v.passed_h_before[0]} to ${v.passed_h_before[1]} h before the image${v.port ? `<br><span class="go">&rarr; ${v.port.destination}, ETA ${when(v.port.eta_utc)}</span>` : ''}</small></span>
+    <span><b>Ship ${v.label}</b><small>passed ${v.passed_h_before[0]} to ${v.passed_h_before[1]} h before the image${v.port && v.score >= D.slicks.fit_min ? `<br><span class="go">&rarr; notified for ${v.port.destination}, ETA ${when(v.port.eta_utc)}</span>` : ''}</small></span>
     <span class="pill ${revealed && v.is_source ? 'ok' : ''}">${revealed && v.is_source ? 'SkyTruth' : 'fit ' + v.score.toFixed(2)}</span></button>`).join('');
   $('list').querySelectorAll('.item').forEach(b => b.onclick = () => { pick = +b.dataset.i; openSlick(); });
   $('note').textContent = c.fresh ? 'Ships are shown without identity. A lead to check, not an accusation: the fit can be chance, and the slick may not be oil.'
@@ -405,7 +405,7 @@ function openSlick() {
   tip(pick === null ? null : `<div class="row"><h3>Ship ${c.ships[pick].label}</h3><span class="pill dark">rank ${pick + 1} of ${c.vessels}</span></div>
     <p>Sailed past the slick ${c.ships[pick].passed_h_before[0]} to ${c.ships[pick].passed_h_before[1]} h before the radar image.
     ${pick === 0 ? 'Its track fits the slick best.' : 'Its track fits the slick less well than Ship A.'}</p>
-    ${pick < 3 ? meet(c.ships[pick].port, c.ports_checked) : ''}`);
+    ${pick < 3 && c.ships[pick].score >= D.slicks.fit_min ? meet(c.ships[pick].port, c.ports_checked) : ''}`);
   setLegend([['#ff2d75', 'slick seen by radar'], ['#ffffff', 'other ships that passed'], ['#f5a524', 'selected ship'], ...(revealed ? [['#3ddc97', "SkyTruth's candidate"]] : [])]);
 }
 

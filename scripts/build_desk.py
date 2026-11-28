@@ -752,7 +752,8 @@ def atlas(look: dict) -> dict | None:
             r["label"]: r["port"] for r in json.loads(port_file.read_text(encoding="utf-8"))
         }
         c["ships"] = [{**s, "port": by_label.get(s["label"])} for s in c["ships"]]
-        c["ports_checked"] = True
+        stamp = datetime.fromtimestamp(port_file.stat().st_mtime, UTC)
+        c["ports_checked"] = f"{stamp:%Y-%m-%d %H:%M}"  # when the register was read
     slicks = {
         **look["cases"],
         "cases": cases,
