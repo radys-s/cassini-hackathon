@@ -435,3 +435,51 @@ Same days and traffic as the development draw, so this is a new draw, not new da
 The demo page shows 15 exercise cases (the first three planted slicks of each day,
 whatever their outcome: true ship ranked 1, 1, 1, 1, 1, 2, 2, 3, 3, 3, 4, 7, 13, 18, 20)
 under a "Simulated exercise" banner. Screenshot: `docs/assets/second-look-exercise.jpg`.
+
+## Blind replay on slicks whose source SkyTruth's analysts named (28 Nov)
+
+Protocol, posted to the team before running: every Cerulean detection in the box
+-2,56,32,72 from 2023 to 2025 whose analyst label contains "Vessel" and that carries a
+source vessel (55: 40 "coincident", 3 "recent", 10 "old", 2 plain). AIS: Norwegian Coastal
+Administration open API (Kystdatahuset), all vessels within 0.9 deg lon / 0.6 deg lat of
+the slick in the 12 h before the image. Scorers frozen at `7988348`. The named source is
+read only after ranking. A named vessel that is missing or unranked counts as a miss.
+`scripts/slick_case.py`.
+
+**Deviation, declared before the run:** the registered run uses the drift step. Open-Meteo's
+daily quota ran out after 3 scorable cases (ranks 1 of 3, 1 of 18, and one named vessel
+absent from the AIS), so the numbers below are from `--no-drift` (tracks left where the
+ships sailed). The with-drift run is still owed.
+
+Result without drift, all 55 cases:
+
+| | cases |
+|---|---|
+| no open AIS at all (outside Norwegian coverage) | 32 |
+| open AIS, but no vessel within reach of the slick | 4 |
+| at least one vessel within reach | 19 |
+| of those, SkyTruth's named vessel present in the open AIS | 17 |
+| named vessel ranked first by the likelihood-inspired score | 14 |
+| named vessel in the first three | 15 |
+| named vessel ranked first by the coverage score | 13 |
+
+In the 14 cases with ten or more vessels within reach (median 34.5, up to 124) the named
+vessel is first in 12 and in the first three in 13. So 14 of 55 overall, 14 of 19 where
+there was anything to rank, 14 of 17 where the named vessel was in the data.
+
+Misses: two "Vessel, old" detections of the same image (named vessel in the AIS, not
+scored at all), one "coincident" ranked second, two whose named vessel is not in the open
+AIS.
+
+What this does and does not show:
+
+- The reference is SkyTruth's attribution (their AIS matcher plus an analyst looking at
+  the radar image), not a court finding. Agreement means two AIS-based methods and a human
+  pick the same ship; it is not independent ground truth.
+- 15 of the 19 are "coincident": the ship is still at the end of the slick on the image.
+  That is the easy end of the problem. Of the 4 "old" ones, 1 was ranked first.
+- Shifted controls are not clean in busy water: 32 of 440 control slicks reach strong
+  coverage (9 of 19 real ones do), and the real top score beats all of its own controls in
+  11 of 19 cases. Ranking the right ship first is not the same as the score being rare.
+- The seven-day Kattegat survey above asked a different question (does an unlabelled
+  detection match any ship better than chance) and still stands as reported.

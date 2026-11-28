@@ -3,6 +3,7 @@ rank the same ship?
 
     uv run scripts/slick_case.py            # every analyst-labelled vessel slick
     uv run scripts/slick_case.py 3474746    # one detection
+    uv run scripts/slick_case.py --no-drift # same, tracks left where the ships sailed
 
 Cases: SkyTruth Cerulean detections in the box -2,56,32,72 from 2023 to 2025 whose analyst
 label contains "Vessel" (coincident, recent, old) and that carry a source vessel. One of
@@ -132,9 +133,30 @@ def cases() -> list[dict]:
     return sorted(items, key=lambda i: (i["slick_timestamp"], i["id"]))
 
 
-def run_case(item: dict, lik, survey) -> dict:
+def undrifted(tracks: dict[str, dict], t_image: float) -> list[dict]:
+    """Tracks prepared as slick.drift_tracks does, but left where the ship sailed."""
+    prepared = []
+    for mmsi, track in tracks.items():
+        dense = slick.densify(track)
+        prepared.append(
+            {
+                "mmsi": mmsi,
+                "ship_type": "unknown",
+                "length_m": None,
+                "fixes": int(track["t"].size),
+                "age_s": t_image - dense["t"],
+                "drifted_lat": dense["lat"],
+                "drifted_lon": dense["lon"],
+                "track_lat": dense["lat"],
+                "track_lon": dense["lon"],
+            }
+        )
+    return prepared
+
+
+def run_case(item: dict, lik, survey, drift_on: bool = True) -> dict:
     case_id = item["id"]
-    saved = OUT / f"case-{case_id}.json"
+    saved = OUT / (f"case-{case_id}.json" if drift_on else f"case-{case_id}-nodrift.json")
     if saved.exists():
         return json.loads(saved.read_text(encoding="utf-8"))
     centerlines = item["centerlines"]
@@ -154,7 +176,9 @@ def run_case(item: dict, lik, survey) -> dict:
     tracks = {m: t for m, t in to_tracks(rows).items() if t["t"].size >= 5}
     day = datetime.fromtimestamp(t_image, UTC).date()
     prepared = []
-    if tracks:  # no open AIS here at all: nothing to drift, so no currents are fetched
+    if tracks and not drift_on:
+        prepared = undrifted(tracks, t_image)
+    elif tracks:  # no open AIS here at all: nothing to drift, so no currents are fetched
         forcing = drift_data.fetch_forcing(
             box,
             (day - timedelta(days=1)).isoformat(),
@@ -189,6 +213,7 @@ def run_case(item: dict, lik, survey) -> dict:
     ranks_cov = [r for r in (place_of(cov_order, m) for m in reported) if r]
     result = {
         "case": case_id,
+        "drift_applied": drift_on,
         "image_utc": item["slick_timestamp"],
         "length_km": round((item["length"] or 0) / 1000, 1),
         "skytruth_label": item.get("hitl_cls_name"),
@@ -256,12 +281,13 @@ def summarise(results: list[dict]) -> dict:
 def main() -> None:
     lik = _load("slick_likelihood")
     survey = _load("slick_survey")
-    wanted = {int(a) for a in sys.argv[1:]}
+    drift_on = "--no-drift" not in sys.argv
+    wanted = {int(a) for a in sys.argv[1:] if a.isdigit()}
     items = [i for i in cases() if not wanted or i["id"] in wanted]
     results = []
     for item in items:
         try:
-            result = run_case(item, lik, survey)
+            result = run_case(item, lik, survey, drift_on)
         except (requests.RequestException, ValueError, KeyError) as error:
             print(f"{item['id']}: failed ({type(error).__name__}: {error})")
             continue
@@ -273,9 +299,15 @@ def main() -> None:
             "rank lik", result["reported_rank_likelihood"],
             "rank cov", result["reported_rank_coverage"],
         )  # fmt: skip
-    summary = {"attempted": len(items), "completed": len(results), **summarise(results)}
+    summary = {
+        "drift_applied": drift_on,
+        "attempted": len(items),
+        "completed": len(results),
+        **summarise(results),
+    }
+    name = "cases-summary.json" if drift_on else "cases-summary-nodrift.json"
     if not wanted:
-        (OUT / "cases-summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+        (OUT / name).write_text(json.dumps(summary, indent=1), encoding="utf-8")
     print(json.dumps(summary, indent=1))
 
 
