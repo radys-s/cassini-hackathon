@@ -24,17 +24,10 @@ Notes (about 25 words):
 
 ## Slide 2: The problem (20 s)
 
-On slide: one image. A Sentinel-1 slick, one AIS track running along it, and a label
-"Suspect: Vessel A". Caption:
+On slide: a Sentinel-1 detection and the question “What evidence would justify follow-up?”
 
-> A satellite sees a slick. A ship sailed past it. Is that ship the polluter?
-
-Notes (about 50 words):
-
-> Radar satellites regularly see dark lines on the sea that may be illegal oil
-> discharges. Alert services then list the ships that sailed nearby. An inspector has to
-> decide: board this ship at its next port, or not. A wrong boarding wastes a team. A
-> missed polluter goes free.
+> A dark streak in radar imagery may be oil. A ship track can suggest a source.
+> A pollution analyst must decide what evidence to request before escalating the lead.
 
 ## Slide 3: User and one sentence (20 s)
 
@@ -105,31 +98,21 @@ conditions for the use of Danish public data. Vessels shown as pseudonyms."
 
 Notes (about 35 words):
 
-> Everything here is free European data. Sentinel-1 sees the slick through cloud and at
-> night. Copernicus Marine tells us where oil left by a passing ship would have
-> drifted before the image. AIS says which ships were there.
+> Sentinel-1 radar provides observations through cloud and at night. SkyTruth Cerulean
+> supplies detections, Copernicus Marine supplies currents, Open-Meteo supplies weather
+> forcing, and the Danish Maritime Authority archive supplies AIS tracks.
 
 ## Slide 7: Business and next steps (20 s)
 
 On slide:
 
-> **Who pays (hypotheses, testing now)**
-> A. Pollution authorities: per case, as a check inside the CleanSeaNet workflow.
-> Pilot: one authority replays its own past cases.
-> B. Shipowners and insurers facing a satellite-based accusation: same number, other side.
+> **Proposed pilot:** A national pollution authority replays historical cases and checks
+> whether the analysis changes which leads analysts escalate or send for corroboration.
+> Purchasing interest and inspection savings are unmeasured.
 >
-> TO FILL: one sentence from a mentor or an enforcement contact.
->
-> **Next:** Test additional control placements before reporting a rate per alert.
-> Compare our candidates with Cerulean's published candidates where available.
-> Testing Cerulean's score against controls requires rerunning it on shifted inputs.
-
-Notes (about 50 words):
-
-> Two payers. Authorities who want every boarding to count, and shipowners who want an
-> accusation tested before they are detained. TO FILL: what the mentor told us. Next, we
-> want to know whether our top candidates overlap with Cerulean's. That comparison
-> needs verified source labels to establish accuracy.
+> Compare our candidates with published Cerulean candidates where available. Measuring
+> attribution accuracy requires verified source labels. Testing Cerulean against shifted
+> controls requires access to rerun its matcher.
 
 ## Slide 8: Same method, other leads (10 s)
 
@@ -146,55 +129,15 @@ Notes (about 25 words):
 
 ## Demo video, 90 s (backup, unlisted)
 
-Recorded from the real Second Look screen. Badge on every frame: **REPLAY: historical
-data, 24 June 2024**.
+Open the checked-in app in a fresh browser profile so the case starts without a saved
+decision. Use the historical replay for **24 June 2024**.
 
-| Time | On screen | Caption | Voice-over |
-|---|---|---|---|
-| 0-10 s | Map of Danish waters, Sentinel-1 slick outlined | Sentinel-1 slick, 24 June 2024, Danish waters | "A slick seen by Sentinel-1 radar on 24 June 2024." |
-| 10-25 s | Ship tracks drift to the image time; one track lies along the slick, label "Vessel A" | Ships' AIS tracks, drifted with Copernicus Marine currents | "We drift every nearby ship's track with the sea current to the moment of the image. One lies along the slick." |
-| 25-35 s | Card: "Track match: Vessel A, explains ≥80 % of the slick" | Our tracker proposes a vessel | "Our matcher proposes this vessel for follow-up." |
-| 35-55 s | Shifted controls appear 12-20 km away; several light up as matched | Same score on shifted controls | "Now we run the same score on shifted copies of the detection." |
-| 55-65 s | Rate panel: "Strong matches: 16/33 detections · 97/194 shifted controls" | 48.5% of detections · 50.0% of controls | "The score found a match for about half the detections and half the shifted controls." |
-| 65-75 s | Verdict banner: "Cannot tell from track alone — request corroboration" | Verdict | "So on a track match alone, we cannot show this beats chance. Request corroboration." |
-| 75-90 s | The pre-registered table for 24 June with "no group passed", then "25 June endpoint test: zero eligible detections, no verdict" | Blind test, 24 June 2024: no group passed | "Neither group passed on 24 June. The separate endpoint test had no eligible detections, so it produced no verdict." |
+| Time | On screen | Voice-over |
+|---|---|---|
+| 0–20 s | Default case 3225184, 100% coverage | “Our best eligible AIS track covers the entire detected line after drift modelling.” |
+| 20–45 s | Case score strip, four of six controls at or above 80% | “Four of six shifted controls also clear the threshold. Each line is scored against its own best eligible track.” |
+| 45–65 s | Day-wide counts, 16 of 33 and 97 of 194 | “Across the held-out day, about half the satellite detections and half the shifted controls matched.” |
+| 65–88 s | Click **Request corroboration** and show the saved local decision | “With a track-only lead, request independent evidence. This click records the decision locally.” |
 
 End card (2 s, inside the 90 s): "Second Look · Copernicus Sentinel-1, Copernicus Marine,
 Danish Maritime Authority AIS · slick detections: SkyTruth Cerulean".
-
-## Self-attack (one pass)
-
-Checked against `docs/pitch-plan.md` and `docs/ideas/claim-audit.md`. Wording choices
-and the fixes from the check:
-
-1. Slide 2 said alert services "list the ships that sailed nearby". True for
-   CleanSeaNet and Cerulean per the pitch plan; kept, no claim about their scores.
-2. Slide 4 says "the ship whose track runs along it", never "the ship that did it": we
-   have no ground truth.
-3. Slide 5 "same ships": the shifted controls use the same day's AIS, so the same fleet; kept.
-4. The Ingeniøren headline is left off slide 3: we could not read the article body, and
-   a press headline on a slide invites "source?". It stays a Q&A answer, marked as a
-   headline.
-5. Slide 6 leaves out Sentinel-2 / WorldCover (in the pitch plan): the coastline is used
-   by the Kerch drift, not by the slick check. AIS is marked as not space data.
-6. Slide 7 says "per case", not the pitch plan's "per seat or per case": a per-seat price
-   for an authority is a guess with nothing behind it.
-7. Slide 8 leaves out the jammer idea from the pitch plan: never run, and it costs seconds.
-8. H2 is a 3-10 m/s wind window, i.e. moderate wind, not calm: the spoken line says
-   "a moderate wind". The +6 pp on H2 (two image times) is shown only as a failed gate.
-
-9. Fixed in the check: the demo said "for slicks like this one, 43 %", which implies a
-   subgroup. The 43 % is over all 188 controls of the day, so it now says "across that
-   day". Slide 2's "every day" became "regularly" (no count behind it). Copernicus Marine
-   moves where oil from a passing ship drifts, not "the wake". The video no longer calls
-   our score "how an alert names a suspect today".
-
-Open risks a juror can still press:
-
-- The demo shows one slick, but its 43 % is the day's rate, not that slick's own. A
-  juror may ask "and this slick?" With at most 8 controls per slick, the rate is noisy.
-  Slide 7 proposes testing additional control placements.
-- Denmark's MAS is a user we read about, not one we spoke to. Slide 7's TO FILL is the
-  only place a real user can appear. Without it, the business score rests on two
-  hypotheses.
-- Timings add up to 180 s with no slack. If the demo runs long, cut slide 8 first.
