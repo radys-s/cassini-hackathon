@@ -304,8 +304,8 @@ def likelihood(
     max_angle_deg: float = 25.0,
     slick_axis: np.ndarray | None = None,
 ) -> float:
-    """Mean log likelihood ratio per slick point: "this ship laid it" against "it could be
-    anywhere in the box".
+    """A likelihood-inspired ranking score: the mean over slick points of
+    log(1 + ship density / background density). Not a calibrated likelihood ratio.
 
     Unlike `score`, a match is not yes/no inside a tolerance. Each drifted track point
     spreads its probability over a Gaussian whose width grows with the age of the pass

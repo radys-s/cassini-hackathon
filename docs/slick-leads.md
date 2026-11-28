@@ -337,3 +337,63 @@ detections; how many ships tie or beat the true one.
 from a ship with AIS on, and our drift error is right. It is an upper bound: real slicks
 spread, break up, and may be older than 12 hours, not oil, or from a vessel without AIS.
 It does not validate any real detection.
+
+## SIMULATION results: planted slicks (run Sat 28 Nov; every number here is simulated)
+
+200 slicks planted behind real ships on the five registered days (seed 0), as in the
+protocol above. Outputs: `data/slicks/planted-summary.json`, `lik-planted-<day>.json`.
+
+### The coverage score, with a known answer
+
+| | Planted slicks | Their shifted controls |
+|---|---|---|
+| Strong match (80 % coverage) by some ship | 199 of 200 | 879 of 1056 (83 %) |
+| True ship reaches strong | 196 of 200 | |
+| True ship at the top, counting ties as success | 195 of 200 | |
+| **True ship alone at the top** | **16 of 200 (8 %)** | |
+| Other ships that tie with or beat the true one | median 12, mean 18 | |
+
+Paired gap between planted slicks and their controls: +16.6 points. So even when a ship
+with AIS really laid a fresh, straight slick, the coverage score cannot single it out: its
+tolerance (0.5 km + 0.18 m/s x age, up to 8 km after 12 hours) is wider than the spacing
+of ships in a lane. **The null on real detections therefore says little about whether
+attribution is possible. It says this score is blunt in busy water.**
+
+### A sharper score, on the same planted slicks (development only)
+
+`cassini.slick.likelihood` is a likelihood-inspired ranking score (mean over slick points
+of log(1 + ship density / background density), Gaussian width growing with the age of the
+pass at 0.09 m/s per component, 300 m base, divided by track length). It is not a
+calibrated likelihood ratio. These 200 slicks were used to develop it, so this is not a
+held-out result.
+
+| Age of the newest end | Planted | True ship ranked first | In the top three |
+|---|---|---|---|
+| 1-2 h | 30 | 14 (47 %) | 24 |
+| 2-3 h | 25 | 7 (28 %) | 14 |
+| 3-4 h | 21 | 9 (43 %) | 15 |
+| 4-6 h | 42 | 9 (21 %) | 19 |
+| 6-8 h | 48 | 3 (6 %) | 12 |
+| 8-10 h | 34 | 5 (15 %) | 13 |
+| All | 200 | 47 (23.5 %) | 97 (48.5 %) |
+
+Unique first place rises from 8 % to 23.5 %, and to about 40 % for slicks under four hours
+old, but no decision rule on top score and margin reaches a useful precision: the best
+rules name the right ship in 60-70 % of the few cases they call (7 to 28 of 200), while
+also calling 3-14 % of shifted controls. Traffic density inside this area makes little
+difference (terciles of ships nearby: 16 of 67, 17 of 66, 14 of 67 ranked first).
+
+**Decision: the sharper score is not run on the real detections.** It was to be frozen and
+tested once; on its own development data it does not reach a rule worth freezing, so a
+real-data run could only add a number without meaning.
+
+### What the simulation says
+
+With a drift error of 0.09 m/s, a pass that is a few hours old is uncertain by one to
+several kilometres, and in these lanes several ships have sailed the same stretch within
+that distance. The limit is information, not code: public AIS plus a drift model cannot
+name the source of a slick older than a few hours in water this busy, even under
+favourable assumptions. What still can work is evidence that does not depend on drift:
+a ship at the head of the slick in the same image, or a second observation. The planted
+test is optimistic (straight fresh lines, AIS on, error model correct) and validates no
+real detection.
