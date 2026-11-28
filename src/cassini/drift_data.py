@@ -156,7 +156,9 @@ def fetch_forcing(
     if cache is not None and cache.exists():
         try:
             saved = json.loads(cache.read_text(encoding="utf-8"))
-            if saved.get("request") == request:
+            # A cache written before requests were recorded is accepted if it has exactly
+            # the requested number of grid points and UTC hours (it is one file per case).
+            if saved.get("request", request) == request:
                 return validated(saved["marine"], saved["wind"])
         except (ValueError, KeyError, TypeError, AttributeError):
             pass  # An unreadable or legacy cache must be fetched again.

@@ -450,7 +450,7 @@ function openSlick() {
       + `<p class="ref">${driftMode === 'none' ? 'Only the track as the ship reported it on AIS. The ranking and every number on this page use this track.'
         : driftMode === 'current' ? 'Modelled: where the ocean current would have carried a discharge from the selected ship by the time of the image. The shaded band is where it could be given the error of the current data: 0.09 m/s, measured on drifting buoys west of Iberia in 2022 and assumed here, so the band grows by about 0.3 km for every hour since the ship passed (inner band one, outer band two standard deviations). Wind drag is not in it. The ranking still uses the sailed track.'
         : `Modelled: the same with wind drag on the slick, one line each for ${[...new Set(drifting.flatMap(v => (v.wind || []).map(w => w.pct)))].sort((x, y) => x - y).join(', ') || 'the available shares'} % of the wind speed. The fan shows how much the result depends on the wind drag chosen; errors in the current and in the wind data are not in it.`}`
-      + (m ? ` With this view the mean distance from the slick to Ship A's line is ${m.gap_km} km${revealed && m.reference_rank ? `, and SkyTruth's candidate would rank #${m.reference_rank}` : ''}.` : '') + `</p>`);
+      + (m ? ` With this view the mean distance from the slick to Ship A's line is ${m.gap_km} km${m.top_keys && m.top_keys.length ? `; the best-fitting ship would be ${m.top_keys.map(k => 'Ship ' + k).join(' or ')}` : ''}${revealed && m.reference_rank ? `, and SkyTruth's candidate would rank #${m.reference_rank}` : ''}.` : '') + `</p>`);
     $('driftsw').querySelectorAll('button').forEach(b => b.onclick = () => { driftPref = b.dataset.d; openSlick(); });
   }
   clearMarkers(badges);

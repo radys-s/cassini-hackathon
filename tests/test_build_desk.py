@@ -102,7 +102,11 @@ def test_with_variants_joins_by_key_after_pairing_the_sailed_tracks(tmp_path, mo
     assert out["ships"][0]["drift"] == _track(60.01)
     assert [w["pct"] for w in out["ships"][0]["wind"]] == [1, 4]
     assert out["ships"][1]["wind"][1]["track"] == _track(60.55)
-    assert out["variants"]["wind"] == {"gap_km": "0.3 to 0.8", "reference_rank": "1 to 2"}
+    assert out["variants"]["wind"] == {
+        "gap_km": "0.3 to 0.8",
+        "reference_rank": "1 to 2",
+        "top_keys": [],
+    }
     assert out["variants"]["current"]["gap_km"] == "0.4"
 
 

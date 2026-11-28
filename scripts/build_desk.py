@@ -773,6 +773,7 @@ def with_variants(case: dict) -> dict:
             shown[mode] = {
                 "gap_km": gap,
                 "reference_rank": _span([v.get("reference_rank") for v in have]),
+                "top_keys": sorted({v["top_key"] for v in have if v.get("top_key")}),
             }
     return {**case, "ships": ships, "variants": shown}
 
