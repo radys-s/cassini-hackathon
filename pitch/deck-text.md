@@ -64,14 +64,14 @@ Notes (about 50 words):
 
 ## Slide 4: Demo (60 s)
 
-On slide: the live Second Look screen, or the 90 s video below, cut to 60 s. Badge in
-the corner on every frame: **REPLAY: historical data, 24 June 2024**. Vessel names are
-pseudonyms.
+On slide: the live app, or the video below cut to 60 s: the held-out June case with its
+score strip (case 3225184), then the Real cases tab (case 2024-10-01). Badge on every
+frame: **REPLAY: historical data**. Vessel names are pseudonyms or letters.
 
 Notes (about 140 words), spoken over the demo:
 
 > This is a Sentinel-1 detection from 24 June 2024 in Danish waters, a day we held back
-> for testing. Here is the top ship track from our matcher.
+> for testing. Our best ship track covers the whole line.
 >
 > Second Look moves the same line 12 to 20 kilometres to shifted control slicks and runs
 > the same match with the same day's AIS. On that day our matcher found a ship for about
@@ -164,22 +164,32 @@ Notes (about 25 words):
 > Kerch uses drift uncertainty. Turów shows how a change estimate varies with the
 > threshold. Second Look uses shifted controls for slick matching.
 
-## Demo video, 90 s (backup, unlisted)
+## Demo video, 120 s (backup, unlisted)
 
-Recorded from the real Second Look screen. Badge on every frame: **REPLAY: historical
-data, 24 June 2024**. Vessel names are pseudonyms.
+Two real screens, recorded as they are; nothing is drawn for the video. Open the
+checked-in app in a fresh browser profile so no saved decision shows. Ships are shown as
+pseudonyms or letters. `docs/pitch.md` allows 60-120 s.
 
-| Time | On screen | Caption | Voice-over |
-|---|---|---|---|
-| 0-10 s | Map of Danish waters, Sentinel-1 detection outlined | Sentinel-1 detection, 24 June 2024 (held-out day) | "A slick detection by Sentinel-1 on 24 June 2024, a day we held back for testing." |
-| 10-25 s | Ship tracks drift to the image time; one track lies along the line, label "Vessel A" | AIS tracks drifted with Copernicus Marine currents | "We drift every nearby ship's track to the moment of the image. One lies along the line." |
-| 25-35 s | Card: "Top candidate: Vessel A, explains ≥80 % of the line" | Our matcher's top candidate | "This is our matcher's top candidate." |
-| 35-55 s | Shifted control slicks appear 12-20 km away; several light up as matched | Same match on shifted control slicks | "Now the same match on shifted control slicks." |
-| 55-65 s | Rate panel: "24 June: real 16/33 (48.5 %) · shifted controls 97/194 (50.0 %)" | Held-out day: about half, both ways | "On the held-out day, about half matched either way." |
-| 65-80 s | Two answers: "Vessel visible in the same scene → prioritise independent corroboration" / "Track match only → request corroboration before boarding" | Second Look's answer | "A track match alone needs corroboration before anyone boards." |
-| 80-90 s | The pre-registered table: both groups missed their gates | Written down before the run | "We set the test before the run. Both groups missed their gates, and we say so." |
+**Part 1, held-out June replay (copied unchanged from PR #25 head d201fd4).** Historical
+replay for **24 June 2024**.
 
-End card (2 s, inside the 90 s): "Second Look · Copernicus Sentinel-1, Copernicus Marine,
+| Time | On screen | Voice-over |
+|---|---|---|
+| 0–20 s | Default case 3225184, 100% coverage | "Our best eligible AIS track covers the entire detected line after drift modelling." |
+| 20–45 s | Case score strip, four of six controls at or above 80% | "Four of six shifted controls also clear the threshold. Each line is scored against its own best eligible track." |
+| 45–65 s | Day-wide counts, 16 of 33 and 97 of 194 | "Across the held-out day, about half the satellite detections and half the shifted controls matched." |
+| 65–88 s | Click **Request corroboration** and show the saved local decision | "With a track-only lead, request independent evidence. This click saves the review decision locally." |
+
+**Part 2, real-cases replay** (`app/index.html`, **Real cases** tab, `honza/vessel-desk`
+487cc4b). A different question: do we find the ship SkyTruth ranks first?
+
+| Time | On screen | Voice-over |
+|---|---|---|
+| 88–100 s | Real cases tab, case **2024-10-01** (54 km slick, 124 ships in reach); our ranking with ships labelled A, B, … | "A different question. Here we rank twelve hours of ship tracks for a real case, without knowing SkyTruth's answer." |
+| 100–110 s | Click **Reveal SkyTruth's top candidate**: our rank 1 is SkyTruth's best-ranked candidate | "Our first-ranked ship is SkyTruth's top candidate. Across 19 rankable cases, that happens in 11." |
+| 110–118 s | Same screen, answer visible | "That is agreement with another system, not proof of who discharged." |
+
+End card (2 s, 118–120 s): "Second Look · Copernicus Sentinel-1, Copernicus Marine,
 Danish Maritime Authority AIS · slick detections: SkyTruth Cerulean".
 
 ## Self-attack (one pass)
