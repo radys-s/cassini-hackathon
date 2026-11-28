@@ -70,16 +70,16 @@ def test_summary_files_are_included(tmp_path):
         json.dumps(
             {
                 "drift_applied": True,
-                "total": 2,
-                "present": 1,
-                "with_drift": {"top1": 1, "top3": 2},
+                "attempted": 2,
+                "completed": 2,
+                "all": {"named_vessel_in_open_ais": 1, "likelihood_top1": 1, "likelihood_top3": 2},
             }
         )
     )
     result = cr.run(tmp_path)
     assert "summaries" in result
     assert result["summaries"]["cases-summary.json"]["drift_applied"] is True
-    assert result["summaries"]["cases-summary.json"]["with_drift_top1"] == 1
+    assert result["summaries"]["cases-summary.json"]["likelihood_top1"] == 1
 
 
 def test_cli_writes_output(tmp_path):
@@ -102,3 +102,15 @@ def test_cli_writes_output(tmp_path):
     assert out.exists()
     data = json.loads(out.read_text())
     assert data["with_drift"]["likelihood"]["top1"] == 1
+
+
+def test_paired_comparison_keeps_unranked_cases_in_denominator(tmp_path):
+    box = (10, 59, 11, 60)
+    write_case(tmp_path, 1, box, None, 2)
+    write_case(tmp_path, 1, box, 1, 2, nodrift=True)
+    write_case(tmp_path, 2, box, 1, 1)
+    paired = cr.run(tmp_path)["paired"]
+    assert paired["reviewed"] == 1
+    assert paired["with_drift"]["likelihood"]["reviewed"] == 1
+    assert paired["with_drift"]["likelihood"]["top1"] == 0
+    assert paired["without_drift"]["likelihood"]["top1"] == 1

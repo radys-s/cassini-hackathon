@@ -9,13 +9,16 @@ under the likelihood model and the coverage model, then aggregates top-1, top-3 
 the median rank per strategy and per region. When `cases-summary*.json` are present
 it also compares the with-drift and no-drift summaries.
 
-A lead is not evidence of attribution. This is a method check, not a finding.
+Compare drift settings on the paired block only. Top-k counts use reviewed cases
+as the denominator, including missing ranks as misses. Median and mean use ranked
+cases only. The reference is the reported candidate, not verified attribution.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import statistics
 from pathlib import Path
 
@@ -23,21 +26,12 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def load_cases(folder: Path, suffix: str) -> list[dict]:
-    files = sorted(folder.glob(f"case-*{suffix}.json"))
-    rows = []
-    for path in files:
-        if path.name.count("-") not in (1, 2):
-            continue
-        # case-<id>.json and case-<id>-nodrift.json only; skip *-sources, *-ais, etc.
-        stem = path.stem
-        if stem.endswith(("-sources", "-ais", "-forcing")):
-            continue
-        if suffix == "" and stem.endswith("-nodrift"):
-            continue
-        if suffix == "-nodrift" and not stem.endswith("-nodrift"):
-            continue
-        rows.append(json.loads(path.read_text(encoding="utf-8")))
-    return rows
+    pattern = re.compile(rf"case-[0-9]+{re.escape(suffix)}\.json")
+    return [
+        json.loads(path.read_text(encoding="utf-8"))
+        for path in sorted(folder.glob("case-*.json"))
+        if pattern.fullmatch(path.name)
+    ]
 
 
 def region(row: dict) -> str:
@@ -59,9 +53,17 @@ def ranks(rows: list[dict], field: str) -> list[int]:
 def aggregate(rows: list[dict], field: str) -> dict:
     values = ranks(rows, field)
     if not values:
-        return {"cases": 0, "top1": 0, "top3": 0, "median_rank": None, "mean_rank": None}
+        return {
+            "cases": 0,
+            "reviewed": len(rows),
+            "top1": 0,
+            "top3": 0,
+            "median_rank": None,
+            "mean_rank": None,
+        }
     return {
         "cases": len(values),
+        "reviewed": len(rows),
         "top1": sum(v <= 1 for v in values),
         "top3": sum(v <= 3 for v in values),
         "median_rank": statistics.median(values),
@@ -97,24 +99,38 @@ def run(folder: Path) -> dict:
                 "coverage": aggregate(part, "reported_rank_coverage"),
             }
 
-    # Summary-level comparison when the summary files exist.
+    drift_by_case = {row["case"]: row for row in with_drift}
+    raw_by_case = {row["case"]: row for row in without_drift}
+    paired_ids = sorted(drift_by_case.keys() & raw_by_case.keys())
+    result["paired"] = {
+        "reviewed": len(paired_ids),
+        **{
+            name: {
+                strategy: aggregate(
+                    [by_case[case] for case in paired_ids], f"reported_rank_{strategy}"
+                )
+                for strategy in ("likelihood", "coverage")
+            }
+            for name, by_case in (("with_drift", drift_by_case), ("without_drift", raw_by_case))
+        },
+    }
+
     summaries = {}
     for path in sorted(folder.glob("cases-summary*.json")):
-        try:
-            summaries[path.name] = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-    if summaries:
-        result["summaries"] = {
-            name: {
-                "drift_applied": data.get("drift_applied"),
-                "with_drift_top1": (data.get("with_drift") or {}).get("top1"),
-                "with_drift_top3": (data.get("with_drift") or {}).get("top3"),
-                "total": data.get("total"),
-                "named_in_ais": data.get("present"),
-            }
-            for name, data in summaries.items()
+        data = json.loads(path.read_text(encoding="utf-8"))
+        block = data.get("all", {})
+        summaries[path.name] = {
+            "drift_applied": data.get("drift_applied"),
+            "attempted": data.get("attempted"),
+            "completed": data.get("completed"),
+            "named_in_ais": block.get("named_vessel_in_open_ais"),
+            **{
+                key: block.get(key)
+                for key in ("likelihood_top1", "likelihood_top3", "coverage_top1", "coverage_top3")
+            },
         }
+    if summaries:
+        result["summaries"] = summaries
 
     return result
 

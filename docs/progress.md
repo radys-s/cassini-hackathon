@@ -377,3 +377,10 @@ worked and what didn't, next step.
   partial-data rules.
 - Measured on this machine: Turów chain (pair + NDVI + triage) 34 s and Kerch drift
   ensemble plus observed check 1 min 40 s. Ruff and pytest pass.
+
+## Ranking report audit
+
+- Updated the comparator to read the producer's nested summary, report the full
+  reviewed denominator, and separate matched-case drift comparisons from
+  independent runs. A local 55-case export contained no no-drift counterpart,
+  so it supports descriptive ranks only.
