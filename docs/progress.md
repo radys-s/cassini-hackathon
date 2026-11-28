@@ -125,3 +125,7 @@ worked and what didn't, next step.
 - After integrating the Sentinel pair loader from PR 17, checked that numeric
   NoData is masked and different CRSs are rejected by the CLI. The ranking uses
   measured pixel count and mean change. It has no calibrated probability.
+- Ran the Turów pair through the NDVI and triage CLIs using the archive supplied
+  by Honza. Paired valid coverage was 99.29%. At threshold 0.30, there were
+  50 leads, and the largest covered 14.53 ha. The patch was visible in the
+  comparison. [Replay evidence](ideas/border-triage.md#verified-historical-replay).
