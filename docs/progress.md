@@ -390,3 +390,16 @@ worked and what didn't, next step.
   for recent days the wind comes from the weather-model API because the reanalysis
   archive lags about five days (`drift_data.RECENT_WIND_URL`).
 - Screenshot: `docs/assets/atlas-drift.jpg`.
+
+## 2026-11-28 17:45 (Honza's agent): drift pairing fixed, 13 cases
+
+- Correction to the entry above: pairing the two runs by the passed-hours pair was wrong
+  (the with-drift run measures those hours on the drifted track, so equal pairs were
+  partly chance). Ships are now paired by track shape (`with_drift` in
+  `scripts/build_desk.py`: mutual nearest track, within 8 km, runner-up 1.5 times
+  farther, else no modelled track). 52 ships in 17 of the 19 Norwegian cases have one;
+  ship A has one in 13.
+- Mean slick-to-track distance for ship A, sailed vs modelled: closer in 8 of 13, e.g.
+  0.42 to 0.11 km (3932075), 0.25 to 0.09 km (3611593); farther in 5, e.g. 0.87 to
+  1.50 km (4156858), 0.38 to 0.72 km (3509559). The model is not a consistent gain.
+- Still without modelled drift: 12 US cases and 12 fresh leads (Open-Meteo quota).

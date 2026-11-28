@@ -23,6 +23,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import math
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -668,19 +669,39 @@ def modelled_drift(case_id: int, fresh: bool) -> list[dict]:
     return []
 
 
+def track_gap_km(a: list, b: list) -> float:
+    """Mean distance from the points of track `a` to the nearest point of track `b`."""
+    k = math.cos(math.radians(a[0][1]))
+    return sum(
+        min(math.hypot((p[0] - q[0]) * 111.2 * k, (p[1] - q[1]) * 111.2) for q in b) for p in a
+    ) / len(a)
+
+
 def with_drift(ships: list[dict], drifted: list[dict]) -> list[dict]:
     """Attach the modelled track to the same ship of the displayed (no-drift) ranking.
 
-    Labels are local to each run, so ships are paired by the hours they passed before
-    the image, which both runs take from the same AIS track. A ship that is not paired
-    exactly once gets no modelled track.
+    Ships carry no identity and their letters are local to each run, so the two runs are
+    paired by shape: a modelled track is its sailed track moved by a few kilometres. A
+    pair is accepted only if each is the other's nearest track, they lie within 8 km, and
+    the next-nearest track is at least 1.5 times farther. Otherwise no modelled track.
     """
+    usable = [d for d in drifted if len(d["track"]) > 1]
+    gap = {
+        (i, j): track_gap_km(d["track"], s["track"])
+        for i, s in enumerate(ships)
+        if len(s["track"]) > 1
+        for j, d in enumerate(usable)
+    }
     out = []
-    for s in ships:
-        same = [d for d in drifted if d["passed_h_before"] == s["passed_h_before"]]
-        twins = [o for o in ships if o["passed_h_before"] == s["passed_h_before"]]
-        ok = len(same) == 1 and len(twins) == 1 and len(same[0]["track"]) > 1
-        out.append({**s, "drift": same[0]["track"]} if ok else s)
+    for i, s in enumerate(ships):
+        mine = sorted((g, j) for (a, j), g in gap.items() if a == i)
+        if not mine or mine[0][0] > 8 or (len(mine) > 1 and mine[1][0] < 1.5 * mine[0][0]):
+            out.append(s)
+            continue
+        j = mine[0][1]
+        theirs = sorted((g, a) for (a, b), g in gap.items() if b == j)
+        clear = len(theirs) == 1 or theirs[1][0] >= 1.5 * theirs[0][0]
+        out.append({**s, "drift": usable[j]["track"]} if theirs[0][1] == i and clear else s)
     return out
 
 
