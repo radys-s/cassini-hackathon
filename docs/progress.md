@@ -287,3 +287,11 @@ worked and what didn't, next step.
   the ground; the rules (100 m shore buffer, 500 m streak rule, three-pixel position
   test) were set after looking at these four images, so the numbers are descriptive, not
   a held-out test; one region. Screenshot: `docs/assets/port-sweep.jpg`.
+
+## 2026-11-28 Rockall fisheries review
+
+- Added an offline two-case rehearsal to the vessel desk. Rockall presents ten
+  reported GFW event windows from one adjudicated case. Dogger Bank illustrates
+  a historical event-feed miss. Review decisions precede the official outcomes.
+- The two cases illustrate review behavior. Attribution and detection accuracy
+  remain unmeasured.
