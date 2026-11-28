@@ -228,17 +228,18 @@ Per day, real hits and control hits: 16 Sep 1 and 0; 15 Oct 0 and 3; 30 Jul 0 an
 6 Aug 1 and 1; 20 Mar 1 and 1. Three distinct vessels among the three real hits.
 
 **The registered test fails on three of four conditions**: 3 real hits (5 needed), a rate
-2.2 times the control rate (5 times needed), p = 0.22. A moving ship at the end of a
-detected slick is rare (about 2 in 100), and at this sample it is not separable from the
-same thing happening at a shifted copy. 24 June could not be run with this rule here: its
+2.2 times the control rate (5 times needed), p = 0.22. The conclusion is only
+that the registered rule failed: with three real hits the sample is too small to say
+whether the rule separates detected slicks from shifted copies. 24 June could not be run with this rule here: its
 AIS files are not on this machine.
 
 ### What this adds
 
 - The audit number is now precise instead of merely negative: over 221 detections on 25
   images the paired gap is within a few points of zero.
-- Two independent ways of tying a slick to a ship, track coverage and a ship at the slick
-  head, both fail pre-registered tests in these waters. Neither gives a basis for naming a
-  vessel from public AIS and a radar detection alone.
+- Two different rules for tying a slick to a ship, track coverage and a ship at the slick
+  head, both missed their pre-registered bars. They are not independent: they use the same
+  detections, the same AIS and the same shifted controls. Neither gives a basis here for
+  naming a vessel from public AIS and a radar detection alone.
 - Unchanged limits: one region, one year, machine detections without labels, controls that
   are not known negatives, our own scores.
