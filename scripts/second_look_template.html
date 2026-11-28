@@ -623,9 +623,10 @@ function renderSweep() {
       streak${p.streaks.length === 1 ? '' : 's'} set aside.</p>
     <p><b>All passes:</b> the image shows an object at ${sum('vessels_supported')} of ${sum('vessels_reporting')}
       reported positions (${pc(sum('vessels_supported'), sum('vessels_reporting'))}); for vessels of 50 m or more,
-      ${sum('vessels_50m_plus_supported')} of ${sum('vessels_50m_plus')}. Control: the same test at the same
+      ${sum('vessels_50m_plus_supported')} of ${sum('vessels_50m_plus')}. Comparison: the same test at the same
       positions on passes when no vessel reports there fires ${C.supported} of ${C.tested}
-      (${pc(C.supported, C.tested)}).</p>
+      (${pc(C.supported, C.tested)}). That is not an optical false-alarm rate: a real object without an AIS
+      report can lie there too.</p>
     <p>${sum('objects_without_ais')} objects on open water have no AIS report
       (${sum('objects_without_ais_50m_plus')} of them 50 m or more across); ${streaks} streaks set aside.
       An object without an AIS report is a lead for a closer look, not a finding: small boats need no AIS, and
@@ -634,7 +635,9 @@ function renderSweep() {
     <p>Rule: near-infrared band at 10 m. Water is where the darkest of the passes is below ${R.water_nir};
       open water is ${R.shore_buffer_m} m from anything else (${S.open_water_km2} km&sup2;). An object is a group of at
       least ${R.min_pixels} pixels well above the pass's water level; groups longer than ${R.streak_m} m are streaks.
-      An AIS position needs a fix within ${R.max_fix_gap_s / 60} minutes of the pass. A vessel accounts for an
+      An AIS position is compared only when fixes within ${R.max_fix_gap_s / 60} minutes lie on both sides of
+      the pass, or when the vessel can have moved at most ${R.position_slack_m} m since its one fix; ${sum('vessels_reporting') - sum('vessels_position_known')}
+      vessels fail that and count as "cannot tell". A vessel accounts for an
       object within ${R.match_base_m} m plus its length. "Cannot tell" covers boats smaller than a pixel and
       vessels on water the reference never saw empty. Vessels are pseudonymised.</p>
     <p>${S.sources.image}. ${S.sources.ais}.</p>`;

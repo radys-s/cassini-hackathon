@@ -26,13 +26,13 @@ def track(times, lats, lons, sog=5.0, length=80.0, kind="Cargo"):
 
 
 def test_position_interpolates_between_fixes_on_both_sides():
-    lat, lon, _, gap = ps.position(track([T - 100, T + 300], [56.0, 56.4], [10.0, 10.4]), T)
-    assert np.isclose(lat, 56.1) and np.isclose(lon, 10.1) and gap == 100
+    lat, lon, _, gap, both = ps.position(track([T - 100, T + 300], [56.0, 56.4], [10.0, 10.4]), T)
+    assert np.isclose(lat, 56.1) and np.isclose(lon, 10.1) and gap == 100 and both
 
 
 def test_position_uses_one_close_fix_and_rejects_stale_ones():
     at = ps.position(track([T - 5000, T + 60], [56.0, 56.1], [10.0, 10.1]), T)
-    assert at[0] == 56.1 and at[3] == 60
+    assert at[0] == 56.1 and at[3] == 60 and at[4] is False
     assert ps.position(track([T - 5000, T + 5000], [56.0, 56.1], [10.0, 10.1]), T) is None
     assert ps.position(track([], [], []), T) is None
 
@@ -93,9 +93,9 @@ def test_explained_picks_the_nearest_vessel_within_reach():
 def test_summarise_counts_both_directions():
     result = {
         "vessels": [
-            {"verdict": "supported", "length_m": 120.0},
-            {"verdict": "cannot tell", "length_m": 9.0},
-            {"verdict": "supported", "length_m": None},
+            {"verdict": "supported", "length_m": 120.0, "position_known": True},
+            {"verdict": "cannot tell", "length_m": 9.0, "position_known": False},
+            {"verdict": "supported", "length_m": None, "position_known": True},
         ],
         "objects": [
             {"vessel": "V-1", "extent_m": 130},
@@ -108,3 +108,11 @@ def test_summarise_counts_both_directions():
     assert (out["vessels_50m_plus"], out["vessels_50m_plus_supported"]) == (1, 1)
     assert (out["objects_with_ais"], out["objects_without_ais"]) == (1, 2)
     assert out["objects_without_ais_50m_plus"] == 1
+
+
+def test_known_position_rejects_a_moving_vessel_with_one_distant_fix():
+    assert ps.known_position(10.0, 400.0, True)
+    assert ps.known_position(0.0, 800.0, False)
+    assert ps.known_position(10.0, 5.0, False)
+    assert not ps.known_position(10.0, 400.0, False)
+    assert not ps.known_position(float("nan"), 400.0, False)

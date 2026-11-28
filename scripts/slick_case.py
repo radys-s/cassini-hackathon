@@ -43,6 +43,7 @@ SOURCES = "https://api.cerulean.skytruth.org/collections/public.source_plus/item
 KYST = "https://kystdatahuset.kystverket.no/ws/api/ais/positions/within-bbox-time"
 CASES_BOX = "-2,56,32,72"
 CASES_PERIOD = "2023-01-01T00:00:00Z/2025-12-31T23:59:59Z"
+REFERENCE = "cerulean best-ranked vessel candidate"  # what a hit is scored against
 VESSEL_CLASSES = (5, 6, 7, 8)  # Vessel; Vessel, old; Vessel, recent; Vessel, coincident
 LOOKBACK_H = 12.0
 BOX_DEG = (0.5, 0.4)
@@ -177,7 +178,9 @@ def run_case(item: dict, lik, survey, drift_on: bool = True) -> dict:
     case_id = item["id"]
     saved = OUT / (f"case-{case_id}.json" if drift_on else f"case-{case_id}-nodrift.json")
     if saved.exists():
-        return json.loads(saved.read_text(encoding="utf-8"))
+        earlier = json.loads(saved.read_text(encoding="utf-8"))
+        if earlier.get("reference") == REFERENCE:  # never reuse a result scored another way
+            return earlier
     centerlines = item["centerlines"]
     if isinstance(centerlines, str):
         centerlines = json.loads(centerlines)
@@ -233,6 +236,7 @@ def run_case(item: dict, lik, survey, drift_on: bool = True) -> dict:
     ranks_cov = [r for r in (place_of(cov_order, m) for m in reported) if r]
     result = {
         "case": case_id,
+        "reference": REFERENCE,
         "drift_applied": drift_on,
         "image_utc": item["slick_timestamp"],
         "length_km": round((item["length"] or 0) / 1000, 1),
@@ -311,6 +315,7 @@ def summarise(results: list[dict]) -> dict:
 
 
 def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
     lik = _load("slick_likelihood")
     survey = _load("slick_survey")
     drift_on = "--no-drift" not in sys.argv
@@ -333,6 +338,7 @@ def main() -> None:
         )  # fmt: skip
     summary = {
         "drift_applied": drift_on,
+        "reference": REFERENCE,
         "attempted": len(items),
         "completed": len(results),
         **summarise(results),
