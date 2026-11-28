@@ -117,6 +117,8 @@
     font-size: 12px; font-weight: 700; color: var(--night-soft); }
   .item b { display: block; font-size: 13.5px; font-weight: 600; }
   .item small { color: var(--night-soft); font-size: 11.5px; }
+  .hero p.ref { color: var(--soft); }
+  .hero p.ref.weak { padding: 9px 11px; border-radius: 12px; background: #fff4dc; color: #3a2600; }
   .item .go { color: var(--accent); font-weight: 600; }
   .meet { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fff4dc; color: #3a2600; font-size: 12.5px; }
   .meet b { display: block; font-size: 14px; }
@@ -358,7 +360,10 @@ function openSlick() {
   $('hero').innerHTML = revealed
     ? `<div class="big">${c.rank ? '#' + c.rank : 'n/a'}<small> of ${c.vessels}</small></div>
        <p>${source ? `SkyTruth's top candidate is Ship ${source.label}.` : c.named_in_ais ? "SkyTruth's top candidate is in the AIS data but outside our first ten." : "SkyTruth's top candidate is not in the open AIS data."}
-       Agreement is not proof of the source.</p>`
+       Agreement is not proof of the source.</p>
+       ${c.ref_score === undefined ? '' : `<p class="ref ${c.ref_score < 0 ? 'weak' : ''}">${c.ref_score < 0
+         ? `<b>Weak reference.</b> SkyTruth's own score for this candidate is ${c.ref_score.toFixed(2)}, below zero; its confident picks score about 0.5. Its list has ${c.ref_listed} candidate ships, so a disagreement here says little.`
+         : `SkyTruth's own score for this candidate: ${c.ref_score.toFixed(2)} (its confident picks score about 0.5); ${c.ref_listed} candidate ship${c.ref_listed === 1 ? '' : 's'} listed.`}</p>`}`
     : `<div class="big">${c.ships.length}<small> best-fitting ships</small></div>
        <p>The pink line is the slick. The letters are ships that sailed past in the 12 hours before. Ship A fits best. Tap a ship, then reveal SkyTruth's top candidate.</p>`;
   if (!c.ships.length || c.ships[0].score < D.slicks.fit_min) {
@@ -408,10 +413,10 @@ function openSlick() {
   tip(pick === null ? null : `<div class="row"><h3>Ship ${c.ships[pick].label}</h3><span class="pill dark">rank ${pick + 1} of ${c.vessels}</span></div>
     <p>Sailed past the slick ${c.ships[pick].passed_h_before[0]} to ${c.ships[pick].passed_h_before[1]} h before the radar image.
     ${pick === 0 ? 'Its track fits the slick best.' : 'Its track fits the slick less well than Ship A.'}
-    ${c.ships[pick].drift ? 'The dotted blue line is a model, not an observation: where a discharge from this ship would have drifted to by the time of the image, from wind and current.'
+    ${c.ships[pick].drift ? 'The dotted blue line is a model, not an observation: where a discharge from this ship would have been carried by the ocean current by the time of the image. Wind drag on the slick is not included, so it can be off by kilometres.'
       : 'Drift is not modelled here: wind and current move a slick away from the track that left it, so a gap between the two is expected.'}</p>
     ${pick < 3 && c.ships[pick].score >= D.slicks.fit_min ? meet(c.ships[pick].port, c.ports_checked) : ''}`);
-  setLegend([['#ff2d75', 'slick seen by radar'], ['#ffffff', 'other ships that passed'], ['#f5a524', 'selected ship, as sailed'], ...(drifting.length ? [['#5fd0ff', 'where its discharge would have drifted (modelled)']] : []), ...(revealed ? [['#3ddc97', "SkyTruth's candidate"]] : [])]);
+  setLegend([['#ff2d75', 'slick seen by radar'], ['#ffffff', 'other ships that passed'], ['#f5a524', 'selected ship, as sailed'], ...(drifting.length ? [['#5fd0ff', 'where the current would have carried its discharge (model, no wind)']] : []), ...(revealed ? [['#3ddc97', "SkyTruth's candidate"]] : [])]);
 }
 
 /* ---------- a fishing case ---------- */

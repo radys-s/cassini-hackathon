@@ -806,6 +806,15 @@ def atlas(look: dict) -> dict | None:
         c["ships"] = [{**s, "port": by_label.get(s["label"])} for s in c["ships"]]
         stamp = datetime.fromtimestamp(port_file.stat().st_mtime, UTC)
         c["ports_checked"] = f"{stamp:%Y-%m-%d %H:%M}"  # when the register was read
+    for c in cases:  # how sure SkyTruth itself is of its best candidate (score only)
+        listed = ROOT / "data" / "slicks" / f"case-{c['id']}-sources.json"
+        if c.get("fresh") or not listed.exists():
+            continue
+        rows = [r for r in json.loads(listed.read_text()) if r["source_type"] == "VESSEL"]
+        if rows:
+            best = min(rows, key=lambda r: r["source_rank"])
+            c["ref_score"] = round(best["source_collated_score"], 2)
+            c["ref_listed"] = len(rows)
     for c in cases:
         c["ships"] = with_drift(c["ships"], modelled_drift(c["id"], bool(c.get("fresh"))))
     slicks = {

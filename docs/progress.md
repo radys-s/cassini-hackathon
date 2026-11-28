@@ -403,3 +403,16 @@ worked and what didn't, next step.
   0.42 to 0.11 km (3932075), 0.25 to 0.09 km (3611593); farther in 5, e.g. 0.87 to
   1.50 km (4156858), 0.38 to 0.72 km (3509559). The model is not a consistent gain.
 - Still without modelled drift: 12 US cases and 12 fresh leads (Open-Meteo quota).
+
+## 2026-11-28 18:10 (Honza's agent): two honesty fixes after Samko's question on 3163202
+
+- The modelled drift is the ocean current only: `slick.drift_tracks` runs with windage 0,
+  so wind drag on the slick is not in it. The page said "wind and current"; it now says
+  current only, no wind, can be off by kilometres. This is why the modelled track barely
+  moves and is closer to the slick in only 8 of 13 cases.
+- The reference is not equally strong everywhere. Cerulean gives each candidate a
+  `source_collated_score`; its best candidate scores 0.1 to 0.5 in 25 of our cases and
+  below zero in 6 (3163202: -3.34, 4288553: -1.01, 3697473: -0.87, 4156858: -0.72,
+  3224076: -0.57, 3669175: -0.07). The revealed answer now shows this score and marks
+  those six as a weak reference. Observation made after the fact, not a filter: the
+  20-of-31 figure is unchanged, and we agree with two of the six weak ones anyway.
