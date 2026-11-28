@@ -206,3 +206,19 @@ worked and what didn't, next step.
   published number. Applied from it: track points later than the image can no longer
   match a slick; "oil arrives" is described as an earliest plausible time; per-slick
   control figures added to `docs/slick-leads.md`.
+
+## 2026-11-28 Sat morning: pre-registered slick split test, blind day (Tomáš)
+
+- Product decided by Tomáš: "Second Look", an audit of the ship-attribution step after a
+  Sentinel-1 slick alert. Pitch plan: `docs/pitch-plan.md`.
+- Test (`docs/slick-stratify.md`, protocol committed before the runs, tightened before
+  the blind day): H1 low ship traffic, H2 wind 3-10 m/s (look-alike filter). 19 May
+  sanity check and blind 24 June: both fail. Overall, real slicks 28/70 strong matches vs
+  43-50 % of shifted controls; blind-day paired gap -0.5 pp (p = 0.54).
+- Worked: exact reproduction of the 19 May baseline (12/37, 43 % of 188). Did not work: no
+  group where a match means more than chance.
+- Also: `scripts/ais_record.py` records live Finnish AIS (Digitraffic) for a possible
+  fresh blind case before Sunday.
+- Next: mentor sentence, roles on TAIKAI, the desk showing the slick flow only, deck
+  text and video.
+

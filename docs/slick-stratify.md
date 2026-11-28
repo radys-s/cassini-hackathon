@@ -113,3 +113,24 @@ reproduces the published baseline exactly: 12 of 37 real slicks with a strong ma
 
 Decision, as pre-registered: **no group is "nameable". The product is pitched as an
 audit of the attribution step.** No other split is tried as a rescue.
+
+### Blind day, 24 June 2024: both hypotheses fail, the overall null replicates
+
+Run: `uv run scripts/slick_survey.py --date 2024-06-24 --lookback-hours 12`, then
+`uv run scripts/slick_stratify.py data/slicks/survey-2024-05-19-12h.json --held-out
+data/slicks/survey-2024-06-24-12h.json`. Strict gate as amended.
+
+| Group | Slicks | Controls | Real | Control | Gap (pooled) | Paired gap, p | Verdict |
+|---|---|---|---|---|---|---|---|
+| All | 33 | 194 | 48.5 % | 50.0 % | -1.5 pp | -0.5 pp, p = 0.54 (32 slicks, 3 image times) | n/a |
+| H1 low traffic (<= 339 ships) | 14 | 68 | 42.9 % | 48.5 % | -5.7 pp | -4.4 pp, p = 0.65 | **fail** |
+| H2 wind 3-10 m/s | 18 | 121 | 55.6 % | 49.6 % | +6.0 pp | +6.7 pp, p = 0.22 (2 image times) | **fail** (gate 25 pp) |
+
+Conclusion over both days: on 70 Sentinel-1 slick detections in Danish waters, a ship
+track explains at least 80 % of a slick about as often for real slicks (28 of 70) as for
+shifted fake slicks (43 % and 50 %). No pre-registered group passes. The product is
+pitched as an audit of the attribution step, as pre-registered. Caveats: two days, one
+region, our score (not Cerulean's or EMSA's), slicks are machine detections without
+labels, and slicks on the same image share ships, so the effective sample is smaller
+than the slick count.
+

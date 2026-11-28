@@ -50,8 +50,11 @@ own top candidates have been run through the same controls (next step, not done)
 Never say "innocent ship": there are no ground-truth labels, and some slicks may not be oil.
 
 Pre-registered test of where a match does mean something: `docs/slick-stratify.md`.
-19 May (sanity check, not blind): no group beats its controls (paired gap -7.2 pp over
-36 slicks). 24 June is the blind test; its result decides demo step 3.
+19 May (sanity check) and the blind 24 June: no group beats its controls. Blind day: 16 of
+33 real slicks vs 50 % of 194 controls (paired gap -0.5 pp, p = 0.54). Over both days a
+ship "explains" 28 of 70 real slicks, about as often as fake ones (43 % and 50 %).
+Stage line for day two: "On a second, blind day, half of the real slicks got a
+'matching' ship, and so did half of the fake ones."
 
 ## 3-minute demo script
 
@@ -60,8 +63,9 @@ Pre-registered test of where a match does mean something: `docs/slick-stratify.m
 2. **(60 s) The check.** Same slick in Second Look: candidate ships, and next to them:
    "For slicks like this one, the same match appears at 43 % of fake slicks." Verdict:
    "Boarding on this alone would be a guess."
-3. **(45 s) What would make a name count.** If the blind 24 June test passes: a slick from
-   the passing group with its numbers. If not: the low- vs high-traffic table, then
+3. **(45 s) What would make a name count.** The blind 24 June test failed, so: the
+   pre-registered test in one line (we looked for slicks where names mean more; on a blind
+   day there were none), then
    "next": a ship visible at the slick's head in the same Sentinel-1 image, which is
    EMSA's own strongest evidence (not tested by us, say so). Kerch is not used here:
    it is an accident, not attribution.

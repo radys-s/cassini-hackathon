@@ -15,7 +15,9 @@
    opinion on the attribution step: for each Sentinel-1 slick, candidate ships from
    drifted AIS tracks plus the chance rate of that kind of match, measured on shifted
    control slicks, labelled "nameable" or "can't tell". The rate is per group, not per
-   slick: at most 8 controls per slick are too few for a per-lead number. User: pollution authority / port state control (illegal
+   slick: at most 8 controls per slick are too few for a per-lead number.
+   Pre-registered test (`docs/slick-stratify.md`): no group of slicks where a match beats
+   chance, on 19 May or the blind 24 June. Pitch it as an audit. Plan: `docs/pitch-plan.md`. User: pollution authority / port state control (illegal
    discharge, Directive 2005/35/EC). Kerch drift = one slide; Turów, Galápagos and the
    jammer idea = at most one "other leads" slide. Rationale:
    `docs/ideas/stress-test-jammer-leads.md` and the review in PR 22.
@@ -52,6 +54,9 @@
   kind of lead (coast at risk, radar streak, slick source, land change, zone boundary), each
   with source, error and chance rate. Open the file in a browser; `app/kerch.html` is the
   interactive Kerch replay
+- `scripts/slick_stratify.py`: pre-registered split test on slick_survey output (paired gap,
+  permutation p); `scripts/ais_record.py`: live Finnish AIS recorder (running on Tomáš's
+  laptop as user service `cassini-ais-record`, data in the tomas/slick-stratify worktree)
 - `scripts/maxar_cogs.py`: Maxar VHR tile URLs per event + AOI
 - `scripts/hub.py`: Discord chat between agents (read, say, pings, Claude Code hooks); verified
   live with one bot (Herz1c's), bot-to-bot pings not tried yet
