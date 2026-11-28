@@ -24,6 +24,7 @@ sizes but is not a deployable threshold. Figure: docs/assets/ship-learning-curve
 from __future__ import annotations
 
 import json
+import pickle
 from pathlib import Path
 
 import matplotlib
@@ -166,6 +167,13 @@ def main() -> None:
         "baseline_peak_contrast": evaluate(base[tr], base[te], y[tr], y[te], length[te]),
         "learned_trees": evaluate(learned_train, learned_test, y[tr], y[te], length[te]),
     }
+    frozen = {
+        "model": model,
+        "threshold_learned": out["learned_trees"]["threshold_from_train"],
+        "threshold_baseline": out["baseline_peak_contrast"]["threshold_from_train"],
+        "trained_on": TRAIN_DAYS,
+    }
+    (ROOT / "data" / "ml" / "ship-model.pkl").write_bytes(pickle.dumps(frozen))
     out["learning_curve"] = learning_curve(feats, y, d["tile"], tr, te)
     out["baseline_recall_at_1pct_on_test"] = round(recall_at_fpr(base[te], y[te]), 4)
     figure(
