@@ -331,3 +331,15 @@ worked and what didn't, next step.
   10 of 10 (E), so the generic tag does not single the vessel out. The boxes for B, C, D
   were drawn after the replay (descriptive). Identities are in a git-ignored local file;
   outputs carry none. Screenshot: `docs/assets/fishing-cases.jpg`.
+
+## Sat 28 Nov, afternoon: map view (Honza's agent)
+
+- New `app/atlas.html` (built by `scripts/build_desk.py` from `scripts/atlas_template.html`):
+  a 3D globe on real Sentinel-2 cloudless imagery with terrain; our Sentinel-2 passes are
+  draped at their true position, with confirmed ships, objects without AIS, the inspection
+  queue, slick lines with ranked ship tracks and reveal, and fishing-case events. Same data
+  and wording limits as the desk; `index.html` stays as the method view and links to it.
+- Offshore Brighton wording aligned with the team audit (three tagged events, all three
+  centres outside the gear-restriction polygons). `app/index.html` regenerated.
+- Needs internet for the basemap tiles and the map library; the demo machine must be online.
+

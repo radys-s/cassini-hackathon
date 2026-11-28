@@ -184,3 +184,13 @@ Sentinel cheat sheet:
 - **Licence:** US government open data (NOAA Office for Coastal Management / BOEM); credit
   "MarineCadastre.gov".
 - **Used by:** `scripts/slick_case.py --us`. Files stay in `data/ais/noaa/` (git-ignored).
+
+## Basemap of the map view (app/atlas.html)
+
+- **Sentinel-2 cloudless 2020 by EOX** (WMTS tiles, `tiles.maps.eox.at`): CC BY-NC-SA 4.0,
+  attribution "Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus
+  Sentinel data 2020)". Non-commercial: fine for the hackathon demo, replace for a product.
+- **Terrain tiles** (Mapzen terrarium on AWS open data, `elevation-tiles-prod`): open data,
+  attribution "Mapzen / AWS"; sources listed at github.com/tilezen/joerd.
+- **MapLibre GL JS 5.3.0** (BSD-3-Clause), loaded from unpkg; font Manrope (OFL) from Google Fonts.
+

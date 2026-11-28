@@ -66,7 +66,7 @@ CASES = [
     },
     {
         "key": "C",
-        "geometry": "0 of 3 event positions lie inside either byelaw polygon, although all 3 carry the protected-area tag.",
+        "geometry": "Three tagged events from one adjudicated case; all three event centres lie outside the gear-restriction polygons.",
         "title": "Offshore Brighton MCZ, England",
         "period": "April 2024",
         "window": ("2024-04-01", "2024-05-01"),

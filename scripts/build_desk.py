@@ -31,6 +31,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = Path(__file__).resolve().parent / "desk_template.html"
 LOOK_TEMPLATE = Path(__file__).resolve().parent / "second_look_template.html"
+ATLAS_TEMPLATE = ROOT / "scripts" / "atlas_template.html"
 APP = ROOT / "app"
 
 S2 = "Copernicus Sentinel-2 L2A, 10 m (public COGs via Element84 Earth Search)"
@@ -634,6 +635,77 @@ def zone_module() -> dict | None:
     }
 
 
+# Where the map goes for a fishing case with no event to show (lon, lat of the named area).
+FISHING_PLACES = {
+    "A": (-5.6, 57.9),
+    "B": (-9.75, 48.42),
+    "C": (-0.47, 50.23),
+    "D": (-10.52, 51.44),
+    "E": (-15.1, 56.5),
+    "F": (2.5, 54.7),
+}
+
+
+def atlas(look: dict) -> dict | None:
+    """Data for the map-first page (app/atlas.html): the same results as the desk, with
+    coordinates instead of embedded pictures. Copies the unmarked Sentinel-2 overlays next
+    to the page."""
+    if not (look["sweep"] and look["cases"] and look["fishing"]):
+        print("atlas left out: needs the port sweep, the real cases and the fishing cases")
+        return None
+    target = APP / "atlas-img"
+    target.mkdir(exist_ok=True)
+    ports = []
+    for sweep in look["sweep"]:
+        passes = []
+        for q in sweep["passes"]:
+            if "overlay" not in q:
+                print("atlas left out: rerun scripts/port_sweep.py for the map overlays")
+                return None
+            source = ROOT / "data" / "portcall" / q["overlay"]
+            (target / q["overlay"]).write_bytes(source.read_bytes())
+            passes.append(
+                {
+                    "day": q["day"],
+                    "pass_utc": q["pass_utc"],
+                    "overlay": q["overlay"],
+                    "corners": q["corners"],
+                    "summary": q["summary"],
+                    "vessels": [
+                        {k: v[k] for k in ("lon", "lat", "verdict", "length_m", "type")}
+                        for v in q["vessels"]
+                    ],
+                    "objects": [
+                        {
+                            "lon": o["lon"],
+                            "lat": o["lat"],
+                            "extent_m": o["extent_m"],
+                            "pixels": o["pixels"],
+                            "vessel": o["vessel"] is not None,
+                        }
+                        for o in q["objects"]
+                    ],
+                }
+            )
+        ports.append(
+            {
+                "region": sweep["region"],
+                "role": sweep.get("role", "development"),
+                "bbox": sweep["bbox"],
+                "controls": sweep["empty_position_controls"],
+                "passes": passes,
+            }
+        )
+    fishing = {
+        "screens": {
+            k: {"vessels": v["vessels"], "vessels_tagged": v["vessels_tagged"]}
+            for k, v in look["fishing"]["screens"].items()
+        },
+        "cases": [{**c, "where": FISHING_PLACES[c["key"]]} for c in look["fishing"]["cases"]],
+    }
+    return {"built": look["built"], "ports": ports, "slicks": look["cases"], "fishing": fishing}
+
+
 def main() -> None:
     APP.mkdir(exist_ok=True)
     built = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
@@ -664,6 +736,14 @@ def main() -> None:
         f"wrote {APP / 'index.html'}: {len(look['days'])} surveyed days, "
         f"zone module {'on' if look['zone'] else 'off'}, {len(html) / 1e6:.1f} MB"
     )
+
+    data = atlas(look)
+    if data:
+        html = ATLAS_TEMPLATE.read_text(encoding="utf-8").replace(
+            "/*DATA*/null", json.dumps(data, separators=(",", ":"))
+        )
+        (APP / "atlas.html").write_text(html, encoding="utf-8")
+        print(f"wrote {APP / 'atlas.html'}: {len(html) / 1e6:.1f} MB")
 
     slicks, table = slick_leads()
     leads = [*kerch_leads(), *slicks, *turow_leads()]
