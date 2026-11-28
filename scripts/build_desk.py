@@ -4,7 +4,11 @@
 
 Reads the outputs of the other scripts under data/ and writes app/index.html (Second
 Look: slick-to-ship audit by day, plus the zone screening module), app/other.html (the
-wider lead desk: coast at risk, land change) and app/kerch.html. All self-contained. Each lead carries its source, its error and how
+wider lead desk: coast at risk, land change) and app/kerch.html. All self-contained.
+
+To show the demo, open the checked-in app/index.html: it needs no build. Rebuilding needs
+the git-ignored survey files in data/slicks/; without them this script stops before it
+writes anything. Each lead carries its source, its error and how
 often a lead like it appears by chance. Nothing is invented here: a lead whose input file
 is missing is left out and the script says so.
 
@@ -409,6 +413,13 @@ def main() -> None:
     built = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
 
     look = {"built": built, "days": survey_days(), "zone": zone_module()}
+    if not look["days"]:
+        # data/ is git-ignored: on a clean checkout there is nothing to build from, and
+        # writing would replace the checked-in page with an empty one.
+        raise SystemExit(
+            "No data/slicks/survey-*-12h.json found, app/index.html left untouched. "
+            "Open the checked-in app/index.html, or run scripts/slick_survey.py first."
+        )
     html = LOOK_TEMPLATE.read_text(encoding="utf-8").replace(
         "/*DATA*/null", json.dumps(look, separators=(",", ":"))
     )
