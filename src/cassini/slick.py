@@ -302,3 +302,50 @@ def rank_vessels(
     """Score every vessel and sort by how much of the slick its drifted track explains."""
     prepared = drift_tracks(tracks, forcing, t_image, windage, min_fixes)
     return rank_prepared(prepared, slick_lat, slick_lon, t_image, slick_axis)
+
+
+def likelihood(
+    slick_lat: np.ndarray,
+    slick_lon: np.ndarray,
+    line_lat: np.ndarray,
+    line_lon: np.ndarray,
+    age_s: np.ndarray,
+    background_per_m2: float,
+    base_m: float = 300.0,
+    speed_error_ms: float = drift.MEASURED_CURRENT_ERROR_MS,
+    max_angle_deg: float = 25.0,
+    slick_axis: np.ndarray | None = None,
+) -> float:
+    """A likelihood-inspired ranking score: the mean over slick points of
+    log(1 + ship density / background density). Not a calibrated likelihood ratio.
+
+    Unlike `score`, a match is not yes/no inside a tolerance. Each drifted track point
+    spreads its probability over a Gaussian whose width grows with the age of the pass
+    (`base_m` and `speed_error_ms` per component, one standard deviation of the measured
+    current error). An old pass is spread thin over many square kilometres, so it explains
+    a slick point weakly even when it is "within tolerance"; a recent pass close to the
+    line explains it strongly. The track's density is divided by its length, so a ship is
+    not favoured for having sailed more. Points where the slick does not run along the
+    track (`max_angle_deg`) contribute nothing.
+    """
+    keep = age_s >= 0
+    if int(keep.sum()) < 2:
+        return 0.0
+    line_lat, line_lon, age_s = line_lat[keep], line_lon[keep], age_s[keep]
+    step = drift.distance_m(line_lat[:-1], line_lon[:-1], line_lat[1:], line_lon[1:])
+    step = np.minimum(np.append(step, step[-1] if step.size else 0.0), 2000.0)  # no bridging
+    length = float(step.sum())
+    if length <= 0:
+        return 0.0
+    dist = drift.distance_m(
+        slick_lat[:, None], slick_lon[:, None], line_lat[None, :], line_lon[None, :]
+    )
+    var = base_m**2 + (speed_error_ms * age_s) ** 2
+    density = np.exp(-(dist**2) / (2 * var[None, :])) / (2 * np.pi * var[None, :])
+    if slick_axis is None:
+        slick_axis = axis_deg(slick_lat, slick_lon)
+    turn = np.abs(slick_axis[:, None] - axis_deg(line_lat, line_lon)[None, :])
+    turn = np.minimum(turn, 180.0 - turn)
+    density = np.where(turn <= max_angle_deg, density, 0.0)
+    per_point = (density * step[None, :]).sum(axis=1) / length  # 1 / m2
+    return float(np.mean(np.log1p(per_point / background_per_m2)))

@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.11, <3.14"
 resolution-markers = [
     "python_full_version >= '3.12'",
@@ -58,6 +58,7 @@ dependencies = [
     { name = "matplotlib" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "pillow" },
     { name = "planetary-computer" },
     { name = "pystac-client" },
     { name = "python-dotenv" },
@@ -79,6 +80,7 @@ requires-dist = [
     { name = "flypix", specifier = ">=5.5" },
     { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "numpy", specifier = ">=2.4.6" },
+    { name = "pillow", specifier = ">=13.0.0" },
     { name = "planetary-computer", specifier = ">=1.0.0" },
     { name = "pystac-client", specifier = ">=0.8" },
     { name = "python-dotenv", specifier = ">=1.0" },
