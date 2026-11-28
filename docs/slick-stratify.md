@@ -80,10 +80,11 @@ Recorded before the 24 June survey finished; its results were not seen.
 4. **Paired estimate** next to the pooled one: mean over slicks with at least one control
    of (real_i - mean of controls_i), so slicks are not weighted by how many controls they
    keep.
-5. **Permutation p-value, clustered by Sentinel-1 scene**: within each slick, swap the real
+5. **Per-slick permutation p-value**: within each slick, swap the real
    line with a random one of its controls (10,000 times), and report how often the paired
    gap is as large as observed. Slicks on the same scene share ships, so the effective n is
-   smaller than the slick count; the p-value is reported per scene cluster as a caveat.
+   smaller than the slick count. The test does not account for scene dependence. The
+   reported scene count is a proxy based on distinct image minutes.
 6. Wind: the survey's forcing cache is fetched with `cell_selection=sea` and
    `timezone=UTC` (`cassini.drift_data`), so the nearest grid cell is a sea cell and hours
    are UTC.
@@ -134,3 +135,24 @@ region, our score (not Cerulean's or EMSA's), slicks are machine detections with
 labels, and slicks on the same image share ships, so the effective sample is smaller
 than the slick count.
 
+
+
+## Endpoint rule protocol, fixed before the third-day run
+
+Use **2024-06-25 UTC**, the calendar day after the previous holdout, in the same Danish
+survey area, with the same 3 km minimum slick length. Include every eligible detection.
+Use both ends of each centerline component, and the first distinct inward vertex to
+define the outward tangent. Interpolate the AIS position and speed at acquisition when
+two fixes span it with at most 15 minutes between fixes. Derive course from those fixes.
+A hit requires speed at least 3 knots, a position within 1 km of an endpoint, and course
+within 25 degrees of the outward tangent. Apply the same rule to the same eight proposed
+translations as the prior survey and keep only controls that pass its geographic filters.
+Compare real slicks with at least one usable control against those controls. Report the
+counts, pooled rates, paired gap, image-minute count, and one-sided per-slick permutation
+p-value (10,000 draws). The permutation assumes real/control exchangeability within each
+slick and does not adjust for shared scenes or different traffic density after translation.
+
+Pass only with at least 10 paired slicks, at least 5 real hits, a real hit rate at least
+5 times the pooled control rate, and p < 0.05. If the day is too small, report
+inconclusive without substituting another day. Passing is evidence of separation from
+these controls on this day. Oil, wakes and vessel attribution need independent evidence.

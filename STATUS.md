@@ -36,7 +36,7 @@
 ## Claimed (who is editing what right now)
 | Person / agent | Branch | Files / dirs | Since |
 |---|---|---|---|
-| Tomáš (agent) | tomas/slick-stratify | `scripts/slick_stratify.py`, `tests/test_slick_stratify.py`, `docs/slick-stratify.md` (new files; Honza's slick code is read, not edited) | Sat 08:20 |
+| Tomáš (agent) | tomas/slick-stratify | `scripts/slick_endpoint.py`, `tests/test_slick_endpoint.py`, `docs/slick-stratify.md`, `docs/pitch-plan.md` | Sat 08:20 |
 
 ## Works
 - `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)
