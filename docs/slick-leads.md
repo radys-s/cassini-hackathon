@@ -305,3 +305,35 @@ defined after their totals were known): 58 detections, 33 real strong (56.9 %) a
 only interval in the whole study that excludes zero. It is small, exploratory and far
 below a level that would support naming a ship; it is a hypothesis for a new registered
 test on other days, not a result.
+
+## Planted slicks: does the ranking find a ship when we know the answer? (protocol, written before the run, Sat 28 Nov ~11:40)
+
+**This is a simulation. Every number from it is labelled "planted" or "simulated".** Real
+detections have no known source, so they cannot show whether the ranking works. Planted
+slicks can: a real ship from the real AIS of a survey day "lays" a synthetic slick, the
+ship's identity is hidden, and the unchanged ranking and controls are run.
+
+**How a slick is planted** (`scripts/slick_planted.py`, seed 0):
+
+- Days: the five registered days. Image time: the last Sentinel-1 image time of that day
+  that has detections. 40 slicks per day, 200 in total.
+- Source: a vessel drawn at random among those with a stretch of track in the survey area
+  that is under way (5 knots or more), without AIS gaps over 15 minutes, in the 12 hours
+  before the image.
+- The slick is a stretch of that real track, 5 to 15 km long (uniform), whose newest end is
+  1 to 10 hours old (uniform). Each point is carried to the image time with the same
+  current field as the survey, **plus an independent error**: one constant velocity per
+  slick drawn from a normal distribution with 0.09 m/s per component, the model's measured
+  error against drifters (`docs/oil-drift.md`). Without this the test would be circular.
+- Kept only if the planted line is inside the area and at sea. Controls: the same eight
+  shifts and filters as the survey.
+
+**Reported.** Share of planted slicks where the true ship is ranked first, and in the top
+three; the same by age (1-4, 4-7, 7-10 h); strong-match rate (80 % coverage by any ship)
+for planted slicks and for their controls, and the paired gap, to set beside the real
+detections; how many ships tie or beat the true one.
+
+**What it can and cannot show.** It shows what the ranking does when a slick truly comes
+from a ship with AIS on, and our drift error is right. It is an upper bound: real slicks
+spread, break up, and may be older than 12 hours, not oil, or from a vessel without AIS.
+It does not validate any real detection.
