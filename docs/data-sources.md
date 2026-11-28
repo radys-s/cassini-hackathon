@@ -106,6 +106,16 @@ Sentinel cheat sheet:
 - **Incident facts:** NOAA IncidentNews 10889 (wreck position), EGU25-6129 (release time),
   Meduza 17 Dec 2024 and CEOBS (first sightings). Quoted, not redistributed.
 
+## Slick-to-ship survey (`scripts/slick_*.py`, details in `docs/slick-leads.md`)
+
+- **Slick detections:** SkyTruth Cerulean API, collection `public.slick_plus`
+  (`https://api.cerulean.skytruth.org`), machine detections on Copernicus Sentinel-1.
+  No key. Terms to be checked before public reuse; only counts are quoted.
+- **AIS:** Danish Maritime Authority historical AIS, daily zip files, e.g.
+  `https://s3.eu-central-1.amazonaws.com/aisdata.ais.dk/2024/aisdk-2024-05-19.zip`
+  (931,461,281 bytes, SHA-256 `0df413d8...26bd3e51`, full hashes in `docs/slick-leads.md`).
+  Vessel identities are pseudonymised in every output.
+
 ## Sentinel-2 before/after pairs (`scripts/s2_pair.py`)
 
 - **What:** Sentinel-2 L2A surface reflectance, bands red (B04), green (B03), blue (B02),

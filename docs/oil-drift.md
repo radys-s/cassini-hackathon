@@ -149,7 +149,8 @@ Honest reading:
 With only the random walk, the real buoy was inside the model's 95 % circle in 0 to 22 %
 of cases: the stated uncertainty was far too narrow. Fix: one number, the error of the
 current field, fitted on the first two start days (18 surface-buoy forecasts): 0.09 m/s
-per component. Checked on the three days not used for fitting:
+per component. Checked on the three start days not used for fitting. These are held-out
+dates, not held-out buoys: the same 13 buoys appear on both sides of the split.
 
 | After | n | Inside the 95 % circle, random walk only | Inside, with current error | Circle radius |
 |---|---|---|---|---|
