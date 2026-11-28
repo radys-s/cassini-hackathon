@@ -266,8 +266,8 @@ function renderDetail() {
     call = `A ship track matches this slick, and a ship track also matches ${strong} of its ${n} shifted
       controls. The match cannot tell the source from passing traffic. Request corroboration before any name is used.`;
   } else if (n) {
-    call = `A ship track matches this slick and none of its ${n} shifted controls. On this day that still happens
-      by chance (see the totals above), so it is a reason to request corroboration, not to name a ship.`;
+    call = `A ship track matches this slick and none of its ${n} shifted controls. The day-wide comparison
+      does not establish a source. Request corroboration before any name is used.`;
   } else {
     call = 'A ship track matches this slick, but no shifted control could be placed here, so the match cannot be checked.';
   }
@@ -283,7 +283,7 @@ function renderDetail() {
     </div>
     <div class="call"><b>Attribution unresolved</b>${call}</div>
     <dl>
-      <dt>Ships on AIS nearby</dt><dd>${r.vessels_nearby} in the ${day.lookback_hours} h before the image</dd>
+      <dt>Eligible AIS tracks nearby</dt><dd>${r.vessels_nearby} in the ${day.lookback_hours} h before the image</dd>
       <dt>Control scores</dt><dd>${n ? r.controls.map(pct).join(', ') : 'none kept'}</dd>
       <dt>Match rule</dt><dd>within 0.5 km + 0.18 m/s &times; track age, and along the track (25&deg;)</dd>
     </dl>
