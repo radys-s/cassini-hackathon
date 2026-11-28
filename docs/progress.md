@@ -274,3 +274,16 @@ worked and what didn't, next step.
   Screenshot: `docs/assets/port-call-check.jpg`.
 - **Simulated exercise** tab and the planted-slick shortlist numbers: `docs/slick-leads.md`.
 - **Seven survey days**, endpoint rule, first-detection subset: all in `docs/slick-leads.md`.
+- **Port sweep** (`scripts/port_sweep.py`, 9 tests, tab on `app/index.html`): the whole
+  Aarhus harbour and roads region (about 10 x 11 km, 81 km2 of open water), the same four
+  Sentinel-2 passes. Direction A: of 156 vessels AIS places in the region at the pass
+  times, the near-infrared image shows an object at 124 reported positions (79 %); for
+  vessels of 50 m or more, 36 of 37. Control: the same test at the same positions on
+  passes when no vessel reports there fires 12 of 115 (10 %). Direction B: 111 objects
+  on open water have no AIS report (30, 40, 31, 10 per pass; 36 are 50 m or more across),
+  26 objects are accounted for by an AIS vessel, 10 wake or glint streaks set aside.
+  Limits: an object without an AIS report is a lead, not a finding (leisure boats need
+  no AIS; buoys, wake fragments and shallows are in the count); nobody checked them on
+  the ground; the rules (100 m shore buffer, 500 m streak rule, three-pixel position
+  test) were set after looking at these four images, so the numbers are descriptive, not
+  a held-out test; one region. Screenshot: `docs/assets/port-sweep.jpg`.

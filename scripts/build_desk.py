@@ -488,6 +488,15 @@ def port_module() -> dict | None:
     return json.loads(card.read_text(encoding="utf-8"))
 
 
+def sweep_module() -> dict | None:
+    """Whole-region sweep (scripts/port_sweep.py)."""
+    path = ROOT / "data" / "portcall" / "sweep.json"
+    if not path.exists():
+        print("port sweep module left out: run scripts/port_sweep.py")
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def zone_module() -> dict | None:
     """Area screening near a protected zone. Numbers from scripts/mpa_grid_review.py."""
     picture = ROOT / "docs" / "assets" / "galapagos-boundary-review.png"
@@ -530,6 +539,7 @@ def main() -> None:
         "pooled": pooled_summary(),
         "exercise": exercise_module(),
         "port": port_module(),
+        "sweep": sweep_module(),
         "zone": zone_module(),
     }
     if not look["days"]:

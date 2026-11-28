@@ -139,6 +139,18 @@
   .pass .v.none { background: rgba(147,163,179,.18); color: var(--muted); }
   .pass .v.unk { background: rgba(210,153,34,.16); color: var(--warn); }
   @media (max-width: 900px) { .passes { grid-template-columns: 1fr 1fr; } }
+  .swcols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .swmap { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #0b1117; }
+  .swmap img { width: 100%; display: block; }
+  .swkey { display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 12px; font-size: 12px; color: var(--muted); }
+  .swkey i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px;
+    border: 2px solid; }
+  .swkey i.c { border-radius: 50%; }
+  .swtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 14px; }
+  .swtile { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 10px 12px; }
+  .swtile b { display: block; font-size: 24px; line-height: 1.15; }
+  .swtile span { font-size: 12px; color: var(--muted); }
+  @media (max-width: 900px) { .swcols { grid-template-columns: 1fr; } }
   .armnote { color: var(--warn); font-size: 12.5px; }
   details.log { margin-top: 14px; color: var(--muted); font-size: 12.5px; }
   details.log textarea { width: 100%; height: 120px; background: var(--bg); color: var(--text);
@@ -159,6 +171,7 @@
 <nav class="tabs" aria-label="Modules">
   <button class="chip" id="tab-slick" aria-pressed="true">Slick to ship</button>
   <button class="chip ctl" id="tab-exercise" aria-pressed="false">Exercise (simulated)</button>
+  <button class="chip ctl" id="tab-sweep" aria-pressed="false">Port sweep</button>
   <button class="chip ctl" id="tab-port" aria-pressed="false">Port call check</button>
   <button class="chip ctl" id="tab-zone" aria-pressed="false">Fishing near a zone</button>
   <span class="spacer"></span>
@@ -217,6 +230,23 @@
     </aside>
   </div>
   <div class="pooled" style="margin-top:20px" id="ex-stats"></div>
+</main>
+
+<main id="sweep" hidden>
+  <h2>Port sweep: every vessel in the client's region against one satellite pass</h2>
+  <p class="lede">Two questions for the whole region at once. Is there an object where each vessel says it is?
+    And is there an object on open water that no vessel accounts for? Real Sentinel-2 passes and real AIS.</p>
+  <div class="cases" id="sw-days"></div>
+  <div class="swcols">
+    <div class="swmap"><img id="sw-img" alt="">
+      <div class="swkey"><span><i class="c" style="border-color:#3fb950"></i>AIS vessel, object seen at its position</span>
+        <span><i class="c" style="border-color:#93a3b3"></i>AIS vessel, cannot tell</span>
+        <span><i style="border-color:#ffa62b"></i>object on open water without an AIS report</span></div></div>
+    <aside>
+      <div class="swtiles" id="sw-tiles"></div>
+      <div class="pooled" id="sw-notes"></div>
+    </aside>
+  </div>
 </main>
 
 <main id="port" hidden>
@@ -548,10 +578,55 @@ function renderPort() {
     <p>${P.sources.image}. ${P.sources.ais}.</p>`;
 }
 
+let swDay = 0;
+function renderSweep() {
+  const S = D.sweep;
+  if (!S || !S.passes.length) { $('tab-sweep').hidden = true; return; }
+  const p = S.passes[swDay], m = p.summary, R = S.rule;
+  $('sw-days').innerHTML = S.passes.map((q, i) =>
+    `<button data-i="${i}" aria-pressed="${i === swDay}">${niceDay(q.day)}</button>`).join('');
+  $('sw-days').querySelectorAll('button').forEach(b => b.onclick = () => { swDay = +b.dataset.i; renderSweep(); });
+  $('sw-img').src = p.image;
+  $('sw-img').alt = `Sentinel-2 true colour of ${S.region} on ${p.day} with AIS vessels and open-water objects marked`;
+  const tile = (n, label) => `<div class="swtile"><b>${n}</b><span>${label}</span></div>`;
+  $('sw-tiles').innerHTML =
+    tile(`${m.vessels_supported} of ${m.vessels_reporting}`, 'AIS vessels with an object at the reported position') +
+    tile(`${m.vessels_50m_plus_supported} of ${m.vessels_50m_plus}`, 'of them 50 m or longer') +
+    tile(m.objects_without_ais, 'objects on open water without an AIS report') +
+    tile(m.objects_without_ais_50m_plus, 'of them 50 m or more across');
+  const sum = k => S.passes.reduce((a, q) => a + q.summary[k], 0);
+  const streaks = S.passes.reduce((a, q) => a + q.streaks.length, 0);
+  const C = S.empty_position_controls;
+  const pc = (a, b) => b ? Math.round(100 * a / b) + ' %' : 'n/a';
+  $('sw-notes').innerHTML = `<h3>${S.region}, ${S.passes.length} passes</h3>
+    <p>Image ${p.pass_utc.slice(11, 16)} UTC, tile cloud ${p.tile_cloud_percent} %. On this pass ${m.objects} objects
+      on open water, ${m.objects_with_ais} accounted for by an AIS vessel; ${p.streaks.length} wake or glint
+      streak${p.streaks.length === 1 ? '' : 's'} set aside.</p>
+    <p><b>All passes:</b> the image shows an object at ${sum('vessels_supported')} of ${sum('vessels_reporting')}
+      reported positions (${pc(sum('vessels_supported'), sum('vessels_reporting'))}); for vessels of 50 m or more,
+      ${sum('vessels_50m_plus_supported')} of ${sum('vessels_50m_plus')}. Control: the same test at the same
+      positions on passes when no vessel reports there fires ${C.supported} of ${C.tested}
+      (${pc(C.supported, C.tested)}).</p>
+    <p>${sum('objects_without_ais')} objects on open water have no AIS report
+      (${sum('objects_without_ais_50m_plus')} of them 50 m or more across); ${streaks} streaks set aside.
+      An object without an AIS report is a lead for a closer look, not a finding: small boats need no AIS, and
+      buoys, wake fragments, shallows and cloud edges are counted too. Nobody has checked these objects on the
+      ground.</p>
+    <p>Rule: near-infrared band at 10 m. Water is where the darkest of the passes is below ${R.water_nir};
+      open water is ${R.shore_buffer_m} m from anything else (${S.open_water_km2} km&sup2;). An object is a group of at
+      least ${R.min_pixels} pixels well above the pass's water level; groups longer than ${R.streak_m} m are streaks.
+      An AIS position needs a fix within ${R.max_fix_gap_s / 60} minutes of the pass. A vessel accounts for an
+      object within ${R.match_base_m} m plus its length. "Cannot tell" covers boats smaller than a pixel and
+      vessels on water the reference never saw empty. Vessels are pseudonymised.</p>
+    <p>${S.sources.image}. ${S.sources.ais}.</p>`;
+}
+
 function show(which) {
   $('slick').hidden = which !== 'slick'; $('zone').hidden = which !== 'zone';
   $('exercise').hidden = which !== 'exercise';
   $('port').hidden = which !== 'port';
+  $('sweep').hidden = which !== 'sweep';
+  $('tab-sweep').setAttribute('aria-pressed', which === 'sweep');
   $('tab-port').setAttribute('aria-pressed', which === 'port');
   $('tab-exercise').setAttribute('aria-pressed', which === 'exercise');
   $('tab-slick').setAttribute('aria-pressed', which === 'slick');
@@ -561,6 +636,8 @@ $('tab-slick').onclick = () => show('slick');
 $('tab-zone').onclick = () => show('zone');
 $('tab-exercise').onclick = () => show('exercise');
 $('tab-port').onclick = () => show('port');
+$('tab-sweep').onclick = () => show('sweep');
+renderSweep();
 renderPort();
 renderExercise();
 $('built').textContent = 'Built ' + D.built;
