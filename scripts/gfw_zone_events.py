@@ -135,7 +135,7 @@ def fetch(year: int, bounds: tuple[float, float, float, float], cache: Path) -> 
     body = {
         "datasets": [DATASET],
         "startDate": f"{year}-01-01",
-        "endDate": f"{year}-12-31",
+        "endDate": f"{year + 1}-01-01",  # the API treats endDate as exclusive
         "geometry": {"type": "Polygon", "coordinates": [ring]},
     }
     headers = {"Authorization": f"Bearer {config.env('GFW_API_TOKEN')}"}
@@ -163,7 +163,7 @@ def main() -> None:
     w, s, e, n = zone.bounds
     bounds = (w - MARGIN_DEG, s - MARGIN_DEG, e + MARGIN_DEG, n + MARGIN_DEG)
     out = ROOT / "data" / "gfw"
-    events = fetch(args.year, bounds, out / f"fishing-events-raw-{args.year}.json")
+    events = fetch(args.year, bounds, out / f"fishing-events-raw-{args.year}-full.json")
     rows = review(events, zone)
     result = {
         "year": args.year,
