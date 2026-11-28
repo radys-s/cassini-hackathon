@@ -47,12 +47,24 @@ def _num(text: str) -> float:
         return np.nan
 
 
+def _csv_member(archive: zipfile.ZipFile) -> zipfile.ZipInfo:
+    members = [m for m in archive.infolist() if not m.is_dir()]
+    chosen = next((m for m in members if m.filename.lower().endswith(".csv")), None)
+    if chosen is None:
+        chosen = next((m for m in members if m.filename.lower().endswith((".txt", ".tsv"))), None)
+    if chosen is None and members:
+        chosen = members[0]
+    if chosen is None:
+        raise ValueError("archive contains no data member")
+    return chosen
+
+
 def read_ais_window(zip_path: Path, t0: float, t1: float) -> dict[str, dict]:
     """All Class A and B fixes between t0 and t1 from one daily Danish AIS file."""
     tracks: dict[str, dict[str, list]] = {}
     info: dict[str, dict] = {}
     days: dict = {}
-    with zipfile.ZipFile(zip_path) as archive, archive.open(archive.infolist()[0]) as raw:
+    with zipfile.ZipFile(zip_path) as archive, archive.open(_csv_member(archive)) as raw:
         text = io.TextIOWrapper(raw, encoding="utf-8", errors="replace")
         next(text)
         for line in text:
