@@ -351,6 +351,48 @@ worked and what didn't, next step.
   pictures `t<z>-<mx>-<my>.jpg` that the page cuts back into tiles. Those 145 pictures
   (58 MB) are git-ignored; `uv run scripts/atlas_offline.py` downloads them (about 10 min).
 
+
+## Sat 28 Nov, afternoon: rebuild entry point
+
+- Added a single ordered runner for evidence inputs and the atlas builds, plus preflight
+  documentation. The checked-in rehearsal pages remain the fastest launch path.
+- The Turów chain completed in a fresh run and reused all three outputs on the next run.
+  The full desk rebuild still needs local survey, AIS and fishing inputs.
+
+## 2026-11-28 One-command rebuild of the desk inputs (`scripts/build_all.py`)
+
+- Added `scripts/build_all.py`: an ordered runner over every script that produces a file
+  under `data/` read by `scripts/build_desk.py`, with `--list`, `--dry-run`, `--only`,
+  `--skip`, `--force`, `--keep-going`, `--strict` and `--timeout`. Steps are skipped,
+  with the reason, when a script, an input file or a required env var is missing; the
+  `build-desk` step is skipped when the seven 12-hour survey files are absent, so a
+  partial cache cannot replace the checked-in desk. Each step declares its inputs,
+  outputs, env vars and notes.
+- Added `tests/test_build_all.py` (9 tests): previous-day arithmetic, missing-input and
+  env reporting, up-to-date globs, status ordering, name filtering, command building,
+  manifest script existence and output declaration, producer-before-consumer ordering,
+  and the chance-table look-back set.
+- Wrote `docs/pipeline.md`: the one command, raw inputs with fetch commands, the full
+  step table with caches, measured and estimated runtimes, token requirements and the
+  partial-data rules.
+- Measured on this machine: Turów chain (pair + NDVI + triage) 34 s and Kerch drift
+  ensemble plus observed check 1 min 40 s. Ruff and pytest pass.
+
+## Ranking report audit
+
+- Updated the comparator to read the producer's nested summary, report the full
+  reviewed denominator, and separate matched-case drift comparisons from
+  independent runs. A local 55-case export contained no no-drift counterpart,
+  so it supports descriptive ranks only.
+
+## Forcing cache integrity
+
+- Cache reuse now requires the same coordinate grid, inclusive UTC dates and
+  provider options. Each response must contain the expected hourly timestamps
+  at each requested location. Legacy caches refetch on first use.
+- The regression exercises same-request reuse and refetches on a changed date,
+  changed grid, or inconsistent location timestamps. Published output impact
+  has not been established.
 ## Sat 28 Nov, 16:20: slicks only, plus fresh leads (Honza's agent)
 
 - Honza's call: ports (one usable image every few days) and fishing (GFW already holds the
@@ -428,3 +470,22 @@ worked and what didn't, next step.
   is marked as "traffic alone can produce a fit like this one".
 - Detection 3163202 (we disagree with Cerulean's pick): 0 of 8.
 - Eight copies is a coarse scale; 0 of 8 is not a probability.
+
+## 2026-11-28 Offline atlas: fixed the black map and the garbled text
+
+- Merged Honza's latest `honza/vessel-desk` (13 commits) into `tomas/build-all` so PR 33
+  merges again. The `drift_data.fetch_forcing` conflict hid a bug: the validated-cache
+  version ignored `wind_url`, so fresh cases would have taken wind from the archive
+  endpoint. Kept both changes; a test now fails on the old code.
+- Blocked-network Chromium smoke over every slick case in the packaged atlas: 43 of 43
+  open with no script failure, 17 carry a modelled drift track.
+- The same check found the packaged map never worked from `file://`. Chromium gives a
+  disk page an opaque origin, so its own tile pictures taint the canvas (`toBlob` throws)
+  and the overlay requests are blocked: the basemap stayed black. The page also lacked a
+  doctype, charset and viewport, so `·` rendered as `Â·` and phones got a 980 px layout.
+  The earlier smoke only checked that a canvas existed and a case opened, so it missed both.
+- Fix: `scripts/serve_atlas.py` serves `app/atlas-offline/` on 127.0.0.1 (no network
+  needed), the generator writes a full document, and the page shows an orange warning
+  when opened from disk. Checked by eye at 1440 px and 390 px.
+- Open: on a phone the ship card covers most of the map. Not on the stage path (desktop).
+  Next: rehearse `serve_atlas.py` on the presentation machine, then pick the stage case.

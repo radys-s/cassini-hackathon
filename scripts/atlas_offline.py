@@ -4,8 +4,11 @@
 
 The basemap (Sentinel-2 cloudless by EOX, CC BY-NC-SA 4.0) is bundled as a few mosaics
 instead of live tiles, and there is no terrain, so the page runs where outside tile
-servers are blocked (a published artifact) or with weak internet. Only the map library
-and the font still load from a CDN. The output is a page fragment without <html>/<body>.
+servers are blocked (a published artifact) or with weak internet. The map library is
+inlined; only the font loads from a CDN and falls back to a system font offline. The
+output is a full document with a charset: as a bare fragment, a browser opening it from
+disk read it as Latin-1. Show it with scripts/serve_atlas.py, because file:// blocks the
+page's own pictures.
 """
 
 import io
@@ -52,6 +55,22 @@ WORLD_Z, EU_Z = 6, 9
 EUROPE = (-12.0, 47.0, 32.0, 70.0)
 
 
+# Without the doctype and charset the page renders in quirks mode and reads UTF-8 as
+# Latin-1 ("Slick Â· 28 km"); without the viewport a phone lays it out at 980 px.
+HEAD = (
+    '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+    '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+    "<title>Second Look</title>\n"
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">\n'
+)
+# A page opened from disk has an opaque origin: its own pictures taint the tile canvas and
+# their requests are blocked, so the map stays black. scripts/serve_atlas.py serves it.
+FILE_WARNING = """<div id="file-warning" hidden style="position:fixed;z-index:99;left:16px;right:16px;top:16px;\
+padding:12px 16px;border-radius:12px;background:#f5a524;color:#111;font:600 14px/1.4 sans-serif">\
+Opened from disk, so the map pictures cannot load. Run <code>uv run scripts/serve_atlas.py</code>
+and use the address it opens.</div>
+<script>if (location.protocol === 'file:') document.getElementById('file-warning').hidden = false;</script>
+"""
 SHOW = """const BASES = %s;
 function showBase(name) {
   const b = BASES[name];
@@ -281,10 +300,12 @@ def main():
         SHOW % json.dumps(places, separators=(",", ":")) + "const map = new maplibregl.Map({",
     )
     page = (
-        "<title>Second Look</title>\n"
-        '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">\n'
-        f"<style>{css}</style>\n<style>{style}</style>\n"
-        f"<script>{library}</script>\n" + body
+        HEAD
+        + f"<style>{css}</style>\n<style>{style}</style>\n"
+        + f"<script>{library}</script>\n</head>\n<body>\n"
+        + FILE_WARNING
+        + body
+        + "</body>\n</html>\n"
     )
     (OUT / "atlas.html").write_text(page, encoding="utf-8")
     files = sorted(f"atlas-img/{f.name}" for f in (OUT / "atlas-img").iterdir())
