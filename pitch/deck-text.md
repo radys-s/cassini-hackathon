@@ -5,8 +5,9 @@ Exact on-slide text and speaker notes for the 8 slides in `docs/pitch-plan.md`
 `docs/pitch-plan.md`, with its source named next to it. Speaking budget: 3 minutes in
 total at about 2.5 words a second, so each note is written to fit its time.
 
-Placeholders: **TO FILL** needs a human. **[24 JUN RESULT]** is filled from
-`docs/slick-stratify.md` once the blind run lands; both variants are written out below.
+Placeholders: **TO FILL** needs a human. The blind 24 June 2024 result failed both
+pre-registered hypotheses (`docs/slick-stratify.md` on `tomas/slick-stratify`, 4c82c40), so
+the FAIL text is used throughout.
 
 ## Slide 1: Team (10 s)
 
@@ -72,15 +73,9 @@ Notes (about 150 words), spoken over the demo:
 > at 43 percent of the fake slicks. So the name you just saw carries no
 > information. Boarding on this alone would be a guess.
 >
-> [24 JUN RESULT, PASS variant, spoken:]
-> But not every name is a guess. On a second day, 24 June, tested blind, slicks in quiet
-> waters did beat their fakes: [numbers from slick-stratify.md]. Those names are worth an
-> inspection.
->
-> [24 JUN RESULT, FAIL or NO-VERDICT variant, spoken:]
-> We tested in advance, on a second day, whether quiet waters or calm wind make a name
-> count. They did not. What would: the ship seen at the head of the slick in the same
-> radar image. That is our next step.
+> We tested in advance, on a second, blind day, whether low traffic or a moderate wind
+> makes a name count. Neither did. What we test next: the ship seen at the head of the
+> slick in the same radar image.
 
 ## Slide 5: The number (25 s)
 
@@ -91,25 +86,20 @@ On slide:
 >
 > Same match, same day, same ships. The name carries no information.
 >
-> Blind test, 24 June 2024: [24 JUN RESULT]
+> Blind test, 24 June 2024, written down before the run: no group beat its fakes.
+> All 33 slicks: 16 of 33 vs 50 % of 194 fakes. Low traffic: 43 % vs 49 % (14 slicks).
+> Wind 3-10 m/s: 56 % vs 50 % (18 slicks, p = 0.22; gate was +25 points).
 
 Source line, small: Sentinel-1 detections via SkyTruth Cerulean; Danish Maritime
 Authority AIS; 19 May 2024, 12 h look-back, ≥80 % of the slick explained. Per slick:
 33 % vs 41 % (36 slicks). `docs/slick-leads.md`, `docs/slick-stratify.md`.
-
-Variants for the last line:
-
-- PASS: "Blind test, 24 June 2024: low-traffic slicks beat their fakes by [gap] points
-  ([n] slicks, p = [p]). Pre-registered before the run."
-- FAIL or NO-VERDICT: "Blind test, 24 June 2024: no pre-registered group beat its fakes
-  ([n] slicks). Pre-registered before the run."
 
 Notes (about 60 words):
 
 > Here is the number. With a standard track-along-slick match, a ship explains 12 of 37
 > real slicks. It explains 43 percent of the fakes too. That is our matching score, not
 > any provider's. And we wrote the test down before we ran the second day, so we could
-> not bend it. [PASS: It passed.] [FAIL: It did not pass, and we say so.]
+> not bend it. It did not pass, and we say so.
 
 ## Slide 6: EU space data (15 s)
 
@@ -176,7 +166,7 @@ data, 19 May 2024**.
 | 35-55 s | Shifted fake slicks appear 12-20 km away; several light up as matched | Same match on fake slicks where no ship laid oil | "Now the same match on fake copies of the slick, where no ship laid oil." |
 | 55-65 s | Rate panel: "Fake slicks matched that day: 43 % (188)" | That day: 43 % of fake slicks match | "That day, 43 percent of the fakes match too." |
 | 65-75 s | Verdict banner: "Boarding on this alone would be a guess" | Verdict | "So boarding on this alone would be a guess." |
-| 75-90 s | PASS: a low-traffic slick from 24 Jun with its numbers, banner "Worth an inspection". FAIL / NO-VERDICT: the pre-registered table with "no group passed" and the line "Next: the ship seen at the slick's head in the same image" | PASS: "Blind test, 24 June: [gap] points above the fakes". FAIL: "Blind test, 24 June: no group passed" | PASS: "On a second day, tested blind, quiet-water names did beat their fakes." FAIL: "On a second day we tested in advance what would make a name count. Nothing did yet. Next: the ship in the same image." |
+| 75-90 s | The pre-registered table for 24 June with "no group passed", then the line "Next: the ship seen at the slick's head in the same image" | Blind test, 24 June 2024: no group passed | "On a second day we tested in advance what would make a name count. Nothing did yet. Next: the ship in the same image." |
 
 End card (2 s, inside the 90 s): "Second Look · Copernicus Sentinel-1, Copernicus Marine,
 Danish Maritime Authority AIS · slick detections: SkyTruth Cerulean".
@@ -199,8 +189,9 @@ and the fixes from the check:
 6. Slide 7 says "per case", not the pitch plan's "per seat or per case": a per-seat price
    for an authority is a guess with nothing behind it.
 7. Slide 8 leaves out the jammer idea from the pitch plan: never run, and it costs seconds.
-8. The PASS variant says "quiet waters" because H1 is low traffic. If H2 (wind window)
-   is the one that passes, change it to "slicks seen in a 3-10 m/s wind".
+8. H2 is a 3-10 m/s wind window, i.e. moderate wind, not calm: the spoken line says
+   "a moderate wind". The +6 pp on H2 (p = 0.22, two image times) is not evidence and is
+   shown only as a failed gate.
 
 9. Fixed in the check: the demo said "for slicks like this one, 43 %", which implies a
    subgroup. The 43 % is over all 188 controls of the day, so it now says "across that
