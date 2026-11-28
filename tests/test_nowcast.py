@@ -76,3 +76,8 @@ def test_huber_update_resists_one_wild_report():
         m.update(a, b, np.array([0.0, 60_000.0]), h)  # one fix 54 km off (a GPS glitch)
     assert abs(robust.coef[0] - 1.0) < 0.01
     assert clean.coef[0] > 1.1
+
+
+def test_course_jump_over_90_degrees_gives_no_turn_estimate():
+    assert nc.turn_rate(10.0, 0.0, 30.0, 1200.0) > 0
+    assert nc.turn_rate(10.0, 0.0, 190.0, 1200.0) == 0.0

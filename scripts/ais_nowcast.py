@@ -36,6 +36,13 @@ def _clock(text: str, days: dict) -> float:
     return days[day] + int(text[11:13]) * 3600 + int(text[14:16]) * 60 + int(text[17:19])
 
 
+def _number(text: str) -> float:
+    try:
+        return float(text)
+    except ValueError:
+        return np.nan
+
+
 def read_tracks(zip_path: Path, hours: float, thin_s: float = 10.0) -> dict[str, dict]:
     """Class A tracks with speed and course from the first `hours` of one daily file."""
     raw_tracks: dict[str, dict[str, list]] = {}
@@ -62,8 +69,9 @@ def read_tracks(zip_path: Path, hours: float, thin_s: float = 10.0) -> dict[str,
             )
             if tr["t"] and t - tr["t"][-1] < thin_s:
                 continue
-            sog = float(row[7]) if row[7] else np.nan
-            cog = float(row[8]) if row[8] else np.nan
+            sog, cog = _number(row[7]), _number(row[8])
+            if not (0 <= sog < 102.3):
+                sog = np.nan  # 102.3 kn means "not available"
             if not (0 <= cog < 360):
                 cog = np.nan  # 360 means "not available"
             for key, val in zip(("t", "lat", "lon", "sog", "cog"), (t, lat, lon, sog, cog)):
@@ -85,11 +93,17 @@ def _stats(err: np.ndarray) -> dict:
     }
 
 
-def summarise(res: dict, t_first: float) -> dict:
+def _buckets(every_min: float) -> list[int]:
+    """Minutes since the last report to tabulate: the start, three quarters, and the end."""
+    last = max(1, int(np.ceil(every_min)) - 1)
+    return sorted({1, *(max(1, round(last * f)) for f in (0.25, 0.5, 0.75)), last})
+
+
+def summarise(res: dict, t_first: float, every_min: float) -> dict:
     names = ("hold", "dr", "turn", "learned")
     minutes = np.round(res["tau"] / 60).astype(int)
     by_minute = {
-        str(m): {n: _stats(res[n][minutes == m]) for n in names} for m in (1, 5, 10, 15, 19)
+        str(m): {n: _stats(res[n][minutes == m]) for n in names} for m in _buckets(every_min)
     }
     hour = ((res["t"] - t_first) // 3600).astype(int)
     by_hour = {}
@@ -129,6 +143,10 @@ def main() -> None:
         for it in nc.intervals(tr, args.every * 60)
         if it["sog"] >= MIN_SOG_KN
     ]
+    if args.huber is not None and args.huber <= 0:
+        ap.error("--huber must be positive")
+    if not items:
+        raise SystemExit("no intervals at this cadence and duration; try more --hours")
     res = nc.run(items, prior_weight=args.prior, huber_m=args.huber, per_vessel=args.per_vessel)
     out = {
         "source": args.zip.name,
@@ -137,10 +155,12 @@ def main() -> None:
         "learning": {"prior": args.prior, "huber_m": args.huber, "per_vessel": args.per_vessel},
         "vessels_read": len(tracks),
         "intervals": len(items),
-        **summarise(res, min(it["t0"] for it in items)),
+        **summarise(res, min(it["t0"] for it in items), args.every),
     }
-    tag = ("-huber" if args.huber else "") + ("-vessel" if args.per_vessel else "")
-    dest = ROOT / "data" / "nowcast" / f"{args.zip.stem}-{int(args.every)}min{tag}.json"
+    tag = (f"-huber{args.huber:g}" if args.huber is not None else "") + (
+        "-vessel" if args.per_vessel else ""
+    )
+    dest = ROOT / "data" / "nowcast" / f"{args.zip.stem}-{args.every:g}min{tag}.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))

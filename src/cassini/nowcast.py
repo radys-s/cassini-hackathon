@@ -22,7 +22,7 @@ from __future__ import annotations
 import numpy as np
 
 KNOT_MS = 0.514444
-MAX_TURN_RAD_S = np.radians(3.0)  # ~180 deg per minute: anything faster is a COG glitch
+MAX_COURSE_JUMP_RAD = np.radians(90.0)  # bigger change between two reports: no turn estimate
 
 
 def wrap_rad(a: float) -> float:
@@ -50,11 +50,13 @@ def turn(sog_kn: float, cog_deg: float, omega: float, tau_s: np.ndarray) -> np.n
 
 
 def turn_rate(prev_cog: float, prev_t: float, cog: float, t: float) -> float:
-    """Turn rate from two reported courses, clipped to a physical limit."""
+    """Turn rate from two reported courses; 0 when the course jumped too far to trust."""
     if t <= prev_t:
         return 0.0
-    omega = wrap_rad(np.radians(cog - prev_cog)) / (t - prev_t)
-    return float(np.clip(omega, -MAX_TURN_RAD_S, MAX_TURN_RAD_S))
+    jump = wrap_rad(np.radians(cog - prev_cog))
+    if abs(jump) > MAX_COURSE_JUMP_RAD:
+        return 0.0  # a U-turn, a glitch or an aliased loop: we cannot tell, so assume straight
+    return float(jump / (t - prev_t))
 
 
 class OnlineBlend:

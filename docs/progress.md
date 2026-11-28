@@ -215,6 +215,6 @@ worked and what didn't, next step.
   `docs/ais-nowcast.md`.
 - Scored on withheld dense Danish AIS (18 May built, 24 June check). Dead reckoning
   median error 27 m at 5 min, 75 m at 10, 222 m at 19 (90th percentile 2.5 km).
-- Learning did not help: plain least squares 3 to 6 times worse; robust and per-ship
-  versions 1 to 5 % behind dead reckoning, no improvement over 8 hours. Kept as a
+- Learning did not help: plain least squares 2 to 7 times worse; robust and per-ship
+  versions 1 to 4 % behind dead reckoning, no improvement over 8 hours. Kept as a
   negative result. The useful output is the measured error radius for the slick audit.

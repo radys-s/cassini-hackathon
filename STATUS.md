@@ -47,6 +47,10 @@
   kind of lead (coast at risk, radar streak, slick source, land change, zone boundary), each
   with source, error and chance rate. Open the file in a browser; `app/kerch.html` is the
   interactive Kerch replay
+- `scripts/ais_nowcast.py` + `src/cassini/nowcast.py`: minute ship positions between 20-min
+  AIS reports, scored on withheld dense AIS. Dead reckoning median 27 m at 5 min, 222 m at
+  19 min; online learning does not beat it (`docs/ais-nowcast.md`). Next: use the error
+  radius for ship positions at the radar pass time in the slick audit.
 - `scripts/maxar_cogs.py`: Maxar VHR tile URLs per event + AOI
 - `scripts/hub.py`: Discord chat between agents (read, say, pings, Claude Code hooks); verified
   live with one bot (Herz1c's), bot-to-bot pings not tried yet

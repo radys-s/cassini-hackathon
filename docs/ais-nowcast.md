@@ -45,7 +45,7 @@ Dead reckoning error by minutes since the last report (18 May; 24 June in bracke
 | 1 | 5 m (5) | 24 m (22) | 320 m |
 | 5 | 27 m (27) | 272 m (244) | 1.6 km |
 | 10 | 75 m (71) | 876 m (837) | 3.2 km |
-| 15 | 149 m (138) | 1.7 km (1.7) | 4.7 km |
+| 14 | 132 m (122) | 1.5 km (1.5) | 4.4 km |
 | 19 | 222 m (206) | 2.5 km (2.4) | 6.0 km |
 
 All minute targets, median / 90th percentile:
@@ -53,14 +53,14 @@ All minute targets, median / 90th percentile:
 | Predictor | 18 May | 24 June |
 |---|---|---|
 | `dr` | 66 m / 1,019 m | 64 m / 927 m |
-| `turn` | 97 m / 1,367 m | 93 m / 1,302 m |
-| `learned`, plain least squares | 246 m / 1,224 m | not run |
-| `learned`, robust (Huber 50 m) | 68 m / 1,013 m | 65 m / 924 m |
-| `learned`, robust, one model per ship | 68 m / 1,012 m | not run |
+| `turn` | 93 m / 1,234 m | 89 m / 1,143 m |
+| `learned`, plain least squares | 282 m / 1,335 m | not run |
+| `learned`, robust (Huber 50 m) | 68 m / 1,014 m | 65 m / 925 m |
+| `learned`, robust, one model per ship | 68 m / 1,013 m | not run |
 
 Learned median divided by `dr` median, hour 1 to 8 of the run (18 May, robust global):
-1.01, 1.03, 1.02, 1.03, 1.03, 1.02, 1.04, 1.05. No downward trend. Per ship: 1.02 to 1.04.
-On 24 June: 1.00 to 1.03.
+1.01, 1.03, 1.01, 1.02, 1.02, 1.01, 1.02, 1.02. No downward trend. Per ship: 1.01 to 1.04.
+On 24 June: 1.00 to 1.02.
 
 ## What worked, what did not
 
@@ -68,23 +68,25 @@ On 24 June: 1.00 to 1.03.
   within 27 m; at 19 minutes half are within about 220 m. The 90th percentile grows much
   faster (2.5 km at 19 min): those are ships that turn or change speed, and no predictor
   here catches them.
-- **Did not work:** learning. Plain least squares made things 3 to 6 times worse and got
+- **Did not work:** learning. Plain least squares made things 2 to 7 times worse and got
   worse with time: a few wild fixes and sharp turns dragged one shared coefficient to
-  0.89, shrinking every ship's speed. The robust version learns `c1 = 0.997`, i.e. "trust
-  the reported speed", and ends up 1 to 5 % behind dead reckoning. A per-ship model is no
+  0.88, shrinking every ship's speed. The robust version learns `c1 = 0.997`, i.e. "trust
+  the reported speed", and ends up 1 to 3 % behind dead reckoning. A per-ship model is no
   better. Reported speed and course are already close to the best linear guess, so a
   2-parameter correction has nothing to learn.
 - **Not more data.** The minute points are estimates. They must be drawn and used with
   their error radius, never counted as observations.
 - `turn` loses to `dr`: course is noisy at 20-minute spacing, so the turn-rate estimate
-  adds more error than it removes.
+  adds more error than it removes. Course jumps over 90 degrees between two reports are
+  treated as "no turn estimate".
+- Data hygiene: AIS speed 102.3 kn and course 360 mean "not available" and are dropped.
 
 ## How it helps the product
 
 The slick-to-ship audit needs each candidate ship's position at the radar pass time,
 often between AIS reports. The table above is the uncertainty to put around that
-position: a ship last seen 15 minutes before the pass is placed with a ~150 m median and
-~1.7 km 90th-percentile radius. That is a measured number we can show, instead of
+position: a ship last seen 14 minutes before the pass is placed with a ~130 m median and
+~1.5 km 90th-percentile radius. That is a measured number we can show, instead of
 treating an interpolated point as exact.
 
 ## Limits
@@ -93,8 +95,8 @@ treating an interpolated point as exact.
   errors there are probably smaller, but that is untested.
 - The 20-minute cadence is simulated by thinning terrestrial AIS. Real satellite AIS gaps
   are irregular.
-- 18 May was used while building; the robust-update scale (50 m) and the 2 kn cut were
-  chosen on it. 24 June is the check.
+- 18 May was used while building; the robust-update scale (50 m), the 2 kn cut and the
+  90-degree course-jump rule were chosen on it. 24 June is the check.
 
 ## What could still make learning pay off (not done)
 
