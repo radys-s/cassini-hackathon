@@ -3,11 +3,13 @@
     uv run scripts/slick_survey.py --date 2024-05-19
 
 For each SkyTruth Cerulean detection in Danish waters on that day it ranks the ships as
-`slick_leads.py` does, and adds a control: the same slick moved sideways by a few
-kilometres, where no ship laid it. If moved slicks are "explained" as often as real ones,
-a match means little. Writes data/slicks/survey-<date>.json.
+`slick_leads.py` does, once with the drift model and once with the raw tracks. It adds
+controls: the same slick shifted by 4 and 8 km, where no ship is known to have laid it.
+Controls are not known negatives (a shifted line can land on another real track), but if
+shifted slicks are "explained" as often as real ones, a match means little.
 
-Needs the Danish AIS file of that day in data/ais/ (see scripts/slick_leads.py).
+Needs the Danish AIS files of that day and the day before in data/ais/ (see
+scripts/slick_leads.py). Writes data/slicks/survey-<date>.json.
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import pickle
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +28,7 @@ from cassini import drift, drift_data, slick
 ROOT = Path(__file__).resolve().parent.parent
 AREA = (9.5, 54.3, 13.5, 58.0)  # Kattegat, the Belts, western Baltic (inside AIS coverage)
 SHIFTS_KM = (4.0, 8.0)
+STRONG = 0.8
 
 
 def moved(lat: np.ndarray, lon: np.ndarray, east_km: float, north_km: float) -> tuple:
@@ -35,12 +38,62 @@ def moved(lat: np.ndarray, lon: np.ndarray, east_km: float, north_km: float) -> 
     return lat + dlat, lon + dlon
 
 
-def best_coverage(tracks, s_lat, s_lon, forcing, t_image) -> tuple[float, float, int]:
-    leads = slick.rank_vessels(tracks, s_lat, s_lon, forcing, t_image)
+def usable_control(c_lat, c_lon, s_lat, s_lon, is_land) -> bool:
+    """A shifted slick is kept only if it is inside the survey area, fully at sea, and
+    not lying along the original (a shift along the slick's own direction)."""
+    inside = (
+        (c_lon >= AREA[0]) & (c_lon <= AREA[2]) & (c_lat >= AREA[1]) & (c_lat <= AREA[3])
+    ).all()
+    if not inside or is_land(c_lat, c_lon).any():
+        return False
+    gap = drift.distance_m(c_lat[:, None], c_lon[:, None], s_lat[None, :], s_lon[None, :])
+    return float((gap.min(axis=1) < 1000.0).mean()) <= 0.2
+
+
+def best(prepared, s_lat, s_lon, t_image) -> dict:
+    """Best ship with drift and, independently, best ship without drift."""
+    leads = slick.rank_prepared(prepared, s_lat, s_lon, t_image)
     if not leads:
-        return 0.0, 0.0, 0
-    strong = sum(1 for v in leads if v["coverage"] >= 0.8)
-    return leads[0]["coverage"], leads[0]["coverage_without_drift"], strong
+        return {"drift": 0.0, "raw": 0.0, "same_ship": None, "strong": 0}
+    by_raw = max(leads, key=lambda v: v["coverage_without_drift"])
+    return {
+        "drift": leads[0]["coverage"],
+        "raw": by_raw["coverage_without_drift"],
+        "same_ship": leads[0]["mmsi"] == by_raw["mmsi"],
+        "strong": sum(1 for v in leads if v["coverage"] >= STRONG),
+    }
+
+
+def load_tracks(date: str, out: Path) -> tuple[dict, float]:
+    """Tracks of the day and the day before (when that file exists), merged per vessel.
+    Returns (tracks, time from which AIS is available)."""
+    day = datetime.fromisoformat(date).replace(tzinfo=UTC)
+    tracks: dict[str, dict] = {}
+    available_from = None
+    for d in (day - timedelta(days=1), day):
+        name = d.date().isoformat()
+        cache = out / f"ais-{name}.pkl"
+        source = ROOT / "data" / "ais" / f"aisdk-{name}.zip"
+        if cache.exists():
+            part = pickle.loads(cache.read_bytes())
+        elif source.exists():
+            part = slick.read_ais(source, AREA, d.timestamp(), d.timestamp() + 86400)
+            cache.write_bytes(pickle.dumps(part))
+        else:
+            continue
+        if available_from is None:
+            available_from = d.timestamp()
+        for mmsi, track in part.items():
+            if mmsi in tracks:
+                for key in ("t", "lat", "lon", "sog"):
+                    tracks[mmsi][key] = np.concatenate([tracks[mmsi][key], track[key]])
+                tracks[mmsi]["ship_type"] = tracks[mmsi]["ship_type"] or track["ship_type"]
+                tracks[mmsi]["length_m"] = tracks[mmsi]["length_m"] or track["length_m"]
+            else:
+                tracks[mmsi] = track
+    if available_from is None:
+        raise SystemExit(f"no AIS file for {date} in data/ais")
+    return tracks, available_from
 
 
 def main() -> None:
@@ -52,8 +105,6 @@ def main() -> None:
 
     out = ROOT / "data" / "slicks"
     out.mkdir(parents=True, exist_ok=True)
-    day0 = datetime.fromisoformat(args.date).replace(tzinfo=UTC).timestamp()
-
     listing = out / f"cerulean-{args.date}.json"
     if not listing.exists():
         resp = requests.get(
@@ -71,17 +122,12 @@ def main() -> None:
     items = json.loads(listing.read_text(encoding="utf-8"))
     items = [i for i in items if (i["length"] or 0) >= args.min_length_km * 1000]
 
-    ais_cache = out / f"ais-{args.date}.pkl"
-    if ais_cache.exists():
-        tracks = pickle.loads(ais_cache.read_bytes())
-    else:
-        tracks = slick.read_ais(
-            ROOT / "data" / "ais" / f"aisdk-{args.date}.zip", AREA, day0, day0 + 86400
-        )
-        ais_cache.write_bytes(pickle.dumps(tracks))
+    tracks, ais_from = load_tracks(args.date, out)
+    before = (datetime.fromisoformat(args.date) - timedelta(days=1)).date().isoformat()
     forcing = drift_data.fetch_forcing(
-        AREA, args.date, args.date, step_deg=0.2, cache=out / f"forcing-{args.date}.json"
+        AREA, before, args.date, step_deg=0.2, cache=out / f"forcing-{args.date}.json"
     )
+    is_land = drift_data.land_mask(AREA, ROOT / "data" / "ne_10m_land.geojson")
     print(f"{len(items)} slicks of at least {args.min_length_km:g} km, {len(tracks)} vessels")
 
     rows = []
@@ -89,7 +135,7 @@ def main() -> None:
         t_image = datetime.fromisoformat(item["slick_timestamp"]).replace(tzinfo=UTC).timestamp()
         lines = [f["geometry"]["coordinates"] for f in item["centerlines"]["features"]]
         s_lat, s_lon = slick.line_points(lines)
-        t_from = max(day0, t_image - args.lookback_hours * 3600)
+        t_from = max(ais_from, t_image - args.lookback_hours * 3600)
         box = (s_lon.min() - 0.5, s_lat.min() - 0.4, s_lon.max() + 0.5, s_lat.max() + 0.4)
         near = {}
         for mmsi, tr in tracks.items():
@@ -103,12 +149,14 @@ def main() -> None:
             )
             if keep.sum() >= 5:
                 near[mmsi] = {**tr, **{k: tr[k][keep] for k in ("t", "lat", "lon", "sog")}}
-        real, real_raw, strong = best_coverage(near, s_lat, s_lon, forcing, t_image)
+        prepared = slick.drift_tracks(near, forcing, t_image)
+        real = best(prepared, s_lat, s_lon, t_image)
         controls = []
         for km in SHIFTS_KM:
             for east, north in ((km, 0), (-km, 0), (0, km), (0, -km)):
                 c_lat, c_lon = moved(s_lat, s_lon, east, north)
-                controls.append(best_coverage(near, c_lat, c_lon, forcing, t_image)[0])
+                if usable_control(c_lat, c_lon, s_lat, s_lon, is_land):
+                    controls.append(best(prepared, c_lat, c_lon, t_image))
         row = {
             "id": item["id"],
             "time": item["slick_timestamp"],
@@ -117,39 +165,59 @@ def main() -> None:
             "cerulean_class": item["cls"],
             "hours_of_ais": round((t_image - t_from) / 3600, 1),
             "vessels_nearby": len(near),
-            "best_coverage": round(real, 2),
-            "best_coverage_without_drift": round(real_raw, 2),
-            "vessels_over_80": strong,
-            "control_best_coverages": [round(c, 2) for c in controls],
+            "best_with_drift": round(real["drift"], 2),
+            "best_without_drift": round(real["raw"], 2),
+            "same_ship_wins_both": real["same_ship"],
+            "vessels_over_80": real["strong"],
+            "controls_with_drift": [round(c["drift"], 2) for c in controls],
+            "controls_without_drift": [round(c["raw"], 2) for c in controls],
         }
         rows.append(row)
+        ctrl = row["controls_with_drift"]
         print(
             f"{row['time'][11:16]} {row['id']} {row['length_km']:5.1f} km  ships {len(near):3d}  "
-            f"best {real:4.0%} (no drift {real_raw:4.0%})  >=80%: {strong}  "
-            f"moved slick: median {np.median(controls):4.0%} max {max(controls):4.0%}"
+            f"drift {real['drift']:4.0%}  no drift {real['raw']:4.0%}  >=80%: {real['strong']}  "
+            f"controls ({len(ctrl)}): max {max(ctrl, default=0):4.0%}"
         )
 
-    real = np.array([r["best_coverage"] for r in rows])
-    ctrl = np.array([c for r in rows for c in r["control_best_coverages"]])
+    def share(values, level) -> float:
+        return round(float(np.mean(np.array(values) >= level)), 3) if len(values) else 0.0
+
+    real_d = [r["best_with_drift"] for r in rows]
+    real_r = [r["best_without_drift"] for r in rows]
+    ctrl_d = [c for r in rows for c in r["controls_with_drift"]]
+    ctrl_r = [c for r in rows for c in r["controls_without_drift"]]
     summary = {
         "date": args.date,
+        "area": list(AREA),
         "slicks": len(rows),
-        "real_over_80": int((real >= 0.8).sum()),
-        "real_over_50": int((real >= 0.5).sum()),
-        "control_trials": int(ctrl.size),
-        "control_over_80_share": round(float((ctrl >= 0.8).mean()), 3),
-        "control_over_50_share": round(float((ctrl >= 0.5).mean()), 3),
-        "note": "Controls are the same slicks moved 4 and 8 km in four directions. Slicks "
-        "are machine detections, not confirmed oil. No vessel is named.",
+        "lookback_hours": args.lookback_hours,
+        "strong_match_level": STRONG,
+        "real_strong_with_drift": int(sum(v >= STRONG for v in real_d)),
+        "real_strong_without_drift": int(sum(v >= STRONG for v in real_r)),
+        "real_half_with_drift": int(sum(v >= 0.5 for v in real_d)),
+        "controls": len(ctrl_d),
+        "controls_strong_share_with_drift": share(ctrl_d, STRONG),
+        "controls_strong_share_without_drift": share(ctrl_r, STRONG),
+        "controls_half_share_with_drift": share(ctrl_d, 0.5),
+        "note": "Controls are shifted copies of the slicks (4 and 8 km, four directions), "
+        "dropped when outside the area, on land or along the original line. They are not "
+        "known negatives. Slicks are machine detections without human review, not confirmed "
+        "oil. No vessel is named.",
+        "sources": {
+            "slicks": "SkyTruth Cerulean API, public.slick_plus",
+            "ais": "Danish Maritime Authority historical AIS (aisdata.ais.dk)",
+            "forcing": forcing.source,
+        },
         "rows": rows,
     }
     print(
-        f"\nreal slicks with a ship explaining >=80 %: {summary['real_over_80']} of {len(rows)}; "
-        f">=50 %: {summary['real_over_50']}"
+        f"\nreal slicks with a ship explaining >= 80 %: {summary['real_strong_with_drift']} of "
+        f"{len(rows)} with drift, {summary['real_strong_without_drift']} without"
     )
     print(
-        f"moved slicks reaching >=80 %: {summary['control_over_80_share']:.0%} of "
-        f"{ctrl.size} trials; >=50 %: {summary['control_over_50_share']:.0%}"
+        f"shifted controls reaching >= 80 %: {summary['controls_strong_share_with_drift']:.0%} "
+        f"of {len(ctrl_d)} with drift, {summary['controls_strong_share_without_drift']:.0%} without"
     )
     (out / f"survey-{args.date}.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
 

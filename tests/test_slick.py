@@ -102,3 +102,19 @@ def test_the_ship_that_laid_the_slick_ranks_first_only_with_drift():
     assert leads[1]["coverage"] < 0.2  # the innocent ship no longer sits on the slick
     assert leads[1]["coverage_without_drift"] > 0.8  # but it would without the drift model
     assert leads[0]["vessel"].startswith("V-") and "111" not in leads[0]["vessel"]
+
+
+def test_a_ship_that_only_crosses_the_slick_does_not_explain_it():
+    f = _forcing(0.0)
+    s_lat, s_lon = slick.line_points([[[10.50, 54.40], [10.50, 54.50]]])  # north-south slick
+    t = np.arange(0, 1800, 60.0)
+    crossing = {
+        "t": t,
+        "lat": np.full(t.size, 54.45),
+        "lon": 10.42 + (t / 1800) * 0.16,  # west to east, straight through the slick
+    }
+    along = {"t": t, "lat": 54.40 + (t / 1800) * 0.10, "lon": np.full(t.size, 10.503)}
+    leads = slick.rank_vessels({"cross": crossing, "along": along}, s_lat, s_lon, f, 3600.0)
+    by = {v["mmsi"]: v["coverage"] for v in leads}
+    assert by["along"] > 0.95
+    assert by["cross"] == 0.0

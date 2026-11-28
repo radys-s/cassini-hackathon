@@ -130,6 +130,16 @@ def line_points(lines: list[list[list[float]]], spacing_m: float = 250.0) -> tup
     return np.concatenate(lats), np.concatenate(lons)
 
 
+def axis_deg(lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
+    """Direction of a line at each of its points, as an axis in 0..180 degrees (a line has
+    no forward or backward). Central differences along the point order."""
+    if lat.size < 2:
+        return np.zeros(lat.size)
+    dy = np.gradient(lat)
+    dx = np.gradient(lon) * np.cos(np.radians(lat))
+    return np.degrees(np.arctan2(dx, dy)) % 180.0
+
+
 def score(
     slick_lat: np.ndarray,
     slick_lon: np.ndarray,
@@ -138,13 +148,16 @@ def score(
     age_s: np.ndarray,
     base_m: float = 500.0,
     speed_error_ms: float = 2 * drift.MEASURED_CURRENT_ERROR_MS,
+    max_angle_deg: float = 25.0,
 ) -> dict:
     """How much of the slick lies on a drifted ship track?
 
     A slick point is "explained" when a track point lies within its tolerance: `base_m`
     (slick width, AIS and image geolocation) plus `speed_error_ms` times the age of that
     track point (the drift forecast gets worse with time; two standard deviations of the
-    measured current error by default).
+    measured current error by default), and the slick runs along the track there, within
+    `max_angle_deg`. Without the direction test every ship that merely crosses a slick
+    would "explain" a good part of it.
 
     Returns coverage (0..1), the mean distance of the explained points, and the age range
     of the track points that explain the slick (how long before the image the ship passed).
@@ -162,6 +175,9 @@ def score(
     )
     tolerance = base_m + speed_error_ms * age_s
     ratio = dist / tolerance[None, :]
+    turn = np.abs(axis_deg(slick_lat, slick_lon)[:, None] - axis_deg(line_lat, line_lon)[None, :])
+    turn = np.minimum(turn, 180.0 - turn)
+    ratio = np.where(turn <= max_angle_deg, ratio, np.inf)
     best = np.argmin(ratio, axis=1)
     rows = np.arange(slick_lat.size)
     explained = ratio[rows, best] <= 1.0
@@ -176,6 +192,66 @@ def score(
     }
 
 
+def drift_tracks(
+    tracks: dict[str, dict],
+    forcing: drift.Forcing,
+    t_image: float,
+    windage: float = 0.0,
+    min_fixes: int = 5,
+) -> list[dict]:
+    """Densify every track and carry it to the image time. Done once per image, so many
+    slicks (or shifted control slicks) can then be scored cheaply."""
+    prepared = []
+    for mmsi, track in tracks.items():
+        if track["t"].size < min_fixes:
+            continue
+        dense = densify(track)
+        lat, lon = drift.advect_points(
+            forcing, dense["lat"], dense["lon"], dense["t"], t_image, windage
+        )
+        prepared.append(
+            {
+                "mmsi": mmsi,
+                "ship_type": track.get("ship_type") or "unknown",
+                "length_m": track.get("length_m"),
+                "fixes": int(track["t"].size),
+                "age_s": t_image - dense["t"],
+                "drifted_lat": lat,
+                "drifted_lon": lon,
+                "track_lat": dense["lat"],
+                "track_lon": dense["lon"],
+            }
+        )
+    return prepared
+
+
+def rank_prepared(
+    prepared: list[dict], slick_lat: np.ndarray, slick_lon: np.ndarray, t_image: float
+) -> list[dict]:
+    """Score drifted tracks against one slick and sort, best first.
+
+    Every vessel gets two scores: with drift, and with the raw track (no drift), so the
+    contribution of the drift model is visible and not assumed.
+    """
+    leads = []
+    for v in prepared:
+        with_drift = score(slick_lat, slick_lon, v["drifted_lat"], v["drifted_lon"], v["age_s"])
+        raw = score(slick_lat, slick_lon, v["track_lat"], v["track_lon"], v["age_s"])
+        hit = with_drift["coverage"] > 0
+        leads.append(
+            {
+                **v,
+                "vessel": pseudonym(v["mmsi"]),
+                "coverage": with_drift["coverage"],
+                "coverage_without_drift": raw["coverage"],
+                "mean_distance_m": with_drift["mean_distance_m"],
+                "passed_from": t_image - with_drift["oldest_age_s"] if hit else None,
+                "passed_to": t_image - with_drift["youngest_age_s"] if hit else None,
+            }
+        )
+    return sorted(leads, key=lambda v: (-v["coverage"], v["mean_distance_m"] or 9e9))
+
+
 def rank_vessels(
     tracks: dict[str, dict],
     slick_lat: np.ndarray,
@@ -185,39 +261,6 @@ def rank_vessels(
     windage: float = 0.0,
     min_fixes: int = 5,
 ) -> list[dict]:
-    """Score every vessel and sort by how much of the slick its drifted track explains.
-
-    Every vessel gets two scores: with drift, and with the raw track (no drift), so the
-    contribution of the drift model is visible and not assumed.
-    """
-    leads = []
-    for mmsi, track in tracks.items():
-        if track["t"].size < min_fixes:
-            continue
-        dense = densify(track)
-        age = t_image - dense["t"]
-        lat, lon = drift.advect_points(
-            forcing, dense["lat"], dense["lon"], dense["t"], t_image, windage
-        )
-        with_drift = score(slick_lat, slick_lon, lat, lon, age)
-        raw = score(slick_lat, slick_lon, dense["lat"], dense["lon"], age)
-        hit = with_drift["coverage"] > 0
-        leads.append(
-            {
-                "vessel": pseudonym(mmsi),
-                "mmsi": mmsi,
-                "ship_type": track.get("ship_type") or "unknown",
-                "length_m": track.get("length_m"),
-                "fixes": int(track["t"].size),
-                "coverage": with_drift["coverage"],
-                "coverage_without_drift": raw["coverage"],
-                "mean_distance_m": with_drift["mean_distance_m"],
-                "passed_from": t_image - with_drift["oldest_age_s"] if hit else None,
-                "passed_to": t_image - with_drift["youngest_age_s"] if hit else None,
-                "drifted_lat": lat,
-                "drifted_lon": lon,
-                "track_lat": dense["lat"],
-                "track_lon": dense["lon"],
-            }
-        )
-    return sorted(leads, key=lambda v: (-v["coverage"], v["mean_distance_m"] or 9e9))
+    """Score every vessel and sort by how much of the slick its drifted track explains."""
+    prepared = drift_tracks(tracks, forcing, t_image, windage, min_fixes)
+    return rank_prepared(prepared, slick_lat, slick_lon, t_image)
