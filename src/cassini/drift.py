@@ -150,6 +150,7 @@ def simulate(
     is_land: LandTest | None = None,
     output_every_s: float = 3600.0,
     seed: int = 0,
+    backward: bool = False,
 ) -> DriftResult:
     """Release `n` particles around (lat0, lon0) at `t0` and drift them for `hours`.
 
@@ -157,7 +158,14 @@ def simulate(
     A particle that moves onto land stops at its last position at sea (beached); with
     `params.refloat_half_life_h` set it can wash off again later.
     A particle that leaves the forcing grid is frozen and marked OUT_OF_DOMAIN.
+
+    `backward=True` runs time in reverse from `t0`: where could something seen at
+    (lat0, lon0) have come from? The random walk makes the answer a cloud, as it should:
+    mixing cannot be undone. Use it without a staged release.
     """
+    if backward and release_hours > 0:
+        raise ValueError("a backward run starts from one observation time")
+    sign = -1.0 if backward else 1.0
     rng = np.random.default_rng(seed)
     r = release_radius_m * np.sqrt(rng.uniform(0, 1, n))
     ang = rng.uniform(0, 2 * np.pi, n)
@@ -189,7 +197,7 @@ def simulate(
         refloat_p = 1.0 - 0.5 ** (dt_s / (params.refloat_half_life_h * 3600.0))
 
     for i in range(steps):
-        t = t0 + i * dt_s
+        t = t0 + sign * i * dt_s
         if refloat_p > 0:
             ashore = np.flatnonzero(status == BEACHED)
             status[ashore[rng.uniform(0, 1, ashore.size) < refloat_p]] = AFLOAT
@@ -199,8 +207,8 @@ def simulate(
         if active.any():
             uc, vc, uw, vw = forcing.sample(t, lat[active], lon[active])
             w = windage[active]
-            dx = (uc + w * (uw * cos_t - vw * sin_t)) * dt_s
-            dy = (vc + w * (uw * sin_t + vw * cos_t)) * dt_s
+            dx = sign * (uc + w * (uw * cos_t - vw * sin_t)) * dt_s
+            dy = sign * (vc + w * (uw * sin_t + vw * cos_t)) * dt_s
             dx += rng.normal(0, step_sigma, dx.shape)
             dy += rng.normal(0, step_sigma, dy.shape)
             dlat, dlon = metres_to_degrees(dx, dy, lat[active])
@@ -215,17 +223,17 @@ def simulate(
             lat[idx[move]], lon[idx[move]] = new_lat[move], new_lon[move]
             status[idx[hit]] = BEACHED
             first = idx[hit][np.isnan(beached_at[idx[hit]])]
-            beached_at[first] = t + dt_s
-            ev_t.append(np.full(hit.sum(), t + dt_s))
+            beached_at[first] = t + sign * dt_s
+            ev_t.append(np.full(hit.sum(), t + sign * dt_s))
             ev_lat.append(lat[idx[hit]].copy())
             ev_lon.append(lon[idx[hit]].copy())
             ev_idx.append(idx[hit])
             status[idx[left]] = OUT_OF_DOMAIN
         if (i + 1) % keep == 0 or i == steps - 1:
-            out_t.append(t + dt_s)
+            out_t.append(t + sign * dt_s)
             out_lat.append(lat.copy())
             out_lon.append(lon.copy())
-            out_state.append(snapshot(t + dt_s))
+            out_state.append(snapshot(t + sign * dt_s))
 
     return DriftResult(
         times=np.array(out_t),

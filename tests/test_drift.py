@@ -175,3 +175,22 @@ def test_state_history_tracks_release_and_stranding():
     assert r.state.shape == r.lat.shape
     assert (r.state[0] == drift.NOT_RELEASED).mean() > 0.9
     assert (r.state[-1] == drift.BEACHED).all()
+
+
+def test_backward_run_returns_to_where_the_forward_run_started():
+    f = uniform_forcing(u_cur=0.3, v_cur=-0.1, u_wind=6.0, v_wind=4.0)
+    fwd = drift.simulate(f, 45.0, 36.5, 0.0, hours=12, params=STILL, n=10, release_radius_m=0.0)
+    end_lat, end_lon = float(fwd.lat[-1][0]), float(fwd.lon[-1][0])
+    back = drift.simulate(
+        f,
+        end_lat,
+        end_lon,
+        12 * 3600.0,
+        hours=12,
+        params=STILL,
+        n=10,
+        release_radius_m=0.0,
+        backward=True,
+    )
+    assert back.times[-1] == 0.0
+    assert drift.distance_m(45.0, 36.5, back.lat[-1], back.lon[-1]).max() < 50
