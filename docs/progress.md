@@ -143,3 +143,8 @@ worked and what didn't, next step.
   of 2,000 paired trajectories, changing only the wind grid selection moved
   the median endpoint 4.86 km at 48 hours.
   [Forcing sensitivity review](ideas/kerch-forcing-review.md).
+- Ran a 96-hour Kerch coastal sensitivity check using both Natural Earth and
+  ESA WorldCover on the same 0.2° forcing grid. Blagoveshchenskaya moved
+  from third to first at the 6 km match radius when using WorldCover.
+  The 3 km WorldCover rank also changed with wind selection. Recorded the
+  offshore data access path and the miss at reported Anapa.

@@ -89,6 +89,9 @@ replay was reported in Discord. This audit verified the catalogue window and
 published comparator and verified the historical fields returned by the two
 APIs used by the branch. In a paired open-water run, land versus sea wind-cell
 selection shifted particle locations by a median of 4.86 km at 48 hours.
+In a second run with coarser forcing, changing the shoreline mask changed
+the top site, and the 3 km site match made the ranking sensitive to the
+wind selection too. Show the candidate group and the settings used to rank it.
 [Independent forcing sensitivity review](kerch-forcing-review.md)
 [NOAA incident record](https://incidentnews.noaa.gov/incident/10889)
 [Copernicus Marine product and dataset coverage](https://data.marine.copernicus.eu/product/BLKSEA_ANALYSISFORECAST_PHY_007_001/services)

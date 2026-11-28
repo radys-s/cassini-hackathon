@@ -39,11 +39,66 @@ paired particles remained in the grid at both checkpoints.
 | 24 | 1.42 km | 2.57 km |
 | 48 | 4.86 km | 7.31 km |
 
-This measures sensitivity to the weather cell-selection rule. The next
-decision-relevant check is whether the preferred coastal inspection segments
-change when the same two wind rules run with the replay's 50 m coastal
-mask and complete domain. Give each forcing configuration a separate cache
-and retain the request and returned location for each grid cell.
+This measures sensitivity to the weather cell-selection rule. Give each
+forcing configuration a separate cache and retain the request and returned
+location for each grid cell.
+
+## Coastal-priority comparison
+
+Repeated the paired simulation for 96 hours on the Natural Earth shoreline
+fallback. The grid is 104 locations from 44.3–45.7°N and 35.7–38.1°E at
+0.2° spacing, fetched in two equal row-major batches with the same fields
+and units above. Each batch returned 120 hourly steps for 15–19 December
+2024, and the timestamps matched across all three feeds. Both runs used
+seed 0, a 24-hour release, the model's default windage range and each
+named site’s 6 km match radius. Rankings use the share of modeled particles
+stranding within a site's radius.
+
+| Named site | Land-selected wind | Sea-selected wind |
+|---|---:|---:|
+| Veselovka | 27.10% | 18.75% |
+| Volna | 13.90% | 11.15% |
+| Blagoveshchenskaya | 1.20% | 8.60% |
+| Vityazevo, Anapa, Cape Takil and Tuzla Island | 0% each | 0% each |
+
+The top three ranks were stable in this pair of runs, but the
+Blagoveshchenskaya share grew by 7.40 percentage points. Every particle
+stranded somewhere in both runs. The reported oiling near Anapa is a
+counterexample to interpreting a zero as evidence of safety. The branch's
+Natural Earth fallback and the choice of this coarse forcing grid limit
+the shoreline experiment. Shares describe simulated particles and cannot
+be treated as a chance of real-world coastal exposure.
+[Natural Earth coastline fallback](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_land.geojson)
+[NOAA incident reports](https://incidentnews.noaa.gov/incident/10889)
+
+Downloaded the same branch's ESA WorldCover 2021 shoreline method on the
+smaller test domain. The cached water mask had 2,800 × 4,800 cells. The
+published WorldCover 10 m classes were resampled by mode to 0.0005°
+(roughly 50 m), and the model classified the release point as water.
+On this Windows host, GDAL streaming failed certificate validation.
+Using a Python HTTPS range reader with the Windows trust store and passing
+its opener to Rasterio preserved TLS verification and completed the fetch.
+[ESA WorldCover source](https://planetarycomputer.microsoft.com/dataset/esa-worldcover)
+
+Kept the forcing, release, sample size and seed fixed and repeated the run
+using the 50 m mask. Evaluated both 3 km and 6 km site matches on the same
+particle outputs. The numbers in parentheses are simulated particle shares.
+
+| Coastline | Match radius | Land-selected wind, top three | Sea-selected wind, top three |
+|---|---:|---|---|
+| Natural Earth | 6 km | Veselovka (27.10%), Volna (13.90%), Blagoveshchenskaya (1.20%) | Veselovka (18.75%), Volna (11.15%), Blagoveshchenskaya (8.60%) |
+| WorldCover | 6 km | Blagoveshchenskaya (30.65%), Volna (12.45%), Veselovka (11.65%) | Blagoveshchenskaya (38.45%), Volna (10.50%), Veselovka (8.15%) |
+| WorldCover | 3 km | Volna (4.80%), Blagoveshchenskaya (3.90%), Veselovka (2.65%) | Blagoveshchenskaya (11.05%), Volna (3.70%), Veselovka (2.25%) |
+
+At 6 km, changing the shoreline moved Blagoveshchenskaya from third to
+first for both wind settings. At 3 km with WorldCover, changing the wind
+cell selection also changed the top site. This is a stress test with
+coarser forcing than the team's main replay. Within this test the same
+three sites remained candidates, and their ordering varied. Anapa had
+zero matches in every tested configuration despite NOAA's reported
+oiling near it. Show the leading group and observed reports alongside
+the sensitivities. Avoid treating the leading site as a robust decision
+until the main replay reproduces the comparison on its full grid.
 
 ## Demo claims
 
