@@ -1,5 +1,5 @@
-"""Chance check for one slick: how often does a copy of it, moved to water where nothing
-was detected, find a ship that fits as well as the best ship fits the real slick?
+"""Chance check for one slick: how often does a copy of it, moved to other open
+water nearby, find a ship that fits as well as the best ship fits the real slick?
 
     uv run scripts/slick_chance.py            # every slick the map view shows
     uv run scripts/slick_chance.py 3163202    # one detection

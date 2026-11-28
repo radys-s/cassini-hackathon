@@ -494,7 +494,7 @@ function openSlick() {
     const n = c.chance.as_good, of = c.chance.of;
     const share = Math.round(100 * n / of);
     $('hero').insertAdjacentHTML('beforeend', `<p class="ref ${share >= 10 ? 'weak' : ''}"><b>Chance check: ${n} of ${of}.</b> `
-      + `We copied this slick to ${of} places 8 to 20 km away where nothing was detected and ranked the same ships again. `
+      + `We copied this slick to ${of} places of open water 8 to 20 km away and ranked the same ships again. `
       + (n === 0 ? `No copy found a ship fitting as well as Ship A fits here.`
         : `${n} ${n === 1 ? 'copy' : 'copies'} (${share} %) found a ship fitting at least as well as Ship A fits here${share >= 10 ? ', so local traffic alone often produces a fit like this one' : ''}.`) + `</p>`);
   }
@@ -567,6 +567,7 @@ function openFish() {
 function open(p) {
   if (!ready) { waiting = p; return; }
   spin = false; place = p; pick = null; revealed = false; passIndex = 0;
+  $('list').scrollTop = 0; // a case picked far down the list must open at Ship A
   resetLayers(); tip(null); drawOverview();
   $('where').textContent = p.name; $('back').style.visibility = 'visible'; showBase(p.kind + p.i);
   if (p.kind === 'port') {
