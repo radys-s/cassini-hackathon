@@ -75,6 +75,8 @@ CASES = {
         "end": "2024-03-01",
         "step_deg": 0.25,
         "coast_res_deg": 0.002,
+        "map_hours": 528.0,
+        "wide_view": True,
         "releases": [
             # The barge lodged on a reef 150-200 m south of Cove, south-west Tobago (TEMA via
             # Noonsite; CEDRE). The release point is put 1 km off that shore so that the

@@ -180,7 +180,10 @@ def score(
     dist = drift.distance_m(
         slick_lat[:, None], slick_lon[:, None], line_lat[None, :], line_lon[None, :]
     )
-    tolerance = base_m + speed_error_ms * age_s
+    # A track point later than the image cannot have laid the slick; without the clip a
+    # negative age would give a negative tolerance and a false match at any distance.
+    tolerance = base_m + speed_error_ms * np.clip(age_s, 0.0, None)
+    dist = np.where(age_s[None, :] >= 0, dist, np.inf)
     ratio = dist / tolerance[None, :]
     if slick_axis is None:
         slick_axis = axis_deg(slick_lat, slick_lon)

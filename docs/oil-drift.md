@@ -5,7 +5,7 @@ core: a cloud of particles moved by the sea-surface current and the wind. This p
 what was built, how to run it, what the checks against reality showed (including the one
 the model failed), and what must not be claimed.
 
-Status: working historical replay with an interactive map. Branch `honza/oil-drift`.
+Status: working historical replay with an interactive map, merged to `main`.
 
 ![Replay map](assets/drift-kerch-replay.jpg)
 
@@ -34,6 +34,9 @@ needs internet).
   with a half-life of 1, 6 or 24 hours, the way NOAA's GNOME model treats shorelines
   ([GNOME technical documentation](https://repository.library.noaa.gov/view/noaa/2620/noaa_2620_DS1.pdf)).
 - "Oil arrives at a place" means 0.5 % of all particles are ashore within 6 km of it.
+  With the current error switched on, those first particles are the ones whose error
+  happens to point at that beach, so this is an earliest plausible arrival, not the
+  middle of the forecast.
 
 Code: `src/cassini/drift.py` (model), `src/cassini/drift_data.py` (inputs),
 `src/cassini/drift_obs.py` (radar). 27 tests cover the drift modules.
@@ -190,7 +193,39 @@ without that, a second case was fixed in writing before it was run.
   Counted as failure: fewer than 4 variants arrive, or all arrivals are more than 3 days
   from 26 February. Either outcome is reported here unchanged.
 
-**Outcome:** BLIND_OUTCOME
+**Outcome: the case failed the criterion as written.** Oil arrives at Lagun in 2 of 8
+variants (4 were required) and at Sorobon in 1 of 8. The two variants that reach Lagun do
+so on 26 February between 11:10 and 14:40 UTC, the reported day; the one that reaches
+Sorobon does so on 29 February.
+
+| Place | Variants arriving | Model: oil arrives (UTC) **predicted** | **Reported** |
+|---|---|---|---|
+| Lagun (Bonaire) | 2 / 8 | 26 Feb 11:10 to 14:40 | 26 Feb |
+| Sorobon (Bonaire) | 1 / 8 | 29 Feb 00:30 | 26 Feb |
+
+Changes needed to run the case at all, none of them made after seeing a result: a grid
+step and a coastline resolution per case (the domain is 15 times wider than Kerch).
+
+Looked at afterwards, and therefore not part of the test:
+
+- In every variant some particles strand within 6 km of Lagun, but in six variants they
+  are fewer than 0.5 % of all particles (0.15-0.45 %). Most of the oil strands on the way
+  or is still at sea after 22 days.
+- With a 30 km radius around the middle of Bonaire, 7 of 8 variants pass the 0.5 % rule,
+  with arrivals between 23 and 27 February.
+- The 0.5 % rule was set for a one-day release 60 km from the coast. For a three-week leak
+  830 km away it is strict. We do not get to change it after the fact; a rule based on
+  particles per kilometre of coast would be the thing to pre-register next time.
+
+![Tobago blind case, 26 February 12:00 UTC](assets/drift-tobago-blind.jpg)
+
+Map: `uv run scripts/drift_map.py --case tobago2024`, then open
+`data/drift/tobago2024/demo.html`.
+
+What this second case supports: the model carries the oil 830 km in the right direction
+and reaches Bonaire in the right week in every variant, on the reported day in the two that
+count. What it does not support: a claim that the 8-variant vote is a dependable arrival
+forecast at this range.
 
 ## What changed during the night, and why
 
