@@ -389,11 +389,12 @@ real-data run could only add a number without meaning.
 
 ### What the simulation says
 
-With a drift error of 0.09 m/s, a pass that is a few hours old is uncertain by one to
-several kilometres, and in these lanes several ships have sailed the same stretch within
-that distance. The limit is information, not code: public AIS plus a drift model cannot
-name the source of a slick older than a few hours in water this busy, even under
-favourable assumptions. What still can work is evidence that does not depend on drift:
-a ship at the head of the slick in the same image, or a second observation. The planted
-test is optimistic (straight fresh lines, AIS on, error model correct) and validates no
-real detection.
+Scope of the claim: **these two scorers left the source ambiguous in this simulated
+setup** (Danish traffic of five days, a drift error of 0.09 m/s, straight fresh lines).
+The 47 of 200 is a development number, not a held-out one. A plausible reason is that a
+pass a few hours old is uncertain by one to several kilometres while several ships sailed
+the same stretch within that distance, but the simulation does not prove a general limit:
+another score, other waters or a better current product could do better. Evidence that
+does not depend on drift is not tested by it: a ship at the head of the slick in the same
+image, or a second observation. The planted test is optimistic (AIS on, error model
+correct) and validates no real detection.
