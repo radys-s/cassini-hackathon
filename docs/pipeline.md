@@ -28,3 +28,6 @@ The atlas packaging step may fetch basemap assets during build.
 
 The full rebuild needs the case inputs listed by the preflight. The Turów chain fetches
 the Sentinel-2 pair, computes NDVI and writes the change-review queue.
+
+The desk rebuild preflight requires all seven displayed 12-hour survey files so
+a partial survey cache cannot replace the checked-in desk with fewer replay days.

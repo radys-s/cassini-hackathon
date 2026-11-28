@@ -287,7 +287,7 @@ def app_steps() -> list[Step]:
         Step(
             name="build-desk",
             script="scripts/build_desk.py",
-            needs=("data/slicks/survey-*-12h.json",),
+            needs=tuple(f"data/slicks/survey-{date}-12h.json" for date in PAGE_DAYS),
             always=True,
             note="writes app/index.html, app/other.html, app/kerch.html and app/atlas.html",
         ),

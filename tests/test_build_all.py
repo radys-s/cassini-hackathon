@@ -102,3 +102,15 @@ def test_survey_day_that_feeds_the_chance_table_has_every_lookback():
     for hours in ba.LOOKBACKS:
         assert f"survey-{ba.CHANCE_DAY}-{hours}h" in names
     assert not any(n.startswith("survey-2024-06-24-2h") for n in names)
+
+
+def test_desk_preflight_requires_every_displayed_survey(tmp_path, monkeypatch):
+    monkeypatch.setattr(ba, "ROOT", tmp_path)
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts/build_desk.py").touch()
+    folder = tmp_path / "data/slicks"
+    folder.mkdir(parents=True)
+    for date in ba.PAGE_DAYS[:-1]:
+        (folder / f"survey-{date}-12h.json").touch()
+    desk = ba.app_steps()[0]
+    assert desk.missing() == [f"data/slicks/survey-{ba.PAGE_DAYS[-1]}-12h.json"]
