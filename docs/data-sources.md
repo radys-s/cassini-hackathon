@@ -110,11 +110,19 @@ Sentinel cheat sheet:
 
 - **Slick detections:** SkyTruth Cerulean API, collection `public.slick_plus`
   (`https://api.cerulean.skytruth.org`), machine detections on Copernicus Sentinel-1.
-  No key. Terms to be checked before public reuse; only counts are quoted.
+  No key. No licence found (the API page says "free access"); credit "Slick detections:
+  SkyTruth Cerulean (built on Copernicus Sentinel-1)", quote counts and derived results,
+  do not republish raw geometries, and email SkyTruth before the repo goes public.
 - **AIS:** Danish Maritime Authority historical AIS, daily zip files, e.g.
   `https://s3.eu-central-1.amazonaws.com/aisdata.ais.dk/2024/aisdk-2024-05-19.zip`
   (931,461,281 bytes, SHA-256 `0df413d8...26bd3e51`, full hashes in `docs/slick-leads.md`).
-  Vessel identities are pseudonymised in every output.
+  Vessel identities are pseudonymised in every output. Licence: Danish public data
+  (PSI Act no. 596 of 24 Jun 2005), attribution "Contains AIS data from the Danish
+  Maritime Authority, used under the conditions for the use of Danish public data."
+  (terms page not readable by script; checked via dma.dk/safety-at-sea/navigational-information/ais-data).
+- **Live AIS (Finnish waters):** Fintraffic Digitraffic marine API
+  `https://meri.digitraffic.fi/api/ais/v1/locations`, no key, CC BY 4.0, recorded by
+  `scripts/ais_record.py` from Sat 28 Nov.
 
 ## Sentinel-2 before/after pairs (`scripts/s2_pair.py`)
 

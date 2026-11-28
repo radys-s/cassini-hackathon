@@ -9,15 +9,26 @@ Lines marked TO FILL need a human; nothing there may be invented.
 **Satellite slick alerts often name a suspect ship. Second Look tells the inspector
 whether that name is better than a guess, before anyone boards.**
 
-Value, true even with today's negative result: it saves inspections and prevents
-detentions based on names that carry no information. TO FILL from a mentor: the cost of
-one detailed port state inspection (do not invent it).
+Value, true even with today's negative result: it saves inspections and aircraft
+sorties, and prevents detentions based on names that carry no information. No official
+cost of an inspection exists that we found; Paris MoU lists give detention durations in
+days. Only if needed, as an industry estimate: a detained ship loses roughly a day's
+charter, about USD 10-18k at low-end rates (Survitec paper via Maritime Executive).
+Better: ask the mentor.
 
 - User: the officer who decides whether to inspect a ship at its next port after an
   illegal-discharge alert (national pollution authority, port state control).
-  Illegal ship-source discharge is an EU offence (Directive 2005/35/EC as amended by
-  2009/123/EC; TO CHECK the consolidated text before citing). TO CHECK who acts on an
-  alert: in Denmark pollution surveillance sits with the defence forces.
+  Citable wording: "Illegal discharge of polluting substances from ships is an
+  infringement under EU law (Directive 2005/35/EC, as amended by Directive (EU)
+  2024/3101), with criminal penalties under Directive (EU) 2024/1203." (Check article
+  wording by hand on EUR-Lex before quoting an article.)
+- First realistic user: Denmark. EMSA sends CleanSeaNet alerts to the Navy Command's
+  Maritime Assistance Service (Joint Operations Centre); the air force flies surveillance
+  (ITOPF country profile). Pain: the Danish National Audit Office (Jan 2024) found the
+  Defence Ministry not fully capable of marine pollution response. Press headline only
+  (Ingeniøren, Apr 2025): "oil alarms in Danish waters are never investigated". Alerts
+  exceed response capacity, so a check on which names deserve action has a buyer.
+  Czechia is landlocked: no Czech user; say so if asked.
 - We do not detect slicks. We sit after the detectors (EMSA CleanSeaNet, SkyTruth
   Cerulean) and before the boarding decision, on the attribution step only.
 - What is new: a false-match rate measured against a null, the same matching run on
@@ -92,12 +103,13 @@ Backup: a 90 s screen recording of steps 1-3, uploaded unlisted, link on TAIKAI.
 | "Per-slick rate?" | Not yet. At most 8 controls per slick is too few; the rate is per group of slicks. Next: 100+ shifts and rotations per slick. |
 | "Is the drift model good?" | The 95 % circle held 88-100 % on held-out dates (same buoys, n = 15-25), and on calm buoys it does not beat "stays put". We say so. |
 | "Galileo?" | Not used. Copernicus only. |
-| "What did you build this weekend?" | All code in this repo, written from Fri 19:00 (TO CHECK before submitting). Public data: Cerulean API, Danish Maritime Authority AIS, Copernicus Marine, Open-Meteo. |
+| "What did you build this weekend?" | Git: first commit Fri 20:08 CET, every file in scripts/ and src/cassini/ added after 19:00. Each author confirms in one line (TO FILL). Public data: Cerulean API, Danish Maritime Authority AIS, Copernicus Marine, Open-Meteo. |
+| "Can you show this data?" | Danish AIS: "Contains AIS data from the Danish Maritime Authority, used under the conditions for the use of Danish public data." Vessels shown as pseudonyms. Cerulean: no licence found; credit "Slick detections: SkyTruth Cerulean (built on Copernicus Sentinel-1)", show derived results, do not republish raw geometries. |
 
 ## Before submitting (owners TO FILL)
 
 - Mentor sentence (Tomáš, today).
 - Roles, bios, coordinator on TAIKAI.
-- Reuse terms of Danish AIS and Cerulean data: check and record in `docs/data-sources.md`.
+- Cerulean licence: email SkyTruth before the repo goes public.
 - The desk UI shows the slick flow only; other leads move to one tab.
 - Video recorded Saturday night; TAIKAI marked complete by Sun 13:30.
