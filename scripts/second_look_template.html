@@ -157,7 +157,8 @@
       Zone = the archived Conservation Zone from the study files (study geometry, not a legal reconstruction).
       Adapted from Paolo et al., CC BY 4.0.</figcaption></figure>
   <table id="zone-table"></table>
-  <h3 style="font-size:14px;margin:0 0 4px">What would turn a cell into a case</h3>
+  <div id="zone-events"></div>
+  <h3 style="font-size:14px;margin:0 0 4px">What would turn a cell or a record into a case</h3>
   <ul style="margin:0 0 14px;padding-left:18px">
     <li>Timestamped single detections instead of a five-year grid</li>
     <li>AIS for the same hours, and the vessel's authorisation</li>
@@ -175,6 +176,8 @@
     ECMWF wind via Open-Meteo.</p>
   <p>Zone module: Paolo et al., <a href="https://doi.org/10.1038/s41586-023-06825-8">Nature (2024)</a>, analysis
     archive <a href="https://doi.org/10.6084/m9.figshare.24309475.v4">figshare</a>, CC BY 4.0.</p>
+  <p>Event records: <a href="https://globalfishingwatch.org">Global Fishing Watch</a> Events API, apparent
+    fishing events, accessed 2026-11-28, non-commercial terms.</p>
   <p>Historical replay, not a live service. Decisions made on this page stay in this browser.</p>
 </footer>
 
@@ -313,6 +316,35 @@ function renderZone() {
     `cell is about 22 km across, so a positive score in those cells may come from either side. The overlap ` +
     `rule flags ${z.overlap} cells, versus ${z.inside} wholly within the archived zone.`;
   $('zone-img').src = z.figure;
+  if (z.events) {
+    const e = z.events;
+    const tag = (rel, k) => (e.reported[rel] || {})[k] || 0;
+    const line = (label, rel) => `<tr><td>${label}</td>
+      <td>${Object.values(e.reported[rel] || {}).reduce((a, b) => a + b, 0)}</td>
+      <td>${tag(rel, 'no_take')}</td><td>${tag(rel, 'no_take_partial')}</td>
+      <td>${tag(rel, 'other_protected_area')}</td><td>${tag(rel, 'none')}</td></tr>`;
+    $('zone-events').innerHTML = `
+      <h3 style="font-size:14px;margin:8px 0 4px">Record-level check: single events instead of a grid (${e.year})</h3>
+      <p class="lede" style="margin-bottom:10px">An experiment, separate from the slick audit. Public
+        apparent-fishing events from AIS (Global Fishing Watch): ${e.events} events by ${e.vessels} vessels around
+        the same archived study boundary. Each record carries one response position and the bounding box of the
+        track during the event.</p>
+      <table><thead><tr><th>Our test: event bounding-box relation to the archived study boundary</th>
+        <th>Events</th><th colspan="4">Reported by Global Fishing Watch (its own region tags)</th></tr>
+        <tr><th></th><th></th><th>no-take</th><th>partial no-take</th><th>other protected area</th><th>none</th></tr></thead>
+      <tbody>${line('Bounding box wholly inside', 'inside')}
+        ${line('Bounding box overlaps the boundary (path unknown)', 'across')}
+        ${line('Bounding box wholly outside', 'outside')}</tbody></table>
+      <p class="note" style="margin-bottom:16px">Single-point comparator: the response position lies inside the
+        archived boundary for ${e.tagged} events; the bounding box is wholly inside for ${e.inside} of them and
+        overlaps the boundary for ${e.across}. A box is larger than the track, so an overlap leaves the path
+        unknown. The two classifications use different boundary layers and methods (Global Fishing Watch tags
+        use the track points against other protected-area layers), so a disagreement marks where an analyst needs
+        finer records, nothing more. Apparent fishing is a model reading of AIS movement. Permit evidence is
+        unknown here: the public authorisation indicator covers listed high-seas registries only, and a permit
+        conclusion in Gal&aacute;pagos needs Ecuadorian records. No count establishes an offence. Vessel
+        identities are not included in this page.</p>`;
+  }
   $('zone-table').innerHTML = `<thead><tr><th>Zone geometry</th><th>Any overlap</th><th>Wholly inside</th></tr></thead>
     <tbody><tr><td>Archived Conservation Zone (study geometry)</td><td>${z.overlap}</td><td>${z.inside}</td></tr>
     <tr><td>Only its part north of 0.70&deg; N (sensitivity check)</td><td>${z.north_overlap}</td><td>${z.north_inside}</td></tr></tbody>`;

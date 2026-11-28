@@ -141,3 +141,17 @@ Sentinel cheat sheet:
 - **Turów NDVI replay:** same-tile Sentinel-2 L2A scenes `S2B_33UVS_20210724_1_L2A`
   and `S2B_33UVS_20240721_0_L2A`. Red, near infrared and scene classification
   assets were used on a 10 m grid. [Replay evidence](ideas/border-triage.md#verified-historical-replay).
+
+## Global Fishing Watch Events API (apparent-fishing events)
+
+- Endpoint: `https://gateway.api.globalfishingwatch.org/v3/events`, dataset
+  `public-global-fishing-events:latest` (resolved to v5.0 on 2026-11-28).
+- Access: free token (`GFW_API_TOKEN` in `.env`), **non-commercial terms**, attribution to
+  Global Fishing Watch required. Raw responses hold vessel names and stay in the
+  git-ignored `data/gfw/`; outputs use pseudonyms.
+- Used by `scripts/gfw_zone_events.py`. Tested on 2026-11-28: record-level events work;
+  the 4Wings report for `public-global-sar-presence` answered 404 "temporarily
+  unavailable", so radar detections were not obtained from the API.
+- Caveats from the provider: region tags of fishing events are computed from track points;
+  the public authorisation indicator covers listed high-seas/RFMO registries only
+  (https://api-doc.globalfishingwatch.org/our-apis/documentation/docs/v3/general-api-doc/data-caveats).

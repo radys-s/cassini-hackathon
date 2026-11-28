@@ -398,7 +398,23 @@ def zone_module() -> dict | None:
     if not picture.exists():
         print("skip zone module: docs/assets/galapagos-boundary-review.png is missing")
         return None
+    events = None
+    summary = ROOT / "data" / "gfw" / "zone-events-2021.json"
+    if summary.exists():
+        e = json.loads(summary.read_text(encoding="utf-8"))
+        events = {
+            "year": e["year"],
+            "events": e["events"],
+            "vessels": e["vessels"],
+            "tagged": e["position_inside"],
+            "inside": e["of_those_box_wholly_inside"],
+            "across": e["of_those_box_reaches_across"],
+            "reported": e["gfw_reported_tag_by_box_relation"],
+        }
+    else:
+        print("zone module: no data/gfw/zone-events-2021.json, record-level table left out")
     return {
+        "events": events,
         "overlap": 108,
         "crossing": 80,
         "inside": 28,

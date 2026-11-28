@@ -247,3 +247,16 @@ worked and what didn't, next step.
 - The page shows scores only. It draws no slick or control geometry, because the survey
   output keeps none. The 24 June survey JSON came from Tomáš's run (shared in chat), not
   from a rerun on this machine.
+
+## 2026-11-28 Record-level fishing events near the Galápagos zone (experiment)
+
+- `scripts/gfw_zone_events.py` (4 tests): 2021 apparent-fishing events from the Global
+  Fishing Watch Events API around the archived Conservation Zone (study geometry, id 901).
+  2180 events, 100 vessels. Event bounding box wholly inside: 141; overlapping the
+  boundary: 176 (path unknown); wholly outside: 1863. Our single-point comparator puts 274
+  response positions inside, of which 141 have the box wholly inside and 133 overlapping.
+- Global Fishing Watch's own tags are kept as a separate reported classification: none of
+  the 2180 events carries its full no-take tag.
+- Not evidence of any offence: permits are unknown (the public indicator does not cover
+  Ecuadorian licences) and the zone is study geometry. Shown as a small table under
+  module 2 of `app/index.html`, off the rehearsal path.
