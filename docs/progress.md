@@ -206,3 +206,17 @@ worked and what didn't, next step.
   published number. Applied from it: track points later than the image can no longer
   match a slick; "oil arrives" is described as an earliest plausible time; per-slick
   control figures added to `docs/slick-leads.md`.
+
+## 2026-11-28 AIS-labelled Sentinel-2 ship detector (experiment)
+
+- Tomáš asked for ML that improves with more data and a training/testing set from our
+  imagery. `scripts/ship_chips.py` builds 6,108 chips (2,141 ships within 60 s of an AIS
+  fix, 3,967 clear no-AIS water) from 32 clear Sentinel-2 tiles over Danish waters on our
+  four AIS days. `scripts/ship_model.py` trains on May and tests on June. Write-up:
+  `docs/ship-detector.md`.
+- Held-out June, May-set threshold: learned trees 114/116 ships, 26/305 false alarms;
+  brightness rule 113/116, 24/305. At 1 % false alarms on June water: learned 80 %,
+  rule 72 %. Learning curve: 1–2 images fail, 4+ images reach AUC 0.98, flat after.
+- The June false alarms are cloud edges (checked by eye), absent from the cloud-free May
+  training days. Next: training passes from cloudier days, then score the port sweep's
+  no-AIS objects.
