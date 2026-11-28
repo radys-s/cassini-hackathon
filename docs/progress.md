@@ -696,3 +696,14 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
   pleasure craft is the only ship near slick 3652830.
 - Limits: type is self-declared; GFW "other" hides what the vessel is (offshore supply,
   service and possibly tankers). No name, MMSI or IMO is written.
+
+## Sun 29 Nov, 01:15: ship types from the register, not GFW's coarse class (Honza's agent)
+
+- The first pass asked Kystverket's static-info table for a two-day window and got almost
+  nothing, so most non-US ships fell back to GFW's coarse "other". The table is per period
+  of validity: asked for 2020 to today it knows nearly every ship. Now 257 ships come from
+  Kystverket (register description such as "Chemical/Products Tanker"), 106 from NOAA, 8
+  from GFW (marked as an estimate). This replaces the class counts in the previous entry.
+- Best-fitting ship by class over 43 slicks: 14 tanker, 8 passenger, 7 cargo, 7 fishing,
+  3 service, 2 other, 1 pleasure craft, 1 unknown. Still display only; the score is frozen.
+- Card for a selected ship is now a short list (type, pass time, fit, drift).

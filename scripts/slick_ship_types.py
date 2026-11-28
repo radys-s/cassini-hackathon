@@ -10,9 +10,10 @@ does not change any score.
 Sources, in this order:
   US cases      the VesselType code and Length columns of the NOAA MarineCadastre daily file
                 the positions came from (what the ship itself broadcast).
-  other cases   Kystverket Kystdatahuset static information for the MMSI and day (AIS type
-                code and register length; it knows few ships), then Global Fishing Watch
-                vessel identity (coarse class from AIS and registries; needs GFW_API_TOKEN).
+  other cases   Kystverket Kystdatahuset static information for the MMSI (register ship
+                type, AIS type code and length), then Global Fishing Watch vessel identity
+                (class and length from registries or GFW's classifier, shown as an
+                estimate; needs GFW_API_TOKEN).
 
 The type is self-declared by the crew and can be wrong or missing. Ships get the same keys
 (A, B, ...) as in slick_drift_variants.py, so the page can join them. Output:
@@ -28,7 +29,7 @@ import io
 import json
 import sys
 import zipfile
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 
 import requests
@@ -99,26 +100,27 @@ def kind_of_code(code) -> str | None:
 
 
 def kind_of_text(text: str | None) -> str | None:
-    """A register's ship-type description as one of our kinds."""
-    text = (text or "").lower()
-    for word, kind in (
-        ("tanker", "tanker"),
-        ("sail", "sailing"),
-        ("yacht", "pleasure"),
-        ("fish", "fishing"),
-        ("trawl", "fishing"),
-        ("tug", "tug"),
-        ("passenger", "passenger"),
-        ("cargo", "cargo"),
-        ("container", "cargo"),
-        ("bulk", "cargo"),
-    ):
-        if word in text:
+    """A register's or classifier's ship-type description as one of our kinds."""
+    text = (text or "").lower().replace("_", " ")
+    if "non fishing" in text or "gear" in text:  # GFW: not a fishing vessel; a gear buoy
+        return "other"
+    for words, kind in (
+        (("tanker", "lng", "lpg", "gas carrier", "bunker"), "tanker"),
+        (("sail",), "sailing"),
+        (("yacht", "pleasure", "recreation"), "pleasure"),
+        (("fish", "trawl", "seiner", "longline", "purse", "pots and traps", "set gillnet"), "fishing"),
+        (("tug", "towing"), "tug"),
+        (("passenger", "ferry", "cruise"), "passenger"),
+        (("cargo", "container", "bulk", "reefer", "vehicles carrier", "carrier"), "cargo"),
+        (("supply", "offshore", "research", "standby", "patrol", "pilot", "dredg", "seismic",
+          "rescue", "well", "cable", "survey", "support", "anchor handling", "work/repair"), "service"),
+    ):  # fmt: skip
+        if any(word in text for word in words):
             return kind
     return None
 
 
-def described(kind: str | None, length, source: str) -> dict | None:
+def described(kind: str | None, length, source: str, label: str | None = None) -> dict | None:
     try:
         length = round(float(length)) if length not in (None, "", 0, "0") else None
     except (TypeError, ValueError):
@@ -127,7 +129,7 @@ def described(kind: str | None, length, source: str) -> dict | None:
         return None
     return {
         "kind": kind,
-        "label": LABELS[kind] if kind else None,
+        "label": label or (LABELS[kind] if kind else None),
         "length_m": length or None,
         "unlikely": kind in UNLIKELY,
         "source": source,
@@ -154,23 +156,32 @@ def from_noaa(mmsis: set[str], day: datetime) -> dict[str, dict]:
     return found
 
 
-def from_kystverket(mmsis: set[str], day: datetime) -> dict[str, dict]:
+def from_kystverket(mmsis: set[str]) -> dict[str, dict]:
+    """Kystverket's static information for the MMSIs. The table holds one row per ship and
+    period of validity, so it is asked for the whole period it can cover; the last row with
+    a usable type wins. The register's own description is kept as the label."""
     body = {
         "mmsiIds": [int(m) for m in mmsis],
-        "start": f"{day - timedelta(days=1):%Y%m%d}0000",
-        "end": f"{day + timedelta(days=1):%Y%m%d}0000",
+        "start": "202001010000",
+        "end": f"{datetime.now(UTC):%Y%m%d}0000",
     }
     try:
-        reply = requests.post(KYST, json=body, timeout=120)
+        reply = requests.post(KYST, json=body, timeout=180)
         reply.raise_for_status()
         rows = reply.json().get("data") or []
     except (requests.RequestException, ValueError):
         return {}
     found = {}
     for row in rows:
-        kind = kind_of_code(row.get("type")) or kind_of_text(row.get("shiptypelevel5"))
-        info = described(kind, row.get("length"), "AIS and ship register (Kystverket)")
-        if info:
+        text = (row.get("shiptypelevel5") or "").strip() or None
+        kind = kind_of_text(text) or kind_of_code(row.get("type"))
+        info = described(
+            kind,
+            row.get("length"),
+            "AIS and ship register (Kystverket)",
+            label=text if kind else None,
+        )
+        if info and (info["kind"] or str(row["mmsi"]) not in found):
             found[str(row["mmsi"])] = info
     return found
 
@@ -187,19 +198,25 @@ def from_gfw(mmsi: str, token: str) -> dict | None:
         entries = reply.json().get("entries", [])
     except (requests.RequestException, ValueError):
         return None
-    kinds, lengths = set(), set()
+    classes, lengths = set(), set()
     for entry in entries:
         if not any(str(s.get("ssvid")) == mmsi for s in entry.get("selfReportedInfo", [])):
             continue
         for combined in entry.get("combinedSourcesInfo", []):
-            kinds |= {GFW_KINDS.get(s.get("name")) for s in combined.get("shiptypes", [])}
-        lengths |= {r.get("lengthM") for r in entry.get("registryInfo", [])}
-    kinds.discard(None)
+            fine = {c.get("value") for c in combined.get("vesselClassSc", [])}
+            coarse = {c.get("name") for c in combined.get("shiptypes", [])}
+            classes |= fine or coarse
+            lengths |= {c.get("value") for c in combined.get("bestLengthM", [])}
+    classes.discard(None)
     lengths.discard(None)
-    # Two different classes for one MMSI (the number was reused or sources disagree): unknown.
+    # GFW's class comes from registries or from its own classifier. Two different classes for
+    # one MMSI (the number was reused or sources disagree) are left unknown.
+    kinds = {kind_of_text(c) or GFW_KINDS.get(c) or "other" for c in classes}
     kind = kinds.pop() if len(kinds) == 1 else None
+    name = classes.pop().replace("_", " ").capitalize() if len(classes) == 1 else None
+    label = f"{name} (GFW estimate)" if kind and name else None
     length = lengths.pop() if len(lengths) == 1 else None
-    return described(kind, length, "Global Fishing Watch vessel identity")
+    return described(kind, length, "Global Fishing Watch vessel identity (estimate)", label=label)
 
 
 def _load(name: str):
@@ -241,7 +258,7 @@ def main() -> None:
         keys = {str(mmsi): chr(65 + i) for i, (mmsi, _score) in enumerate(ranked[:KEEP])}
         wanted = set(keys)
         us = len(rows[0]) == 6  # NOAA rows; Kystdatahuset rows have twelve columns
-        found = from_noaa(wanted, when) if us else from_kystverket(wanted, when)
+        found = from_noaa(wanted, when) if us else from_kystverket(wanted)
         for mmsi in sorted(wanted - set(found)):
             info = from_gfw(mmsi, token) if token else None
             if info:

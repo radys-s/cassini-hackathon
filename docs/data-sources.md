@@ -155,10 +155,11 @@ Sentinel cheat sheet:
 - **US cases:** `VesselType` and `Length` columns of the NOAA MarineCadastre daily AIS file
   already used for the positions (public domain).
 - **Other cases:** Kystverket Kystdatahuset `ais/statinfo/for-mmsis-time` (NLOD, same as the
-  positions; it knows only a few ships), then Global Fishing Watch vessel identity
-  (`/v3/vessels/search`, dataset `public-global-vessel-identity:latest`; free token,
-  non-commercial terms, attribution required). GFW gives a coarse class only (cargo,
-  passenger, fishing, tanker/bunker, other).
+  positions), asked for 2020 to today because the table has one row per period of validity;
+  it gives the register ship type, the AIS type code and the length. The few ships it does
+  not know come from Global Fishing Watch vessel identity (`/v3/vessels/search`, dataset
+  `public-global-vessel-identity:latest`; free token, non-commercial terms, attribution
+  required), whose class is partly a model estimate and is shown as such.
 - Type and length are self-declared by the crew and can be wrong. Only the class and the
   length are written (`data/slicks/ship-types/`, git-ignored); no name, MMSI or IMO.
 

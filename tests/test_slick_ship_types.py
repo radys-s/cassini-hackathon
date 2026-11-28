@@ -26,6 +26,12 @@ def test_register_text_maps_to_kinds():
     assert st.kind_of_text("Chemical/Products Tanker") == "tanker"
     assert st.kind_of_text("General Cargo Ship") == "cargo"
     assert st.kind_of_text(None) is None
+    assert st.kind_of_text("supply_vessel") == "service"
+    assert st.kind_of_text("Passenger/Ro-Ro Ship (Vehicles)") == "passenger"
+    assert st.kind_of_text("LNG Tanker") == "tanker"
+    assert st.kind_of_text("Trawler") == "fishing"
+    assert st.kind_of_text("NON_FISHING") == "other"
+    assert st.kind_of_text("Work/Repair Vessel") == "service"
 
 
 def test_described_flags_small_private_boats_and_drops_empty_records():
@@ -40,3 +46,9 @@ def test_described_flags_small_private_boats_and_drops_empty_records():
     }
     assert st.described(None, "", "x") is None
     assert st.described(None, 30, "x")["label"] is None
+
+
+def test_described_keeps_a_register_label_over_the_generic_one():
+    assert st.described("tanker", 183, "x", label="Chemical/Products Tanker")["label"] == (
+        "Chemical/Products Tanker"
+    )
