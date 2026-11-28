@@ -346,3 +346,8 @@ worked and what didn't, next step.
   the EOX basemap bundled as mosaics (world z4, Europe z6, both ports z12) and no terrain,
   for places where tile servers are blocked. Edit `scripts/atlas_template.html`, then run
   `build_desk.py` and `atlas_offline.py`; never edit the built pages by hand.
+- Offline map copy: MapLibre is inlined (cold start with no network), and the bundled
+  basemap is finer: world to zoom 6, Europe (12 W to 32 E, 47 to 70 N) to zoom 9, as 2048 px
+  pictures `t<z>-<mx>-<my>.jpg` that the page cuts back into tiles. Those 145 pictures
+  (58 MB) are git-ignored; `uv run scripts/atlas_offline.py` downloads them (about 10 min).
+
