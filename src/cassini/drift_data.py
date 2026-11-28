@@ -170,3 +170,76 @@ def land_mask(bbox: tuple[float, float, float, float], geojson_path: Path):
         return shapely.contains_xy(land, np.asarray(lon), np.asarray(lat))
 
     return is_land
+
+
+WORLDCOVER_SOURCE = (
+    "ESA WorldCover 2021 v200 (10 m land cover from Sentinel-1 and Sentinel-2, CC BY 4.0) "
+    "via Microsoft Planetary Computer"
+)
+WORLDCOVER_WATER = 80
+
+
+def raster_land_test(water: np.ndarray, bbox: tuple[float, float, float, float]):
+    """`is_land(lat, lon)` from a boolean water raster (row 0 = north) covering `bbox`.
+    Points outside the raster count as sea."""
+    height, width = water.shape
+    res_y = (bbox[3] - bbox[1]) / height
+    res_x = (bbox[2] - bbox[0]) / width
+
+    def is_land(lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
+        row = np.floor((bbox[3] - np.asarray(lat)) / res_y).astype(int)
+        col = np.floor((np.asarray(lon) - bbox[0]) / res_x).astype(int)
+        inside = (row >= 0) & (row < height) & (col >= 0) & (col < width)
+        out = np.zeros(np.shape(lat), dtype=bool)
+        out[inside] = ~water[row[inside], col[inside]]
+        return out
+
+    return is_land
+
+
+def fetch_worldcover_water(
+    bbox: tuple[float, float, float, float], cache: Path, res_deg: float = 0.0005
+) -> np.ndarray:
+    """Boolean water raster for `bbox` from ESA WorldCover, resampled (mode) to `res_deg`
+    (0.0005 deg ~ 50 m). Open sea without a WorldCover tile counts as water. Cached as .npy.
+    """
+    if cache.exists():
+        return np.load(cache)
+    import planetary_computer
+    import rasterio
+    from pystac_client import Client
+    from rasterio.enums import Resampling
+    from rasterio.transform import from_bounds
+    from rasterio.vrt import WarpedVRT
+
+    width = round((bbox[2] - bbox[0]) / res_deg)
+    height = round((bbox[3] - bbox[1]) / res_deg)
+    transform = from_bounds(*bbox, width, height)
+    client = Client.open(
+        "https://planetarycomputer.microsoft.com/api/stac/v1",
+        modifier=planetary_computer.sign_inplace,
+    )
+    items = client.search(
+        collections=["esa-worldcover"],
+        bbox=bbox,
+        query={"esa_worldcover:product_version": {"eq": "2.0.0"}},
+    ).items()
+    cover = np.zeros((height, width), dtype=np.uint8)  # 0 = no data = open sea
+    for item in items:
+        with (
+            rasterio.open(item.assets["map"].href) as src,
+            WarpedVRT(
+                src,
+                crs="EPSG:4326",
+                transform=transform,
+                width=width,
+                height=height,
+                resampling=Resampling.mode,
+            ) as vrt,
+        ):
+            part = vrt.read(1)
+        cover = np.where(part > 0, part, cover)
+    water = (cover == WORLDCOVER_WATER) | (cover == 0)
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    np.save(cache, water)
+    return water

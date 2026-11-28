@@ -75,3 +75,11 @@ def test_land_mask_reads_polygons_inside_the_bbox(tmp_path):
     is_land = drift_data.land_mask((36.0, 43.0, 39.0, 46.0), path)
     got = is_land(np.array([44.5, 44.5, 45.5]), np.array([37.5, 36.5, 37.5]))
     assert got.tolist() == [True, False, False]
+
+
+def test_raster_land_test_reads_the_right_cell_and_treats_outside_as_sea():
+    water = np.array([[True, False], [True, True]])  # north-east cell is land
+    is_land = drift_data.raster_land_test(water, (36.0, 45.0, 37.0, 46.0))
+    lat = np.array([45.75, 45.75, 45.25, 47.0])
+    lon = np.array([36.25, 36.75, 36.75, 36.75])
+    assert is_land(lat, lon).tolist() == [False, True, False, False]

@@ -68,6 +68,20 @@ CASES = {
 }
 
 
+def land_test(case: dict, out: Path, coast: str = "worldcover"):
+    """Land mask for a case and a line saying where it comes from."""
+    if coast == "worldcover":
+        water = drift_data.fetch_worldcover_water(case["bbox"], out / "worldcover_water.npy")
+        return (
+            drift_data.raster_land_test(water, case["bbox"]),
+            drift_data.WORLDCOVER_SOURCE + ", resampled to about 50 m",
+        )
+    return (
+        drift_data.land_mask(case["bbox"], ROOT / "data" / "ne_10m_land.geojson"),
+        "Natural Earth 1:10m land polygons (coast off by up to several km)",
+    )
+
+
 def epoch(iso: str) -> float:
     return datetime.fromisoformat(iso).replace(tzinfo=UTC).timestamp()
 
@@ -91,6 +105,12 @@ def main() -> None:
         default=None,
         help="half-life for stranded oil to wash off again (default: it stays ashore)",
     )
+    ap.add_argument(
+        "--coast",
+        default="worldcover",
+        choices=["worldcover", "naturalearth"],
+        help="land mask: ESA WorldCover at ~50 m (default) or coarse Natural Earth",
+    )
     ap.add_argument("--tag", default="", help="suffix for the output files of a scenario")
     args = ap.parse_args()
 
@@ -100,7 +120,7 @@ def main() -> None:
     forcing = drift_data.fetch_forcing(
         case["bbox"], case["start"], case["end"], cache=out / "forcing.json"
     )
-    is_land = drift_data.land_mask(case["bbox"], ROOT / "data" / "ne_10m_land.geojson")
+    is_land, land_source = land_test(case, out, args.coast)
 
     params = drift.DriftParams(
         drift.OIL.name,
@@ -113,7 +133,7 @@ def main() -> None:
         "case": case["title"],
         "kind": "predicted",
         "forcing": forcing.source,
-        "land": "Natural Earth 1:10m (coastline good to ~1 km)",
+        "land": land_source,
         "params": params.__dict__,
         "particles_per_release": args.particles,
         "windage": [args.windage_min, args.windage_max],

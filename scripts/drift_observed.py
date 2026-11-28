@@ -151,7 +151,10 @@ def main() -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    plt.imsave(out / "s1_overlay.png", np.nan_to_num(db, nan=-30.0), cmap="gray", vmin=-22, vmax=-5)
+    # Half resolution keeps the map file small; the analysis above used the full grid.
+    half = np.nan_to_num(db, nan=-30.0)[: db.shape[0] // 2 * 2, : db.shape[1] // 2 * 2]
+    half = half.reshape(half.shape[0] // 2, 2, half.shape[1] // 2, 2).mean(axis=(1, 3))
+    plt.imsave(out / "s1_overlay.png", half, cmap="gray", vmin=-22, vmax=-5)
     print(f"wrote {out / 'observed.json'}")
 
 
