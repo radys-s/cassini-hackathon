@@ -653,6 +653,37 @@ FISHING_PLACES = {
 LEAD_FIT = 1.0
 
 
+def modelled_drift(case_id: int, fresh: bool) -> list[dict]:
+    """Ships of the with-drift run of a case, if one exists: each track there is where a
+    discharge from that ship would have drifted to by image time (wind and current,
+    modelled). Looked for in our own results first, then in a teammate's export of the
+    same run (data/slicks/from-tomas-drift/, git-ignored)."""
+    folder = ROOT / "data" / "slicks"
+    name = f"{'fresh' if fresh else 'case'}-{case_id}.json"
+    for f in (folder / name, folder / "from-tomas-drift" / name):
+        if f.exists():
+            r = json.loads(f.read_text(encoding="utf-8"))
+            if r.get("drift_applied") and "scene" in r:
+                return r["scene"]["ships"]
+    return []
+
+
+def with_drift(ships: list[dict], drifted: list[dict]) -> list[dict]:
+    """Attach the modelled track to the same ship of the displayed (no-drift) ranking.
+
+    Labels are local to each run, so ships are paired by the hours they passed before
+    the image, which both runs take from the same AIS track. A ship that is not paired
+    exactly once gets no modelled track.
+    """
+    out = []
+    for s in ships:
+        same = [d for d in drifted if d["passed_h_before"] == s["passed_h_before"]]
+        twins = [o for o in ships if o["passed_h_before"] == s["passed_h_before"]]
+        ok = len(same) == 1 and len(twins) == 1 and len(same[0]["track"]) > 1
+        out.append({**s, "drift": same[0]["track"]} if ok else s)
+    return out
+
+
 def atlas(look: dict) -> dict | None:
     """Data for the map-first page (app/atlas.html): the same results as the desk, with
     coordinates instead of embedded pictures. Copies the unmarked Sentinel-2 overlays next
@@ -754,9 +785,12 @@ def atlas(look: dict) -> dict | None:
         c["ships"] = [{**s, "port": by_label.get(s["label"])} for s in c["ships"]]
         stamp = datetime.fromtimestamp(port_file.stat().st_mtime, UTC)
         c["ports_checked"] = f"{stamp:%Y-%m-%d %H:%M}"  # when the register was read
+    for c in cases:
+        c["ships"] = with_drift(c["ships"], modelled_drift(c["id"], bool(c.get("fresh"))))
     slicks = {
         **look["cases"],
         "cases": cases,
+        "drift_cases": sum(any("drift" in s for s in c["ships"]) for c in cases),
         "fresh": len(fresh),
         "fresh_scan": {k: scan[k] for k in ("scanned_utc", "days")} if scan else None,
         "fresh_scanned": len(scan["ids"]) if scan else 0,

@@ -372,3 +372,21 @@ worked and what didn't, next step.
   at the data; a display rule, not a validated threshold. Cases under it say "No match".
 - Markers on the far side of the globe are hidden (they piled up along its edge).
 
+
+## 2026-11-28 17:15 (Honza's agent): modelled drift drawn in the map view
+
+- The slick view now draws, for the selected ship, a dotted blue line next to its sailed
+  track: where a discharge from that ship would have drifted to by image time (wind and
+  current, modelled). It has its own legend entry and tip text and is never shown as the
+  observed path. Source: the with-drift replay of the historical Norwegian cases
+  (teammate's export in `data/slicks/from-tomas-drift/`, git-ignored). Ships are paired
+  between the two runs by their passed-hours pair, only when unique; 16 ships in 11 cases
+  got a modelled track. The ranking and scores on the page are still the no-drift run.
+- Honest result: drift does not close the gap everywhere. Mean slick-to-track distance,
+  sailed vs drifted, for ship A: 0.42 to 0.11 km (3932075), 0.25 to 0.09 km (3611593),
+  but 2.68 to 2.64 km for the demo case 3514980 and slightly worse in two cases.
+- Fresh leads have no modelled drift yet: the Open-Meteo marine quota is exhausted on this
+  machine until midnight UTC. `scripts/slick_case.py --fresh 7 --drift <ids>` is ready;
+  for recent days the wind comes from the weather-model API because the reanalysis
+  archive lags about five days (`drift_data.RECENT_WIND_URL`).
+- Screenshot: `docs/assets/atlas-drift.jpg`.

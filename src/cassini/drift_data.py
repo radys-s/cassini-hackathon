@@ -25,6 +25,9 @@ from cassini.drift import Forcing
 
 MARINE_URL = "https://marine-api.open-meteo.com/v1/marine"
 ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
+# The reanalysis archive lags about five days. For recent days the same variables
+# come from the weather-model API (analysis and short forecasts, not reanalysis).
+RECENT_WIND_URL = "https://api.open-meteo.com/v1/forecast"
 LAND_URL = (
     "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/"
     "ne_10m_land.geojson"
@@ -116,6 +119,7 @@ def fetch_forcing(
     end: str,
     step_deg: float = 0.1,
     cache: Path | None = None,
+    wind_url: str = ARCHIVE_URL,
 ) -> Forcing:
     """Download hourly current and wind for `bbox` = (lon0, lat0, lon1, lat1) between the
     ISO dates `start` and `end` (UTC, inclusive). Responses are cached as JSON."""
@@ -140,7 +144,7 @@ def fetch_forcing(
             MARINE_URL, {**where, "hourly": "ocean_current_velocity,ocean_current_direction"}
         )
         wind += _get(
-            ARCHIVE_URL,
+            wind_url,
             {
                 **where,
                 "hourly": "wind_speed_10m,wind_direction_10m",
