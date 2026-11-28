@@ -140,6 +140,27 @@ in 19 cases compared with computing headings independently within each part.
 The threshold is the model's own angle cutoff. This confirms sensitivity
 at part boundaries, with the impact on vessel ranks still unmeasured.
 
+The survey's current intermediary returned HTTP 429 during the team's replay.
+An account-free fallback is the original Copernicus Marine SMOC Zarr object
+store. The new subset command cached 36 consecutive UTC hours on a 3 × 3
+native grid in Kiel Bay. All 324 time and location cells had both current
+components. The independently decoded sample at 54.75°N, 10.916667°E,
+2024-05-19 12:00 UTC agreed with the cached east and north values
+(0.05859 and −0.06641 m/s). The slick branch's advection function accepted
+that grid. A regional comparison against the existing forcing cache and a
+full vessel replay are still needed before replacing the intermediary.
+[SMOC dataset STAC record](https://stac.marine.copernicus.eu/metadata/GLOBAL_ANALYSISFORECAST_PHY_001_024/cmems_mod_glo_phy_anfc_merged-uv_PT1H-i_202211/dataset.stac.json)
+[Copernicus Marine product and terms](https://data.marine.copernicus.eu/product/GLOBAL_ANALYSISFORECAST_PHY_001_024/description)
+
+```bash
+uv run --with numcodecs scripts/smoc_subset.py 10.82,54.66,11.01,54.86 \
+  2024-05-18T12:00:00Z 2024-05-19T23:00:00Z data/smoc-check/kiel.npz
+```
+
+The NPZ gives (u,v) in m/s, native latitude and longitude, and UTC epoch
+seconds. Missing modeled water values are NaN. Keep the source reference
+in any resulting replay and apply the provider's attribution terms.
+
 This variant earns the lead-demo slot only once it produces a visible and
 reproducible difference from proximity on the original and control polygons.
 The Galápagos grid comparison remains a verified evidence-review demo if
