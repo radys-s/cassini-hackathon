@@ -120,3 +120,6 @@ Sentinel cheat sheet:
   filter used and whether a scene had to be reprojected.
 - **Checked on:** Kuźnica crossing, Poland–Belarus, bbox `23.58,53.48,23.72,53.56`:
   `S2B_34UFE_20210608_0_L2A` and `S2B_34UFE_20220812_0_L2A`, same tile, no reprojection.
+- **Turów NDVI replay:** same-tile Sentinel-2 L2A scenes `S2B_33UVS_20210724_1_L2A`
+  and `S2B_33UVS_20240721_0_L2A`. Red, near infrared and scene classification
+  assets were used on a 10 m grid. [Replay evidence](ideas/border-triage.md#verified-historical-replay).

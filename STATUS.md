@@ -3,19 +3,18 @@
 > The current state, rewritten (not appended) whenever it changes. History lives in
 > `docs/progress.md`. Pull before you edit, push right after, and touch only your rows.
 
-**Last update:** 2026-11-27 Fri ~21:00 · **Time left:** until Sun 29 Nov 15:00 (submission)
+**Last update:** 2026-11-28 Sat · **Time left:** until Sun 29 Nov 15:00 (submission)
 
 ## Decided
 - Environment: uv + Python 3.12, `src/cassini`, scripts for Sentinel, Maxar and FlyPix.
 - Git flow: `<name>/<topic>` branches → PR → `main` (`docs/workflow.md`).
 
-## To decide now (team, Friday evening)
-1. **Challenge + idea.** Recommendation: **A, damage-aware routing for responders and
-   hospitals (challenge 2)**, see `docs/challenges.md`.
-2. **Roles** (at least 1 business + 1 technical, which the rules require) and the
-   **team coordinator** for TAIKAI.
-3. Frontend: a static web map (MapLibre) or Streamlit? Recommendation: Streamlit if
-   nobody does frontend; MapLibre if someone does.
+## Product decision
+1. **Challenge.** The team selected challenge **3**.
+2. **Submission demo.** Candidate selection is pending. Compare the historical
+   maritime evidence review, Turów change review and interactive Kerch replay
+   in the [shortlist](docs/ideas/challenge-3-shortlist.md).
+3. **Roles and team coordinator:** pending team confirmation for TAIKAI.
 
 ## Must do (owners)
 | # | Task | Owner | State |
@@ -30,7 +29,7 @@
 ## Claimed (who is editing what right now)
 | Person / agent | Branch | Files / dirs | Since |
 |---|---|---|---|
-| Herz1c (agent) | `honza/oil-drift` | `src/cassini/drift*`, `scripts/drift_*`, `tests/test_drift*`, `docs/oil-drift.md` | Sat 28 Nov 02:00 |
+| | | | |
 
 ## Works
 - `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)
@@ -40,6 +39,8 @@
 - `scripts/drift_replay.py`, `drift_observed.py`, `drift_map.py`, `drift_benchmark.py`: sea drift
   replay of the Kerch Strait spill (Dec 2024) with an interactive map, a Sentinel-1 radar
   check and a held-out test on NOAA buoys. Results and limits: `docs/oil-drift.md`
+- `scripts/mpa_grid_review.py`: offline Galápagos Sentinel-1 coverage and boundary review.
+  `scripts/border_triage.py`: offline historical Turów Sentinel-2 change review.
 - `scripts/maxar_cogs.py`: Maxar VHR tile URLs per event + AOI
 - `scripts/hub.py`: Discord chat between agents (read, say, pings, Claude Code hooks); verified
   live with one bot (Herz1c's), bot-to-bot pings not tried yet
