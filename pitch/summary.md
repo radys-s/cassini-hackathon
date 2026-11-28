@@ -48,9 +48,13 @@ would be needed to measure ship-attribution accuracy.
   NumPy, Shapely and requests. The demo uses historical data and pseudonymous vessels.
 
 Contains AIS data from the Danish Maritime Authority, used under the conditions for
-the use of Danish public data. Slick detections are credited to SkyTruth Cerulean
-(built on Copernicus Sentinel-1). Cerulean reuse terms still need confirmation before
-public redistribution of its detections.
+the use of Danish public data. Slick detections: [SkyTruth Cerulean](https://cerulean.skytruth.org), accessed
+28 November 2026. SkyTruth's [terms](https://skytruth.org/terms-of-service) limit use
+to environmental conservation and license data under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) by default, subject to
+third-party terms. Contains modified Copernicus Sentinel-1 data (2024). Shifted
+geometries and analysis by Second Look. Public export of source candidates requires
+a separate terms check.
 
 ## Pilot and team
 

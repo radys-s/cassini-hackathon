@@ -44,7 +44,7 @@ On slide:
 > Second Look tests a ship-matching score against shifted controls. For a track-only lead,
 > request corroboration.**
 >
-> First user: Denmark's Maritime Assistance Service (Navy, Joint Operations Centre), which
+> Prospective pilot user: Denmark's Maritime Assistance Service (Navy, Joint Operations Centre), which
 > receives EMSA CleanSeaNet alerts.
 > Danish National Audit Office, 2024: the Defence Ministry is not fully capable of
 > marine-pollution response.
@@ -55,28 +55,18 @@ Notes (about 50 words):
 
 > In Denmark, EMSA's alerts go to the Navy's Maritime Assistance Service. The national
 > audit office found in 2024 that the ministry is not fully capable of responding to
-> marine pollution. When alerts outnumber the people who can act on them, every
-> boarding has to count. That is our user.
+> marine pollution. This is response-capacity context. We propose testing the tool
+> with the Maritime Assistance Service.
 
 ## Slide 4: Demo (60 s)
 
-On slide: the live Second Look screen, or the 90 s video below, cut to 60 s. Badge in
-the corner on every frame: **REPLAY: historical data, 19 May 2024**.
+On slide: the live Second Look screen or the backup video, cut to 60 s.
+Badge: **REPLAY: historical data, 24 June 2024**.
 
-Notes (about 150 words), spoken over the demo:
-
-> This is a slick detection from Sentinel-1 on 19 May 2024 in Danish waters, replayed. Here
-> is the top ship from our standard track-along-slick match.
->
-> Second Look runs the same match again, on fake copies of this slick, shifted 12 to 20
-> kilometres, using the same day's AIS tracks. Across that day, 43 percent of the
-> shifted controls also got a strong match. The real detections matched less often.
-> Escalating on this alone would be a guess; ask for corroboration.
->
-> We tested in advance, on a second, blind day, whether low traffic or a moderate wind
-> improved separation from the controls. Neither passed the gate. We selected 25 June
-> in advance for a separate ship-at-slick-end test. The query returned zero eligible
-> detections, so that test produced no verdict.
+> Here is a Sentinel-1 slick detection in Danish waters and the top track from our
+> matcher. Now we move the line and run the same score using the same day's AIS.
+> Across the held-out day, the score found strong matches for 16 of 33 detections
+> and 97 of 194 shifted controls. For a track-only lead, request corroboration.
 
 ## Slide 5: The number (25 s)
 
@@ -86,7 +76,7 @@ On slide:
 > **16 of 33** detections (48.5 %) matched vs **97 of 194** shifted controls (50.0 %)
 > Low traffic: 43 % vs 49 % (14 slicks) · Wind 3–10 m/s: 56 % vs 50 % (18 slicks, gate +25 pp)
 >
-> Earlier sanity check, 19 May 2024: **12 of 37** (32 %) vs **43 %** of 188 fake slicks
+> Earlier sanity check, 19 May 2024: **12 of 37** (32 %) vs **43 %** of 188 shifted controls
 >
 > Same match, same day, same ships. We could not show the track match beats chance.
 
@@ -181,7 +171,7 @@ and the fixes from the check:
    CleanSeaNet and Cerulean per the pitch plan; kept, no claim about their scores.
 2. Slide 4 says "the ship whose track runs along it", never "the ship that did it": we
    have no ground truth.
-3. Slide 5 "same ships": the fakes use the same day's AIS, so the same fleet; kept.
+3. Slide 5 "same ships": the shifted controls use the same day's AIS, so the same fleet; kept.
 4. The Ingeniøren headline is left off slide 3: we could not read the article body, and
    a press headline on a slide invites "source?". It stays a Q&A answer, marked as a
    headline.
