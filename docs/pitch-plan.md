@@ -6,15 +6,12 @@ Lines marked TO FILL need a human; nothing there may be invented.
 
 ## One sentence
 
-**Satellite slick alerts often name a suspect ship. Second Look tells the inspector
-whether that name is better than a guess, before anyone boards.**
+**Second Look tests how often our ship-track matcher finds an equally strong lead
+on a nearby shifted copy of a satellite slick. A pollution inspector can use the
+result to decide when to request corroboration.**
 
-Value, true even with today's negative result: it saves inspections and aircraft
-sorties, and prevents detentions based on names that carry no information. No official
-cost of an inspection exists that we found; Paris MoU lists give detention durations in
-days. Only if needed, as an industry estimate: a detained ship loses roughly a day's
-charter, about USD 10-18k at low-end rates (Survitec paper via Maritime Executive).
-Better: ask the mentor.
+Potential value: focus follow-up inspections and aircraft sorties on evidence that
+warrants escalation. Test that value in an authority's historical cases.
 
 - User: the officer who decides whether to inspect a ship at its next port after an
   illegal-discharge alert (national pollution authority, port state control).
@@ -32,44 +29,40 @@ Better: ask the mentor.
 - We do not detect slicks. We sit after the detectors (EMSA CleanSeaNet, SkyTruth
   Cerulean) and before the boarding decision, on the attribution step only.
 - What is new: a false-match rate measured against a null, the same matching run on
-  shifted copies of the slick where no ship laid it. Existing services list candidate
+  shifted copies of the slick without source labels. Existing services list candidate
   ships; we found none that publishes how often such a match occurs by chance.
   (CleanSeaNet's Class A/B rates whether the slick is oil, not the ship.)
 
 ## The one number on stage
 
-On 19 May 2024 in Danish waters, a drifted AIS track "explains" at least 80 % of
-**12 of 37** Sentinel-1 slick detections. The same test "explains" **43 % of 188**
-control slicks shifted 12-20 km away (per slick: 33 % vs 41 %, 36 slicks with controls).
-Source: `docs/slick-leads.md`, `scripts/slick_survey.py`.
+On the held-out **24 June 2024** replay, our matcher linked a ship track to at least
+80% of the line for **16 of 33 real Sentinel-1 detections (48.5%)** and **97 of 194
+shifted controls (50.0%)**. Paired gap: −0.5 percentage points across 32 detections
+with controls. Per-slick permutation p=0.54 is exploratory because detections can
+share scenes and shifted lines may sample different traffic. Both pre-registered
+groups missed their gates. The 19 May discovery run is supporting context.
 
-Wording: "With a standard track-along-slick match, a ship 'explains' 12 of 37 slicks,
-and the same match appears at 43 % of fake slicks, so the name carries no information."
-This is our score, not Cerulean's or EMSA's: never say "today's tools" unless Cerulean's
-own top candidates have been run through the same controls (next step, not done).
-Never say "innocent ship": there are no ground-truth labels, and some slicks may not be oil.
+Stage line: “On a day held back for testing, our track matcher found a ship for
+about half of the satellite detections. It found one just as often after we moved
+the lines. Request corroboration for a track-only lead.”
 
-Pre-registered test of where a match does mean something: `docs/slick-stratify.md`.
-19 May (sanity check) and the blind 24 June: no group beats its controls. Blind day: 16 of
-33 real slicks vs 50 % of 194 controls (paired gap -0.5 pp, p = 0.54). Over both days a
-ship "explains" 28 of 70 real slicks, about as often as fake ones (43 % and 50 %).
-Stage line for day two: "On a second, blind day, half of the real slicks got a
-'matching' ship, and so did half of the fake ones."
+The rates describe our matcher. Independent evidence is needed to verify oil and
+attribute its source. Exported Cerulean vessel candidates allow comparison on
+the real detections. Evaluating them against the same controls requires access
+to rerun their matcher on shifted inputs.
 
 ## 3-minute demo script
 
-1. **(30 s) The alert.** A slick from 19 May 2024 with its top-ranked ship, the way an
-   alert arrives today. Label on screen: REPLAY, historical data.
-2. **(60 s) The check.** Same slick in Second Look: candidate ships, and next to them:
-   "For slicks like this one, the same match appears at 43 % of fake slicks." Verdict:
-   "Boarding on this alone would be a guess."
-3. **(45 s) What would make a name count.** The blind 24 June test failed, so: the
-   pre-registered test in one line (we looked for slicks where names mean more; on a blind
-   day there were none), then
-   "next": a ship visible at the slick's head in the same Sentinel-1 image, which is
-   EMSA's own strongest evidence (not tested by us, say so). Kerch is not used here:
-   it is an accident, not attribution.
-4. **(45 s) Who pays, what next.** See business below. Close on the ask.
+1. **(30 s) Show the alert.** Replay one 24 June detection and its top track from
+   our matcher. Label the case as historical and anonymize the vessel.
+2. **(60 s) Move the line.** Run the same match on a nearby shifted control. Then
+   reveal the aggregate held-out rates and show “Request corroboration.”
+3. **(45 s) Show the next decision.** Ask for independent evidence, such as a
+   contemporaneous image that visibly connects a vessel to the slick or a field
+   inspection. The proposed AIS endpoint test had no eligible detections on the
+   registered 25 June date and produced no verdict.
+4. **(45 s) Propose a pilot.** Replay one authority's historical cases and measure
+   the impact on escalation decisions.
 
 Backup: a 90 s screen recording of steps 1-3, uploaded unlisted, link on TAIKAI.
 
@@ -79,12 +72,11 @@ Backup: a 90 s screen recording of steps 1-3, uploaded unlisted, link on TAIKAI.
 2. The problem in one picture: a slick, a ship track, a confident name.
 3. One sentence + Challenge #3 + the user.
 4. Demo (live, or the video).
-5. The number: 12/37 real vs 43 % of controls, and the pre-registered result.
+5. The held-out result: 16/33 real vs 97/194 shifted. Both pre-registered groups missed their gates.
 6. EU space data: Sentinel-1 GRD (slicks, via Cerulean), Copernicus Marine currents
    (drift), Sentinel-2 / WorldCover (coastline). Galileo is not claimed.
 7. Business and next steps.
-8. Other leads, same method (one slide): Kerch drift with buoy-fitted error, Turów border
-   change as a range, jammer idea as future work only.
+8. Close with the inspector’s next decision and the historical-case pilot.
 
 ## Business (hypothesis, to validate with a mentor today)
 
@@ -101,7 +93,7 @@ Backup: a 90 s screen recording of steps 1-3, uploaded unlisted, link on TAIKAI.
 |---|---|
 | "EMSA already does this." | EMSA detects and alerts within minutes, so a plane can catch the ship in the act. We only check the attribution step. We complement it. |
 | "Cerulean already gives confidence." | A score is not a test against a null. We run the same match on fake slicks. Cerulean itself says an association is not proof. |
-| "Your matching doesn't work." | On that day it doesn't, and that is the finding. We measure when a match means something before anyone boards a ship. |
+| "Your matching doesn't work." | On the held-out day our matcher separated the detections from controls poorly. Request corroboration for track-only leads. |
 | "Real slicks match LESS than your fakes (32 % vs 43 %). Are your controls broken?" | Controls are not known negatives: a shifted line can land on a shipping lane where a real slick does not lie. Per slick the direction is the same (paired gap -7.2 pp, 36 slicks). Either way the match does not separate real from fake. |
 | "Are the slicks even oil?" | Machine detections without human labels. Calm water looks dark too. Our pre-registered wind-window test checks exactly that. |
 | "Per-slick rate?" | Not yet. At most 8 controls per slick is too few; the rate is per group of slicks. Next: 100+ shifts and rotations per slick. |

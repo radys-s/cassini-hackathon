@@ -156,3 +156,10 @@ Pass only with at least 10 paired slicks, at least 5 real hits, a real hit rate 
 5 times the pooled control rate, and p < 0.05. If the day is too small, report
 inconclusive without substituting another day. Passing is evidence of separation from
 these controls on this day. Oil, wakes and vessel attribution need independent evidence.
+
+### Endpoint rule eligibility result
+
+The Cerulean `public.slick_plus` endpoint returned an empty JSON list for 25 June 2024
+UTC and bbox `9.5,54.3,13.5,58.1` (HTTP 200, limit 500). Zero detections were available
+in that query. AIS scoring was skipped and the endpoint rule remains unevaluated.
+No replacement day was selected under this protocol.

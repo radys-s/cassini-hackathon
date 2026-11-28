@@ -17,7 +17,8 @@
    control slicks, labelled "nameable" or "can't tell". The rate is per group, not per
    slick: at most 8 controls per slick are too few for a per-lead number.
    Pre-registered test (`docs/slick-stratify.md`): no group of slicks where a match beats
-   chance, on 19 May or the blind 24 June. Pitch it as an audit. Plan: `docs/pitch-plan.md`. User: pollution authority / port state control (illegal
+   chance, on 19 May or the blind 24 June. Pitch it as an audit. The registered 25 June endpoint follow-up returned zero
+   eligible detections and gave no verdict. Plan: `docs/pitch-plan.md`. User: pollution authority / port state control (illegal
    discharge, Directive 2005/35/EC). Kerch drift = one slide; Turów, Galápagos and the
    jammer idea = at most one "other leads" slide. Rationale:
    `docs/ideas/stress-test-jammer-leads.md` and the review in PR 22.
@@ -36,7 +37,6 @@
 ## Claimed (who is editing what right now)
 | Person / agent | Branch | Files / dirs | Since |
 |---|---|---|---|
-| Tomáš (agent) | tomas/slick-stratify | `scripts/slick_endpoint.py`, `tests/test_slick_endpoint.py`, `docs/slick-stratify.md`, `docs/pitch-plan.md` | Sat 08:20 |
 
 ## Works
 - `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)

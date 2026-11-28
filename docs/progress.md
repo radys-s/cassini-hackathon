@@ -222,3 +222,13 @@ worked and what didn't, next step.
 - Next: mentor sentence, roles on TAIKAI, the desk showing the slick flow only, deck
   text and video.
 
+
+## 2026-11-28 Second Look holdout and pitch
+
+- Reproduced the 24 June blind audit: 16/33 detections matched vs 97/194 shifted
+  controls, paired gap −0.5 pp. The permutation is per slick and can share scene effects.
+- Froze the endpoint protocol in `f9d710b`. Cerulean returned zero detections on
+  the registered 25 June holdout, so the endpoint rule produced no verdict.
+- Lead the pitch with the 24 June replay and the decision to request corroboration.
+  Verify the prototype against historical cases with a pollution authority before
+  claiming any improvement in inspection outcomes.
