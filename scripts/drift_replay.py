@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -82,6 +83,65 @@ def land_test(case: dict, out: Path, coast: str = "worldcover"):
     )
 
 
+# Model variants for the ensemble: (wind drag range, refloat half-life in hours).
+# Wind drag: the oil-model convention of 1-3.5 % and a low 0-1 % (the SMOC current already
+# contains wave drift, and both independent checks favour little extra drag).
+VARIANTS = [
+    (windage, refloat)
+    for windage in ((0.0, 0.01), (0.01, 0.035))
+    for refloat in (None, 1.0, 6.0, 24.0)
+]
+
+
+def ensemble(case: dict, forcing, is_land, hours: float, n: int, radius_m: float) -> dict:
+    """Run every variant and say, per coastal place, how many reach it and when.
+
+    The share of variants is not a probability: the variants are not equally likely
+    and nothing here is calibrated. It shows which conclusions survive the assumptions.
+    """
+    rel = case["releases"][0]
+    firsts: dict[str, list] = {name: [] for name in case["places"]}
+    shares: dict[str, list] = {name: [] for name in case["places"]}
+    for k, (windage, refloat) in enumerate(VARIANTS):
+        params = replace(
+            drift.OIL, windage_min=windage[0], windage_max=windage[1], refloat_half_life_h=refloat
+        )
+        res = drift.simulate(
+            forcing,
+            rel["lat"],
+            rel["lon"],
+            epoch(rel["t0"]),
+            hours=hours,
+            params=params,
+            n=n,
+            release_hours=case["release_hours"],
+            is_land=is_land,
+            seed=100 + k,
+        )
+        for name, a in drift.arrivals(res, case["places"], radius_m).items():
+            # Arrival = 0.5 % of the particles ashore there; fewer are stray particles.
+            firsts[name].append(a["onset"])
+            shares[name].append(a["share"])
+    places = {}
+    for name in case["places"]:
+        hits = [t for t in firsts[name] if t is not None]
+        places[name] = {
+            "variants_reaching": len(hits),
+            "variants": len(VARIANTS),
+            "earliest_onset": min(hits) if hits else None,
+            "latest_onset": max(hits) if hits else None,
+            "median_share": float(np.median(shares[name])),
+        }
+    return {
+        "kind": "predicted",
+        "variants": [{"windage": list(w), "refloat_half_life_h": r} for w, r in VARIANTS],
+        "hours": hours,
+        "particles": n,
+        "onset_share": 0.005,
+        "places": places,
+    }
+
+
 def epoch(iso: str) -> float:
     return datetime.fromisoformat(iso).replace(tzinfo=UTC).timestamp()
 
@@ -111,6 +171,9 @@ def main() -> None:
         choices=["worldcover", "naturalearth"],
         help="land mask: ESA WorldCover at ~50 m (default) or coarse Natural Earth",
     )
+    ap.add_argument(
+        "--ensemble", action="store_true", help="run all model variants and write ensemble.json"
+    )
     ap.add_argument("--tag", default="", help="suffix for the output files of a scenario")
     args = ap.parse_args()
 
@@ -122,11 +185,27 @@ def main() -> None:
     )
     is_land, land_source = land_test(case, out, args.coast)
 
-    params = drift.DriftParams(
-        drift.OIL.name,
-        args.windage_min,
-        args.windage_max,
-        diffusion_m2s=drift.OIL.diffusion_m2s,
+    if args.ensemble:
+        ens = ensemble(case, forcing, is_land, args.hours, args.particles, args.radius_km * 1000)
+        ens.update({"case": case["title"], "forcing": forcing.source, "land": land_source})
+        (out / "ensemble.json").write_text(json.dumps(ens, indent=1), encoding="utf-8")
+        print(f"{len(VARIANTS)} model variants, {args.hours:.0f} h")
+        ranked = sorted(ens["places"].items(), key=lambda kv: kv[1]["earliest_onset"] or 9e18)
+        for name, p in ranked:
+            rep = case.get("reported", {}).get(name, "-")
+            when = (
+                f"{iso(p['earliest_onset'])} .. {iso(p['latest_onset'])}"
+                if p["variants_reaching"]
+                else "not reached"
+            )
+            print(f"  {name:22} {p['variants_reaching']}/{p['variants']}  {when}  | reported {rep}")
+        print(f"wrote {out / 'ensemble.json'}")
+        return
+
+    params = replace(
+        drift.OIL,
+        windage_min=args.windage_min,
+        windage_max=args.windage_max,
         refloat_half_life_h=args.refloat_hours,
     )
     summary = {
@@ -160,9 +239,9 @@ def main() -> None:
             f"  beached {res.fraction(drift.BEACHED):.0%}, still at sea "
             f"{res.fraction(drift.AFLOAT):.0%}, left the grid {res.fraction(drift.OUT_OF_DOMAIN):.0%}"
         )
-        for name, a in sorted(arr.items(), key=lambda kv: kv[1]["first"] or 9e18):
+        for name, a in sorted(arr.items(), key=lambda kv: kv[1]["onset"] or 9e18):
             rep = case.get("reported", {}).get(name, "-")
-            print(f"  {name:22} share {a['share']:5.1%}  first {iso(a['first'])}  | reported {rep}")
+            print(f"  {name:22} share {a['share']:5.1%}  from {iso(a['onset'])}  | reported {rep}")
         summary["releases"].append(
             {
                 **rel,
@@ -170,7 +249,12 @@ def main() -> None:
                 "afloat": res.fraction(drift.AFLOAT),
                 "left_grid": res.fraction(drift.OUT_OF_DOMAIN),
                 "arrivals": {
-                    n: {"share": a["share"], "first": iso(a["first"]), "median": iso(a["median"])}
+                    n: {
+                        "share": a["share"],
+                        "onset": iso(a["onset"]),
+                        "first_particle": iso(a["first"]),
+                        "median": iso(a["median"]),
+                    }
                     for n, a in arr.items()
                 },
             }

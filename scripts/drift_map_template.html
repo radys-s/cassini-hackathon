@@ -49,6 +49,8 @@
   tr.hit td:first-child { color: var(--ashore); font-weight: 600; }
   tr.hit td:nth-child(2) { color: var(--ashore); }
   td.none { color: var(--muted); }
+  .ens { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+  tr.hit .ens { color: var(--muted); }
   .box { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-top: 8px;
     font-size: 12.5px; }
   .box b { font-variant-numeric: tabular-nums; }
@@ -100,11 +102,12 @@
 
     <h2>Coast arrivals</h2>
     <table>
-      <thead><tr><th>Place</th><th>Model: first oil ashore <span class="tag p">predicted</span></th>
+      <thead><tr><th>Place</th><th>Model: oil arrives <span class="tag p">predicted</span></th>
         <th>First sighting <span class="tag r">reported</span></th></tr></thead>
       <tbody id="arrivals"></tbody>
     </table>
 
+    <div class="fine" id="ens-note"></div>
     <div class="fine" id="fine"></div>
   </aside>
   <div id="map"></div>
@@ -186,9 +189,13 @@ function table() {
   const s = D.scenarios[scenario];
   const rows = Object.keys(D.places).map(name => ({name, a: s.arrivals[name]}))
     .sort((x, y) => (x.a.first || 9e18) - (y.a.first || 9e18));
+  const E = D.ensemble ? D.ensemble.places : {};
+  const range = e => !e ? '' : `<span class="ens">${e.variants_reaching}/${e.variants} variants` +
+    (e.variants_reaching ? `<br>${fmtDay(e.earliest_onset).replace(' UTC', '')} to ${fmtDay(e.latest_onset)}` : '') +
+    '</span>';
   $('arrivals').innerHTML = rows.map(({name, a}) => `<tr data-first="${a.first || 0}">
     <td>${name}</td>
-    <td class="${a.first ? '' : 'none'}">${a.first ? fmtDay(a.first) : 'does not arrive'}</td>
+    <td class="${a.first ? '' : 'none'}">${a.first ? fmtDay(a.first) : 'does not arrive'}${range(E[name])}</td>
     <td>${D.reported[name] || '-'}</td></tr>`).join('');
 }
 
@@ -260,13 +267,20 @@ if (O) {
 const sc = D.scenarios[scenario].params;
 $('fine').innerHTML = `
   <p><b>What drives the model.</b> ${D.forcing}. Hourly, about 8 km grid. Each particle gets its own
-  wind drag between ${sc.windage[0] * 100} % and ${sc.windage[1] * 100} % of the wind speed, plus a random walk;
-  the spread of the cloud is the stated uncertainty. Release spread over ${D.release.release_hours} h (assumption).</p>
+  wind drag between ${sc.windage[0] * 100} % and ${sc.windage[1] * 100} % of the wind speed and its own error of the
+  current (${sc.current_error_ms} m/s, measured on NOAA drifting buoys in the Atlantic and assumed to hold here),
+  so the width of the cloud is the stated uncertainty. Release spread over ${D.release.release_hours} h (assumption).</p>
   <p><b>Limits.</b> No weathering, sinking or clean-up. Coastline: ${D.land}. Reported dates are first sightings,
   so the oil arrived at or before them. Inputs come from cited sources and were not tuned to fit.</p>
   <p><b>Data.</b> Copernicus Marine currents and ECMWF winds via Open-Meteo; Copernicus Sentinel-1;
   base map &copy; OpenStreetMap contributors.</p>`;
 
+if (D.ensemble) {
+  $('ens-note').innerHTML = `<p>Grey lines: how many of ${D.ensemble.variants.length} model variants
+    (two wind-drag ranges, four shoreline behaviours) reach the place within ${D.ensemble.hours} h, and the
+    range of their arrival times. "Arrives" means 0.5 % of the particles are ashore within 6 km of the place.
+    This is a robustness check, not a probability.</p>`;
+}
 table();
 draw();
 </script>

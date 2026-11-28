@@ -31,7 +31,7 @@ LAND_URL = (
 )
 SOURCE = (
     "current: Copernicus Marine SMOC via Open-Meteo Marine API; "
-    "wind: ECMWF reanalysis via Open-Meteo Archive API"
+    "wind: ECMWF reanalysis via Open-Meteo Archive API (sea grid cells)"
 )
 CHUNK = 80  # locations per request
 
@@ -141,7 +141,13 @@ def fetch_forcing(
         )
         wind += _get(
             ARCHIVE_URL,
-            {**where, "hourly": "wind_speed_10m,wind_direction_10m", "wind_speed_unit": "ms"},
+            {
+                **where,
+                "hourly": "wind_speed_10m,wind_direction_10m",
+                "wind_speed_unit": "ms",
+                # The default picks a land cell near the coast, where the wind is weaker.
+                "cell_selection": "sea",
+            },
         )
     if cache is not None:
         cache.parent.mkdir(parents=True, exist_ok=True)

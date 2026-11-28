@@ -103,7 +103,7 @@ def test_arrivals_reports_share_and_first_time():
     a = drift.arrivals(r, {"east": (45.0, 36.6), "far": (44.2, 37.9)}, radius_m=3000)
     assert a["east"]["share"] == 1.0
     assert 0 < a["east"]["first"] <= a["east"]["median"]
-    assert a["far"] == {"share": 0.0, "first": None, "median": None}
+    assert a["far"] == {"share": 0.0, "first": None, "onset": None, "median": None}
 
 
 def test_search_area_contains_the_requested_share():
@@ -194,3 +194,34 @@ def test_backward_run_returns_to_where_the_forward_run_started():
     )
     assert back.times[-1] == 0.0
     assert drift.distance_m(45.0, 36.5, back.lat[-1], back.lon[-1]).max() < 50
+
+
+def test_current_error_widens_the_cloud_linearly_in_time():
+    f = uniform_forcing(u_cur=0.2)
+    p = drift.DriftParams("test", 0.0, 0.0, diffusion_m2s=0.0, current_error_ms=0.1)
+    r = drift.simulate(f, 45.0, 36.5, 0.0, hours=24, params=p, n=4000, release_radius_m=0.0)
+    spread = [float(np.std((r.lat[k] - r.lat[k].mean()) * 111_195.0)) for k in (12, 24)]
+    assert abs(spread[0] - 0.1 * 12 * 3600) / (0.1 * 12 * 3600) < 0.06
+    assert abs(spread[1] / spread[0] - 2.0) < 0.05
+    centre = drift.distance_m(45.0, 36.5, r.lat[-1].mean(), r.lon[-1].mean())
+    assert abs(centre - 0.2 * 86400) < 600  # the centre still follows the current
+
+
+def test_onset_needs_a_share_of_the_particles_not_a_single_one():
+    r = drift.simulate(
+        uniform_forcing(v_wind=10.0),
+        45.0,
+        36.5,
+        0.0,
+        hours=20,
+        params=STILL,
+        n=200,
+        is_land=_north_coast,
+    )
+    r.strand_t = np.sort(r.strand_t)
+    r.strand_t[0] = 60.0  # one stray particle far ahead of the rest
+    a = drift.arrivals(r, {"coast": (45.05, 36.5)}, radius_m=8000, onset_share=0.05)["coast"]
+    assert a["first"] == 60.0
+    assert a["onset"] > 3600.0
+    none = drift.arrivals(r, {"far": (44.2, 37.8)}, radius_m=2000)["far"]
+    assert none["onset"] is None and none["share"] == 0.0

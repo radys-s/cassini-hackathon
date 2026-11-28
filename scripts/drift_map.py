@@ -1,6 +1,6 @@
 """Build the interactive replay map for a drift case: one self-contained HTML file.
 
-    uv run scripts/drift_replay.py --case kerch2024      # downloads the forcing once
+    uv run scripts/drift_replay.py --case kerch2024 --ensemble --hours 192
     uv run scripts/drift_observed.py --case kerch2024    # radar scene and streak
     uv run scripts/drift_map.py --case kerch2024
 
@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -43,13 +44,7 @@ def run_scenario(
     case: dict, forcing, is_land, refloat_h, hours: float, n: int, shown: int, seed: int
 ) -> dict:
     """Run with `n` particles (arrival statistics) and keep every k-th one for drawing."""
-    params = drift.DriftParams(
-        drift.OIL.name,
-        drift.OIL.windage_min,
-        drift.OIL.windage_max,
-        diffusion_m2s=drift.OIL.diffusion_m2s,
-        refloat_half_life_h=refloat_h,
-    )
+    params = replace(drift.OIL, refloat_half_life_h=refloat_h)
     rel = case["releases"][0]
     res = drift.simulate(
         forcing,
@@ -70,11 +65,12 @@ def run_scenario(
         "lon": np.round(res.lon[:, ::k], 4).tolist(),
         "state": res.state[:, ::k].tolist(),
         "particles": n,
-        "arrivals": {k: {"share": v["share"], "first": v["first"]} for k, v in arr.items()},
+        "arrivals": {k: {"share": v["share"], "first": v["onset"]} for k, v in arr.items()},
         "ashore_final": res.fraction(drift.BEACHED),
         "params": {
             "windage": [params.windage_min, params.windage_max],
             "diffusion_m2s": params.diffusion_m2s,
+            "current_error_ms": params.current_error_ms,
             "refloat_half_life_h": refloat_h,
         },
     }
@@ -127,6 +123,13 @@ def main() -> None:
         print(f"{key}: ashore at the end {run['ashore_final']:.0%}")
         for name, a in run["arrivals"].items():
             print(f"   {name:22} first {iso(a['first'])}  share {a['share']:.1%}")
+
+    ensemble_path = out / "ensemble.json"
+    data["ensemble"] = (
+        json.loads(ensemble_path.read_text(encoding="utf-8")) if ensemble_path.exists() else None
+    )
+    if data["ensemble"] is None:
+        print("no ensemble.json: run scripts/drift_replay.py --ensemble to add the variant range")
 
     observed_path = out / "observed.json"
     if observed_path.exists():

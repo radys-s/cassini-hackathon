@@ -85,7 +85,11 @@ class DriftParams:
     stranded particle stays ashore for good (the OpenDrift default); a number lets
     stranded particles wash off again at that half-life, as NOAA GNOME does (about an
     hour for exposed rock, about a day for sand). They move on only when wind and
-    current carry them seaward.
+    current carry them seaward. `current_error_ms`: the current field itself is wrong by
+    an unknown amount, so each particle carries its own constant velocity offset drawn
+    from a normal distribution with this standard deviation per component. This is what
+    makes the cloud as wide as real forecast errors; the random walk alone is far too
+    narrow (see scripts/drift_benchmark.py for the value measured on drifting buoys).
     """
 
     name: str
@@ -94,15 +98,30 @@ class DriftParams:
     deflection_deg: float = 0.0
     diffusion_m2s: float = 10.0
     refloat_half_life_h: float | None = None
+    current_error_ms: float = 0.0
 
+
+# Error of the current field, measured with scripts/drift_benchmark.py on undrogued NOAA
+# drifters west of Iberia (September 2022): fitted on two start days, and on three held-out
+# days 88-100 % of the real positions fell inside the 95 % circle. Using the same number
+# in another sea is an assumption.
+MEASURED_CURRENT_ERROR_MS = 0.09
 
 # Open-Meteo's surface current (Copernicus Marine SMOC) already contains tides and the
 # wave-induced Stokes drift, so only the direct wind drag on the slick is added here.
 # The usual "3 % of the wind" rule includes Stokes drift; 1-3.5 % brackets both readings.
-OIL = DriftParams("floating oil", windage_min=0.01, windage_max=0.035, diffusion_m2s=10.0)
+OIL = DriftParams(
+    "floating oil",
+    windage_min=0.01,
+    windage_max=0.035,
+    diffusion_m2s=10.0,
+    current_error_ms=MEASURED_CURRENT_ERROR_MS,
+)
 # Leeway classes after Allen & Plourde (1999), rounded; offsets ignored. Indicative only.
-PERSON_IN_WATER = DriftParams("person in water", 0.005, 0.02, diffusion_m2s=10.0)
-LIFE_RAFT = DriftParams("life raft", 0.02, 0.045, diffusion_m2s=10.0)
+PERSON_IN_WATER = DriftParams(
+    "person in water", 0.005, 0.02, current_error_ms=MEASURED_CURRENT_ERROR_MS
+)
+LIFE_RAFT = DriftParams("life raft", 0.02, 0.045, current_error_ms=MEASURED_CURRENT_ERROR_MS)
 
 
 @dataclass
@@ -177,6 +196,8 @@ def simulate(
     cos_t, sin_t = np.cos(theta), np.sin(theta)
     release_t = t0 + rng.uniform(0, release_hours * 3600.0, n) if release_hours > 0 else None
     step_sigma = np.sqrt(2.0 * params.diffusion_m2s * dt_s)
+    err_u = rng.normal(0, params.current_error_ms, n) if params.current_error_ms > 0 else 0.0
+    err_v = rng.normal(0, params.current_error_ms, n) if params.current_error_ms > 0 else 0.0
 
     status = np.full(n, AFLOAT)
     beached_at = np.full(n, np.nan)
@@ -207,6 +228,9 @@ def simulate(
         if active.any():
             uc, vc, uw, vw = forcing.sample(t, lat[active], lon[active])
             w = windage[active]
+            if params.current_error_ms > 0:
+                uc = uc + err_u[active]
+                vc = vc + err_v[active]
             dx = sign * (uc + w * (uw * cos_t - vw * sin_t)) * dt_s
             dy = sign * (vc + w * (uw * sin_t + vw * cos_t)) * dt_s
             dx += rng.normal(0, step_sigma, dx.shape)
@@ -261,10 +285,19 @@ def distance_m(lat1, lon1, lat2, lon2) -> np.ndarray:
     return 2 * EARTH_RADIUS_M * np.arcsin(np.sqrt(a))
 
 
-def arrivals(result: DriftResult, places: dict[str, tuple[float, float]], radius_m: float) -> dict:
+def arrivals(
+    result: DriftResult,
+    places: dict[str, tuple[float, float]],
+    radius_m: float,
+    onset_share: float = 0.005,
+) -> dict:
     """For each named coastal place: share of particles that stranded within `radius_m`
-    at any time, and the time of the first and the median first stranding there
-    (epoch seconds, None if none arrive)."""
+    at any time, and when (epoch seconds, None if never).
+
+    `first` is the very first particle, an extreme that moves with the particle count.
+    `onset` is when `onset_share` of all particles have stranded there: use this one to
+    say "oil arrives". `median` is the middle of the arrivals.
+    """
     n = result.status.size
     out = {}
     for name, (plat, plon) in places.items():
@@ -272,10 +305,12 @@ def arrivals(result: DriftResult, places: dict[str, tuple[float, float]], radius
         first: dict[int, float] = {}
         for p, t in zip(result.strand_particle[near], result.strand_t[near], strict=True):
             first.setdefault(int(p), float(t))  # events are in time order
-        t = np.array(list(first.values()))
+        t = np.sort(np.array(list(first.values())))
+        need = max(1, int(np.ceil(onset_share * n)))
         out[name] = {
             "share": t.size / n,
             "first": float(t.min()) if t.size else None,
+            "onset": float(t[need - 1]) if t.size >= need else None,
             "median": float(np.median(t)) if t.size else None,
         }
     return out
