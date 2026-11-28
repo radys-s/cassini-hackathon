@@ -30,8 +30,14 @@ the same score against shifted copies of the detections using the same day's AIS
 On 24 June, the mean per-slick difference was −0.5 percentage points across detections
 with usable controls. Neither pre-registered group, low traffic or wind of 3–10 m/s,
 passed the gate. Pooled over all 7 days the paired gap is +2.4 points (95 % interval −3.6 to
-+7.7, 25 image times): still no separation. A separate pre-registered ship-at-slick-end test for 25 June returned
-zero eligible Cerulean detections. It produced no AIS scores and no verdict.
++7.7, 25 image times): still no separation. A separate ship-at-slick-end test, pooled over
+5 days in the app, found 3 real hits in 148 paired detections against 8 in 873 controls
+(p = 0.22): it failed its gate.
+
+On 72 slicks that SkyTruth's analysts attributed to a vessel (55 in Norwegian waters, 17 in
+US waters), 31 could be ranked from open AIS. Our blind ranking put SkyTruth's best-ranked
+candidate first in 20 of 31 and in the first three in 23. That is agreement with another
+system, not accuracy: neither has an independently verified source.
 
 These are historical machine detections without verified oil or source labels. Shifted
 controls are synthetic comparison lines. The rates describe our track-matching score,
