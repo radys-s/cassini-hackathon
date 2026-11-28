@@ -568,3 +568,15 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
   C-band radars (prior art: Harel Dan 2018, Bellingcat Radar Interference Tracker).
 - Proposed lead: ADS-B NIC/NACp drop (where) + Sentinel-1 ships and AIS (who) + a chance
   control. Not run yet; a 2 h test with a fixed pass criterion is written down.
+
+## 2026-11-28 AIS nowcast between 20-minute reports (experiment)
+
+- Team bus idea: estimate ship positions every minute between 20-minute AIS reports,
+  snap back on each report, and learn online so accuracy grows with run time.
+  `src/cassini/nowcast.py`, `scripts/ais_nowcast.py`, 6 tests. Write-up:
+  `docs/ais-nowcast.md`.
+- Scored on withheld dense Danish AIS (18 May built, 24 June check). Dead reckoning
+  median error 27 m at 5 min, 75 m at 10, 222 m at 19 (90th percentile 2.5 km).
+- Learning did not help: plain least squares 2 to 7 times worse; robust and per-ship
+  versions 1 to 4 % behind dead reckoning, no improvement over 8 hours. Kept as a
+  negative result. The useful output is the measured error radius for the slick audit.
