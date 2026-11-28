@@ -136,3 +136,45 @@ def test_track_points_after_the_image_never_explain_a_slick():
     assert late["coverage"] == 0.0
     on_time = slick.score(s_lat, s_lon, lat, lon, age_s=np.full(30, 600.0))
     assert on_time["coverage"] > 0.95
+
+
+def test_likelihood_prefers_a_recent_close_pass_over_an_old_one_within_tolerance():
+    slick_lat = np.linspace(55.00, 55.05, 20)
+    slick_lon = np.full(20, 10.0)
+    track_lat = np.linspace(54.95, 55.10, 60)
+    background = 1.0 / (60_000.0 * 90_000.0)
+
+    def run(offset_m, age_h):
+        lon = np.full(60, 10.0 + offset_m / (111_320.0 * np.cos(np.radians(55.0))))
+        return slick.likelihood(
+            slick_lat, slick_lon, track_lat, lon, np.full(60, age_h * 3600.0), background
+        )
+
+    recent_close = run(300.0, 1.0)
+    old_far = run(4000.0, 11.0)  # inside the coverage score's tolerance at that age
+    old_close = run(300.0, 11.0)
+    assert recent_close > old_close > old_far > 0
+    # the coverage score cannot tell the first two apart
+    assert (
+        slick.score(slick_lat, slick_lon, track_lat, np.full(60, 10.0), np.full(60, 3600.0))[
+            "coverage"
+        ]
+        == slick.score(slick_lat, slick_lon, track_lat, np.full(60, 10.0), np.full(60, 39600.0))[
+            "coverage"
+        ]
+    )
+
+
+def test_likelihood_ignores_crossing_tracks_and_future_points():
+    slick_lat = np.linspace(55.00, 55.05, 20)
+    slick_lon = np.full(20, 10.0)
+    background = 1.0 / (60_000.0 * 90_000.0)
+    crossing = slick.likelihood(
+        slick_lat, slick_lon, np.full(60, 55.025), np.linspace(9.9, 10.1, 60),
+        np.full(60, 3600.0), background,
+    )  # fmt: skip
+    future = slick.likelihood(
+        slick_lat, slick_lon, np.linspace(54.95, 55.10, 60), np.full(60, 10.0),
+        np.full(60, -600.0), background,
+    )  # fmt: skip
+    assert crossing == 0.0 and future == 0.0

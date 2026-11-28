@@ -77,7 +77,7 @@ Notes (about 140 words), spoken over the demo:
 > the same match with the same day's AIS. On that day our matcher found a ship for about
 > half of the real detections, and just as often for the shifted control slicks. That
 > is a different question from whether we find the ship SkyTruth ranks first, which we do
-> in 11 of 19 real cases.
+> in 20 of 31 rankable real cases.
 >
 > So Second Look gives two answers. If a vessel is visible in the same radar scene at
 > the slick: prioritise independent corroboration under the authority's workflow. Our
@@ -94,23 +94,26 @@ On slide:
 > Held-out replay, 24 June 2024, test written down before the run:
 > **16 of 33** real detections (48.5 %) vs **97 of 194** shifted control slicks (50.0 %).
 > Unlabelled detections do not beat shifted controls. Both pre-registered groups (low
-> traffic, wind 3-10 m/s) missed their gates.
+> traffic, wind 3-10 m/s) missed their gates. All 7 days pooled: **91 of 221** (41 %) vs
+> **502 of 1,255** (40 %), paired gap +2.4 pp (95 % interval −3.6 to +7.7), 25 image times.
 >
 > **2. Does our matcher find the ship SkyTruth ranks first?**
-> Real-cases replay, 19 rankable cases: SkyTruth's best-ranked candidate is in our list in
-> 14, ranked first by us (blind) in 11, in our top 3 in 13. The same with and without drift.
+> Real-cases replay, 72 analyst-attributed slicks (55 Norway, 17 US waters), 31 rankable:
+> SkyTruth's best-ranked candidate is ranked first by us (blind) in **20 of 31**, in our top 3
+> in 23. Norway alone: 11 of 19 first, the same with and without drift.
 
 Source line, small: Sentinel-1 detections via SkyTruth Cerulean; Danish Maritime
 Authority AIS. (1) 12 h look-back, ≥80 % of the line explained, paired gap −0.5 pp over 32
-detections, `docs/slick-stratify.md`. (2) Herz1c's slick-case replay, no-drift and
-with-drift runs give 14 / 11 / 13. Result 2 is agreement with another system, not
+detections, `docs/slick-stratify.md`; 7-day pool from the app (`app/index.html`, built by
+Herz1c's pipeline). (2) Herz1c's slick-case replay (Norwegian AIS and NOAA AIS); the Norway
+with-drift rerun gives 14 / 11 / 13. Result 2 is agreement with another system, not
 accuracy: neither has verified source labels.
 
 Notes (about 60 words):
 
 > Two questions. First: does a ship match tell a real detection from a shifted copy? On
 > the held-out day, no: about half either way. Second: do we find the ship SkyTruth ranks
-> first? Usually: 11 of 19 first, 13 in our top 3. Agreement is not proof. So a track-only
+> first? Usually: 20 of 31 first, 23 in our top 3. Agreement is not proof. So a track-only
 > lead needs corroboration.
 
 ## Slide 6: EU space data (15 s)
@@ -188,7 +191,7 @@ attribution.
 | Time | On screen | Voice-over |
 |---|---|---|
 | 88–100 s | Real cases tab, case **2024-10-01**, detection 3514980 (54 km slick, 124 ships in reach); our ranking with ships labelled A, B, … | "A different question, on a different date: 1 October 2024. We rank twelve hours of ship tracks without knowing SkyTruth's answer. This case shows ranking agreement only." |
-| 100–110 s | Click **Reveal SkyTruth's top candidate**: our rank 1 is SkyTruth's best-ranked candidate | "Our first-ranked ship is SkyTruth's top candidate. That happens in 11 of 19 rankable cases, out of 55 reviewed." |
+| 100–110 s | Click **Reveal SkyTruth's top candidate**: our rank 1 is SkyTruth's best-ranked candidate | "Our first-ranked ship is SkyTruth's top candidate. That happens in 20 of 31 rankable cases, out of 72 reviewed." |
 | 110–118 s | Same screen, answer visible | "That is agreement with another system, not proof of who discharged." |
 
 End card (2 s, 118–120 s): "Second Look · Copernicus Sentinel-1, Copernicus Marine,

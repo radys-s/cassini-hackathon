@@ -83,3 +83,47 @@ def test_raster_land_test_reads_the_right_cell_and_treats_outside_as_sea():
     lat = np.array([45.75, 45.75, 45.25, 47.0])
     lon = np.array([36.25, 36.75, 36.75, 36.75])
     assert is_land(lat, lon).tolist() == [False, True, False, False]
+
+
+def test_fetch_forcing_refetches_legacy_cache_and_changed_request(tmp_path, monkeypatch):
+    cache = tmp_path / "forcing.json"
+    cache.write_text('{"marine": [], "wind": []}')
+    calls = []
+
+    def get(url, params):
+        calls.append((url, params.copy()))
+        hours = [f"{params['start_date']}T{hour:02}:00" for hour in range(24)]
+        return [{"hourly": {"time": hours, **{k: [1.0] * 24 for k in params["hourly"].split(",")}}}]
+
+    monkeypatch.setattr(drift_data, "_get", get)
+    box = (36, 44, 36, 44)
+    first = drift_data.fetch_forcing(box, "2024-01-01", "2024-01-01", cache=cache)
+    drift_data.fetch_forcing(box, "2024-01-01", "2024-01-01", cache=cache)
+    assert len(calls) == 2
+    moved = drift_data.fetch_forcing((37, 44, 37, 44), "2024-01-01", "2024-01-01", cache=cache)
+    assert moved.lons.tolist() == [37.0]
+    later = drift_data.fetch_forcing((37, 44, 37, 44), "2025-01-01", "2025-01-01", cache=cache)
+    assert later.times[0] > first.times[0]
+    assert len(calls) == 6
+    saved = json.loads(cache.read_text())
+    saved["wind"][0]["hourly"]["time"][0] = "2024-01-01T00:00"
+    cache.write_text(json.dumps(saved))
+    drift_data.fetch_forcing((37, 44, 37, 44), "2025-01-01", "2025-01-01", cache=cache)
+    assert len(calls) == 8
+
+
+def test_fetch_forcing_uses_the_requested_wind_source(tmp_path, monkeypatch):
+    calls = []
+
+    def get(url, params):
+        calls.append(url)
+        hours = [f"{params['start_date']}T{hour:02}:00" for hour in range(24)]
+        return [{"hourly": {"time": hours, **{k: [1.0] * 24 for k in params["hourly"].split(",")}}}]
+
+    monkeypatch.setattr(drift_data, "_get", get)
+    cache = tmp_path / "forcing.json"
+    box = (36, 44, 36, 44)
+    drift_data.fetch_forcing(box, "2024-01-01", "2024-01-01", cache=cache)
+    recent = drift_data.RECENT_WIND_URL
+    drift_data.fetch_forcing(box, "2024-01-01", "2024-01-01", cache=cache, wind_url=recent)
+    assert calls == [drift_data.MARINE_URL, drift_data.ARCHIVE_URL, drift_data.MARINE_URL, recent]

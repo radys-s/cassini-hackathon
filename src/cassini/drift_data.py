@@ -13,8 +13,9 @@ from __future__ import annotations
 
 import json
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import numpy as np
 import requests
@@ -25,6 +26,9 @@ from cassini.drift import Forcing
 
 MARINE_URL = "https://marine-api.open-meteo.com/v1/marine"
 ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
+# The reanalysis archive lags about five days. For recent days the same variables
+# come from the weather-model API (analysis and short forecasts, not reanalysis).
+RECENT_WIND_URL = "https://api.open-meteo.com/v1/forecast"
 LAND_URL = (
     "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/"
     "ne_10m_land.geojson"
@@ -116,14 +120,46 @@ def fetch_forcing(
     end: str,
     step_deg: float = 0.1,
     cache: Path | None = None,
+    wind_url: str = ARCHIVE_URL,
 ) -> Forcing:
     """Download hourly current and wind for `bbox` = (lon0, lat0, lon1, lat1) between the
     ISO dates `start` and `end` (UTC, inclusive). Responses are cached as JSON."""
     lons = np.round(np.arange(bbox[0], bbox[2] + 1e-9, step_deg), 4)
     lats = np.round(np.arange(bbox[1], bbox[3] + 1e-9, step_deg), 4)
+    marine_options = {"hourly": "ocean_current_velocity,ocean_current_direction"}
+    wind_options = {
+        "hourly": "wind_speed_10m,wind_direction_10m",
+        "wind_speed_unit": "ms",
+        # The default picks a land cell near the coast, where the wind is weaker.
+        "cell_selection": "sea",
+    }
+    request = {
+        "lats": lats.tolist(),
+        "lons": lons.tolist(),
+        "start_date": start,
+        "end_date": end,
+        "timezone": "UTC",
+        "marine": [MARINE_URL, marine_options],
+        "wind": [wind_url, wind_options],
+    }
+    first = datetime.fromisoformat(start)
+    hours = (datetime.fromisoformat(end) - first).days * 24 + 24
+    stamps = [(first + timedelta(hours=i)).isoformat(timespec="minutes") for i in range(hours)]
+
+    def validated(marine: list[dict], wind: list[dict]) -> Forcing:
+        expected = len(lats) * len(lons)
+        for responses in (marine, wind):
+            if len(responses) != expected or any(r["hourly"]["time"] != stamps for r in responses):
+                raise ValueError("Forcing response does not match the requested grid and UTC hours")
+        return build_forcing(marine, wind, lats, lons)
+
     if cache is not None and cache.exists():
-        saved = json.loads(cache.read_text())
-        return build_forcing(saved["marine"], saved["wind"], lats, lons)
+        try:
+            saved = json.loads(cache.read_text(encoding="utf-8"))
+            if saved.get("request") == request:
+                return validated(saved["marine"], saved["wind"])
+        except (ValueError, KeyError, TypeError, AttributeError):
+            pass  # An unreadable or legacy cache must be fetched again.
 
     pts = [(la, lo) for la in lats for lo in lons]
     marine, wind = [], []
@@ -136,23 +172,20 @@ def fetch_forcing(
             "end_date": end,
             "timezone": "UTC",
         }
-        marine += _get(
-            MARINE_URL, {**where, "hourly": "ocean_current_velocity,ocean_current_direction"}
-        )
-        wind += _get(
-            ARCHIVE_URL,
-            {
-                **where,
-                "hourly": "wind_speed_10m,wind_direction_10m",
-                "wind_speed_unit": "ms",
-                # The default picks a land cell near the coast, where the wind is weaker.
-                "cell_selection": "sea",
-            },
-        )
+        marine += _get(MARINE_URL, {**where, **marine_options})
+        wind += _get(wind_url, {**where, **wind_options})
+    forcing = validated(marine, wind)
     if cache is not None:
         cache.parent.mkdir(parents=True, exist_ok=True)
-        cache.write_text(json.dumps({"marine": marine, "wind": wind}))
-    return build_forcing(marine, wind, lats, lons)
+        with NamedTemporaryFile("w", encoding="utf-8", dir=cache.parent, delete=False) as temp:
+            pending = Path(temp.name)
+            try:
+                json.dump({"request": request, "marine": marine, "wind": wind}, temp)
+                temp.close()
+                pending.replace(cache)
+            finally:
+                pending.unlink(missing_ok=True)
+    return forcing
 
 
 def land_mask(bbox: tuple[float, float, float, float], geojson_path: Path):

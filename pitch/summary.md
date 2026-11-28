@@ -25,10 +25,12 @@ the same score against shifted copies of the detections using the same day's AIS
 |---|---:|---:|
 | 24 June 2024, blind test | 16 of 33 (48.5%) | 97 of 194 (50.0%) |
 | 19 May 2024, sanity check | 12 of 37 (32.4%) | 81 of 188 (43.1%) |
+| 7 days pooled (6 blind + 19 May) | 91 of 221 (41%) | 502 of 1,255 (40%) |
 
 On 24 June, the mean per-slick difference was −0.5 percentage points across detections
 with usable controls. Neither pre-registered group, low traffic or wind of 3–10 m/s,
-passed the gate. A separate pre-registered ship-at-slick-end test for 25 June returned
+passed the gate. Pooled over all 7 days the paired gap is +2.4 points (95 % interval −3.6 to
++7.7, 25 image times): still no separation. A separate pre-registered ship-at-slick-end test for 25 June returned
 zero eligible Cerulean detections. It produced no AIS scores and no verdict.
 
 These are historical machine detections without verified oil or source labels. Shifted
