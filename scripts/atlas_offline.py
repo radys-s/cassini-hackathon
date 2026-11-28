@@ -55,9 +55,20 @@ SHOW = """const BASES = %s;
 function showBase(name) {
   const b = BASES[name];
   if (!b || map.getSource('place-' + name)) return;
+  showBase('area-' + name);
   map.addSource('place-' + name, {type: 'image', url: new URL(b.url, document.baseURI).href, coordinates: b.corners});
   map.addLayer({id: 'place-' + name, type: 'raster', source: 'place-' + name,
     paint: {'raster-saturation': -0.15, 'raster-contrast': 0.08, 'raster-fade-duration': 0}}, 'overlay');
+}
+// Zooming in anywhere near one of our places brings in its sharper picture, opened or not.
+function sharpen() {
+  if (!ready || map.getZoom() < 6.5) return;
+  const v = map.getBounds();
+  for (const [name, b] of Object.entries(BASES)) {
+    if (name.startsWith('area-')) continue;
+    const w = b.corners[0][0], n = b.corners[0][1], e = b.corners[2][0], s = b.corners[2][1];
+    if (w < v.getEast() && e > v.getWest() && s < v.getNorth() && n > v.getSouth()) showBase(name);
+  }
 }
 """
 
@@ -152,6 +163,9 @@ def main():
     places = {}
     for i, p in enumerate(data["ports"]):
         b = p["bbox"]
+        places[f"area-port{i}"] = mosaic(
+            f"area-port{i}", (b[0] - 0.9, b[1] - 0.5, b[2] + 0.9, b[3] + 0.5), 11, 80, limit=3600
+        )
         places[f"port{i}"] = mosaic(
             f"port{i}", (b[0] - 0.07, b[1] - 0.035, b[2] + 0.07, b[3] + 0.035), 14, limit=3600
         )
@@ -238,7 +252,11 @@ def main():
         '<a href="index.html">Method, controls and limits &rarr;</a>',
         "<span>Sentinel-2 cloudless by EOX (contains modified Copernicus Sentinel data 2020), CC BY-NC-SA 4.0</span>",
     )
-    rep("attributionControl: {compact: true},", "attributionControl: false,")
+    rep("attributionControl: {compact: true},", "attributionControl: false, maxZoom: 14.5,")
+    rep(
+        "map.on('mousedown', () => spin = false);",
+        "map.on('moveend', sharpen); map.on('mousedown', () => spin = false);",
+    )
     rep(
         "  $('where').textContent = p.name; $('back').style.visibility = 'visible';",
         "  $('where').textContent = p.name; $('back').style.visibility = 'visible'; showBase(p.kind + p.i);",
