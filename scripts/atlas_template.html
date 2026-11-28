@@ -251,7 +251,7 @@ function tip(html) { const t = $('tip'); if (!html) { t.hidden = true; return; }
 
 function resetLayers() {
   if (!ready) return;
-  ['vessels', 'objects', 'slick', 'tracks', 'chosen', 'drift', 'fish'].forEach(id => map.getSource(id) && map.getSource(id).setData(empty));
+  ['vessels', 'objects', 'slick', 'tracks', 'chosen', 'drift', 'radar', 'fish'].forEach(id => map.getSource(id) && map.getSource(id).setData(empty));
   if (map.getLayer('overlay')) map.setLayoutProperty('overlay', 'visibility', 'none');
   clearMarkers(badges);
 }
@@ -378,6 +378,16 @@ function openSlick() {
     $('hero').innerHTML += `<div class="passes"><button id="reveal" aria-pressed="${revealed}">${revealed ? 'Hide the answer' : "Reveal SkyTruth's candidate"}</button></div>`;
     $('reveal').onclick = () => { revealed = !revealed; openSlick(); };
   }
+  const seen = c.radar ? c.radar.objects : [];
+  map.getSource('radar').setData(fc(seen.map(o => pt(o[0], o[1], {kind: o[2]}))));
+  if (c.radar) {
+    const dark = seen.filter(o => o[2] === 'none'), known = seen.filter(o => o[2] === 'ais').length, fixed = seen.filter(o => o[2] === 'fixed').length;
+    const nearest = dark.length ? Math.min(...dark.map(o => o[3])) : null;
+    $('hero').insertAdjacentHTML('beforeend', `<p class="ref ${dark.length ? 'weak' : ''}"><b>In the radar image: ${dark.length} ship-like object${dark.length === 1 ? '' : 's'} with no AIS report.</b> `
+      + (dark.length ? `The nearest is ${nearest} km from the slick. A lead to check, not a finding: it means no report in the open AIS feed we use, which does not cover every sea area (${c.radar.reporting} ships were reporting in the wider box), and boats under 15 m need not report. ` : '')
+      + `${known} bright object${known === 1 ? '' : 's'} match${known === 1 ? 'es' : ''} a ship reporting on AIS within 1 km${fixed ? `, ${fixed} also appear in another pass (fixed structures)` : ''}. `
+      + `Same Sentinel-1 image as the slick, ${c.radar.image_utc} UTC.</p>`);
+  }
   if (c.chance && c.ships.length && c.ships[0].score >= D.slicks.fit_min) {
     const n = c.chance.as_good, of = c.chance.of;
     const share = Math.round(100 * n / of);
@@ -424,7 +434,9 @@ function openSlick() {
     ${c.ships[pick].drift ? 'The dotted blue line is a model, not an observation: where a discharge from this ship would have been carried by the ocean current by the time of the image. Wind drag on the slick is not included, so it can be off by kilometres.'
       : 'Drift is not modelled here: wind and current move a slick away from the track that left it, so a gap between the two is expected.'}</p>
     ${pick < 3 && c.ships[pick].score >= D.slicks.fit_min ? meet(c.ships[pick].port, c.ports_checked) : ''}`);
-  setLegend([['#ff2d75', 'slick seen by radar'], ['#ffffff', 'other ships that passed'], ['#f5a524', 'selected ship, as sailed'], ...(drifting.length ? [['#5fd0ff', 'where the current would have carried its discharge (model, no wind)']] : []), ...(revealed ? [['#3ddc97', "SkyTruth's candidate"]] : [])]);
+  setLegend([['#ff2d75', 'slick seen by radar'], ['#ffffff', 'other ships that passed'], ['#f5a524', 'selected ship, as sailed'], ...(drifting.length ? [['#5fd0ff', 'where the current would have carried its discharge (model, no wind)']] : []), ...(revealed ? [['#3ddc97', "SkyTruth's candidate"]] : []),
+    ...(seen.some(o => o[2] === 'none') ? [['#ffe600', 'object in the radar image, no AIS report', true]] : []),
+    ...(seen.some(o => o[2] === 'ais') ? [['#3ddc97', 'object in the radar image, ship reporting on AIS', true]] : [])]);
 }
 
 /* ---------- a fishing case ---------- */
@@ -488,7 +500,7 @@ map.once('style.load', () => {
   map.setTerrain({source: 'dem', exaggeration: 1.5});
   map.addSource('overlay', {type: 'image', url: 'atlas-img/' + D.ports[0].passes[0].overlay, coordinates: D.ports[0].passes[0].corners});
   map.addLayer({id: 'overlay', type: 'raster', source: 'overlay', layout: {visibility: 'none'}, paint: {'raster-fade-duration': 300, 'raster-saturation': -0.1, 'raster-contrast': 0.28, 'raster-brightness-max': 0.88}});
-  for (const id of ['vessels', 'objects', 'slick', 'tracks', 'chosen', 'drift', 'fish']) map.addSource(id, {type: 'geojson', data: empty});
+  for (const id of ['vessels', 'objects', 'slick', 'tracks', 'chosen', 'drift', 'radar', 'fish']) map.addSource(id, {type: 'geojson', data: empty});
   map.addLayer({id: 'tracks', type: 'line', source: 'tracks', layout: {'line-cap': 'round', 'line-join': 'round'},
     paint: {'line-color': '#ffffff', 'line-opacity': .7, 'line-width': 1.8, 'line-dasharray': [1.5, 2]}});
   map.addLayer({id: 'chosen-glow', type: 'line', source: 'chosen', layout: {'line-cap': 'round', 'line-join': 'round'},
@@ -500,6 +512,9 @@ map.once('style.load', () => {
   map.addLayer({id: 'slick-glow', type: 'line', source: 'slick', layout: {'line-cap': 'round'}, paint: {'line-color': '#ff4f8b', 'line-width': 30, 'line-opacity': .4, 'line-blur': 14}});
   map.addLayer({id: 'slick-edge', type: 'line', source: 'slick', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#ffffff', 'line-width': 9}});
   map.addLayer({id: 'slick', type: 'line', source: 'slick', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#ff2d75', 'line-width': 6}});
+  map.addLayer({id: 'radar', type: 'circle', source: 'radar', paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 5, 12, 11],
+    'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 3,
+    'circle-stroke-color': ['match', ['get', 'kind'], 'none', '#ffe600', 'ais', '#3ddc97', '#8a8b88']}});
   map.addLayer({id: 'objects', type: 'circle', source: 'objects', paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3, 14, 9],
     'circle-color': '#f5a524', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5}});
   map.addLayer({id: 'vessels', type: 'circle', source: 'vessels', paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 12],

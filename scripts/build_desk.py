@@ -654,6 +654,12 @@ FISHING_PLACES = {
 LEAD_FIT = 1.0
 
 
+# Radar objects smaller than this are not shown: on 28 Nov the 2 to 4 pixel ones were
+# mostly skerries and sea clutter near the coast (86 in one Lofoten box). Chosen after
+# looking at the pictures; it also hides small boats.
+RADAR_MIN_PIXELS = 5
+
+
 def modelled_drift(case_id: int, fresh: bool) -> list[dict]:
     """Ships of the with-drift run of a case, if one exists: each track there is where a
     discharge from that ship would have drifted to by image time (wind and current,
@@ -806,6 +812,25 @@ def atlas(look: dict) -> dict | None:
         c["ships"] = [{**s, "port": by_label.get(s["label"])} for s in c["ships"]]
         stamp = datetime.fromtimestamp(port_file.stat().st_mtime, UTC)
         c["ports_checked"] = f"{stamp:%Y-%m-%d %H:%M}"  # when the register was read
+    for c in cases:  # what the radar image itself shows (scripts/slick_radar.py)
+        run = ROOT / "data" / "slicks" / f"radar-{c['id']}.json"
+        if run.exists():
+            r = json.loads(run.read_text(encoding="utf-8"))
+            c["radar"] = {
+                "image_utc": r["image"]["datetime"][:16].replace("T", " "),
+                "other_pass": (r["fixed_checked_against"] or "")[:10],
+                "reporting": r["vessels_reporting"],
+                "objects": [
+                    [
+                        o["lon"],
+                        o["lat"],
+                        "fixed" if o["fixed"] else "ais" if o["ais"] else "none",
+                        o["km_to_slick"],
+                    ]
+                    for o in r["objects"]
+                    if o["pixels"] >= RADAR_MIN_PIXELS
+                ],
+            }
     for c in cases:  # chance check per slick (scripts/slick_chance.py)
         run = ROOT / "data" / "slicks" / f"chance-{c['id']}.json"
         if run.exists():

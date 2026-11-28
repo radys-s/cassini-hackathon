@@ -7,8 +7,9 @@ A slick with no fitting AIS track still came from somewhere. This looks in the s
 Sentinel-1 image the slick was found in: a ship is a bright point on dark water. For a
 box around the slick it
 
-1. marks bright objects: pixels at least 12 dB above the surrounding water (1 km mean),
-   two or more connected pixels, farther than 1.5 km from land (Natural Earth 10 m);
+1. marks bright objects: pixels at least 12 dB above the surrounding water (1 km median),
+   two or more connected pixels, farther than 1.5 km from land (Natural Earth 10 m) and
+   not on or within about 200 m of a large bright area (islands the coastline misses);
 2. drops fixed structures: an object that is also bright within 150 m in another
    Sentinel-1 pass of the same place (platforms, wind turbines, rocks awash);
 3. compares the rest with AIS: the position every vessel reported within 10 minutes of
@@ -74,7 +75,13 @@ def bright_objects(db: np.ndarray, bbox: tuple) -> list[dict]:
             ((0, db.shape[0] - background.shape[0]), (0, db.shape[1] - background.shape[1])),
             mode="edge",
         )
-    mask = valid & (filled - background >= BRIGHT_DB)
+    # Large bright areas (islands missing from the coastline, rain cells): their rim stands
+    # out against the local background and would break into ship-sized pieces.
+    wide, _ = ndimage.label(valid & (filled - np.nanmedian(db) >= BRIGHT_DB))
+    sizes = np.bincount(wide.ravel())
+    big = np.isin(wide, np.flatnonzero(sizes > MAX_PIXELS)) & (wide > 0)
+    near_big = ndimage.binary_dilation(big, iterations=10)
+    mask = valid & (filled - background >= BRIGHT_DB) & ~near_big
     labels, _ = ndimage.label(mask)
     out = []
     for i, where in enumerate(ndimage.find_objects(labels), start=1):
