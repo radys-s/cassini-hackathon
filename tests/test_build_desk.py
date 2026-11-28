@@ -35,7 +35,7 @@ def test_survey_days_counts_strong_matches_from_rows(tmp_path):
     (tmp_path / "survey-2024-05-19-12h.json").write_text(json.dumps(survey("2024-05-19", rows)))
     (tmp_path / "survey-2024-05-19-6h.json").write_text(json.dumps(survey("2024-05-19", rows)))
 
-    days = bd.survey_days(tmp_path)
+    days = bd.survey_days(tmp_path, only=None)
 
     assert [d["date"] for d in days] == ["2024-06-24", "2024-05-19"]  # newest first, 12 h only
     assert days[0]["blind"] and not days[1]["blind"]
@@ -47,3 +47,12 @@ def test_survey_days_counts_strong_matches_from_rows(tmp_path):
 
 def test_survey_days_is_empty_without_files(tmp_path):
     assert bd.survey_days(tmp_path) == []
+
+
+def test_survey_days_shows_only_listed_days_in_order(tmp_path):
+    for date in ("2024-05-19", "2024-06-24", "2024-09-16"):
+        (tmp_path / f"survey-{date}-12h.json").write_text(json.dumps(survey(date, [(1.0, [])])))
+
+    days = bd.survey_days(tmp_path, only=("2024-06-24", "2024-05-19", "2024-01-01"))
+
+    assert [d["date"] for d in days] == ["2024-06-24", "2024-05-19"]

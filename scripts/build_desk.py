@@ -353,13 +353,22 @@ def slick_leads() -> tuple[list[dict], list[dict]]:
 
 
 BLIND_DAYS = {"2024-06-24"}  # pre-registered before the run, see docs/slick-stratify.md
+# Days shown on the page, first one opens by default. Further surveyed days are added here
+# only once their whole pre-registered batch has finished (docs/slick-leads.md).
+PAGE_DAYS = ("2024-06-24", "2024-05-19")
 
 
-def survey_days(folder: Path | None = None) -> list[dict]:
-    """One entry per surveyed day (12 h look-back), newest first, straight from the survey."""
+def survey_days(folder: Path | None = None, only: tuple[str, ...] | None = PAGE_DAYS) -> list[dict]:
+    """One entry per surveyed day (12 h look-back), straight from the survey. `only` lists
+    the days to show, in order; None takes every survey file, newest first."""
     days = []
     folder = folder or ROOT / "data" / "slicks"
-    for path in sorted(folder.glob("survey-*-12h.json"), reverse=True):
+    if only is None:
+        paths = sorted(folder.glob("survey-*-12h.json"), reverse=True)
+    else:
+        paths = [folder / f"survey-{d}-12h.json" for d in only]
+        paths = [p for p in paths if p.exists()]
+    for path in paths:
         s = json.loads(path.read_text(encoding="utf-8"))
         level = s["strong_match_level"]
         rows = [

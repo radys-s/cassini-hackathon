@@ -97,6 +97,12 @@
   footer p { margin: 0 0 4px; max-width: 110ch; }
   a { color: var(--accent); }
   [hidden] { display: none !important; }
+  .baseline .ctl { display: none !important; }
+  .baseline .pair { grid-template-columns: 1fr; }
+  .armnote { color: var(--warn); font-size: 12.5px; }
+  details.log { margin-top: 14px; color: var(--muted); font-size: 12.5px; }
+  details.log textarea { width: 100%; height: 120px; background: var(--bg); color: var(--text);
+    border: 1px solid var(--line); border-radius: 6px; font: 12px/1.4 ui-monospace, Consolas, monospace; }
   @media (max-width: 900px) {
     .cols, .stats { grid-template-columns: 1fr; }
     .detail { position: static; }
@@ -107,12 +113,12 @@
 <body>
 <header>
   <h1>Second Look</h1>
-  <p>Before a ship is named: is the match any better than a shifted control?</p>
+  <p class="ctl">Before a ship is named: is the match any better than a shifted control?</p>
   <span class="built" id="built"></span>
 </header>
 <nav class="tabs" aria-label="Modules">
   <button class="chip" id="tab-slick" aria-pressed="true">Slick to ship</button>
-  <button class="chip" id="tab-zone" aria-pressed="false">Fishing near a zone</button>
+  <button class="chip ctl" id="tab-zone" aria-pressed="false">Fishing near a zone</button>
   <span class="spacer"></span>
   <a class="chip" href="other.html">Other leads (coast, land) &rarr;</a>
 </nav>
@@ -120,18 +126,19 @@
 <main id="slick">
   <h2>Does a ship track explain this radar slick?</h2>
   <p class="lede">Each Sentinel-1 slick detection of the day is compared with every AIS ship track of the
-    12 hours before the image, carried to the image time with a drift model. The same test is run on copies of
-    each slick shifted 12 and 20 km away, where no ship is known to have laid it.</p>
+    12 hours before the image, carried to the image time with a drift model. <span class="ctl">The same test is run on copies of
+    each slick shifted 12 and 20 km away, where no ship is known to have laid it.</span>
+    <span class="armnote" id="armnote"></span></p>
   <div class="days" id="days"></div>
-  <div class="stats" id="stats"></div>
-  <div class="verdict" id="verdict"></div>
+  <div class="stats ctl" id="stats"></div>
+  <div class="verdict ctl" id="verdict"></div>
   <div class="cols">
     <section class="plot">
-      <h3>Every detection of the day, with its own controls</h3>
+      <h3>Every detection of the day<span class="ctl">, with its own controls</span></h3>
       <p class="hint">Line coverage: the share of the slick line that the best-matching ship track explains. Select a row.</p>
       <div class="legend">
         <span><i class="r"></i>detected slick</span>
-        <span><i class="c"></i>its shifted controls</span>
+        <span class="ctl"><i class="c"></i>its shifted controls</span>
         <span><i class="t"></i>strong-match threshold</span>
       </div>
       <div id="plot"></div>
@@ -143,6 +150,8 @@
     line can land on another real track. Slicks on the same image share ships, so the effective sample is smaller
     than the count. Vessel identities are never shown here. A missing or matching AIS track is a data point, not
     proof of an offence.</p>
+  <details class="log"><summary>Rehearsal log (decisions made in this browser, this view)</summary>
+    <textarea id="log" readonly></textarea></details>
 </main>
 
 <main id="zone" hidden>
@@ -189,14 +198,24 @@ const share = (a, b) => b ? Math.round(100 * a / b) + ' %' : 'n/a';
 const niceDay = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB',
   {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
 
-let saved = {};
-try { saved = JSON.parse(localStorage.getItem('second-look') || '{}'); } catch (e) {}
-function decide(key, value) {
-  saved[key] = saved[key] === value ? undefined : value;
-  try { localStorage.setItem('second-look', JSON.stringify(saved)); } catch (e) {}
-}
+// ?arm=baseline shows the same detections without controls, day totals or verdict, for a
+// paired rehearsal. ?day=2024-05-19 opens that day. Decisions are kept per arm.
+const Q = new URLSearchParams(location.search);
+const ARM = Q.get('arm') === 'baseline' ? 'baseline' : 'second-look';
+if (ARM === 'baseline') document.body.classList.add('baseline');
+const STORE = 'second-look:' + ARM;
 
-let day = D.days[0];
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) {}
+let opened = Date.now();
+function decide(key, value) {
+  if (saved[key] && saved[key].choice === value) delete saved[key];
+  else saved[key] = {choice: value, seconds: Math.round((Date.now() - opened) / 100) / 10};
+  try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch (e) {}
+}
+const chosen = key => (saved[key] || {}).choice;
+
+let day = D.days.find(d => d.date === Q.get('day')) || D.days[0];
 let picked = null;
 
 // The stage case is chosen by a fixed rule, not by eye: highest line coverage, then longest slick.
@@ -248,12 +267,13 @@ function renderPlot() {
             aria-label="Detection ${r.id}, coverage ${pct(r.real)}">
       <rect x="1" y="${y - h / 2 + 1}" width="${W - 2}" height="${h - 2}" rx="3"/>
       <text x="8" y="${y + 4}">${r.id}</text>`;
-    r.controls.forEach(c => { s += `<circle cx="${x(c)}" cy="${y}" r="4.2" fill="none" stroke="var(--control)" stroke-width="1.4"/>`; });
+    if (ARM !== 'baseline') r.controls.forEach(c => { s += `<circle cx="${x(c)}" cy="${y}" r="4.2" fill="none" stroke="var(--control)" stroke-width="1.4"/>`; });
     s += `<circle cx="${x(r.real)}" cy="${y}" r="5" fill="var(--real)" stroke="var(--panel)" stroke-width="1.5"/></g>`;
   });
   $('plot').innerHTML = s + '</svg>';
   $('plot').querySelectorAll('.row').forEach(g => {
-    const go = () => { picked = day.rows.find(r => String(r.id) === g.dataset.id); renderPlot(); renderDetail(); };
+    const go = () => { picked = day.rows.find(r => String(r.id) === g.dataset.id); opened = Date.now();
+      renderPlot(); renderDetail(); };
     g.onclick = go;
     g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
   });
@@ -281,13 +301,13 @@ function renderDetail() {
     <div class="pair">
       <div class="score real"><div class="label">Detected slick</div><div class="n">${pct(r.real)}</div>
         <p>line coverage by the best ship track</p></div>
-      <div class="score"><div class="label">Best shifted control</div><div class="n">${best === null ? 'n/a' : pct(best)}</div>
+      <div class="score ctl"><div class="label">Best shifted control</div><div class="n">${best === null ? 'n/a' : pct(best)}</div>
         <p>${strong} of ${n} controls at or above ${pct(day.level)}</p></div>
     </div>
-    <div class="call"><b>Attribution unresolved</b>${call}</div>
+    <div class="call ctl"><b>Attribution unresolved</b>${call}</div>
     <dl>
       <dt>Eligible AIS tracks nearby</dt><dd>${r.vessels_nearby} in the ${day.lookback_hours} h before the image</dd>
-      <dt>Control scores</dt><dd>${n ? r.controls.map(pct).join(', ') : 'none kept'}</dd>
+      <dt class="ctl">Control scores</dt><dd class="ctl">${n ? r.controls.map(pct).join(', ') : 'none kept'}</dd>
       <dt>Match rule</dt><dd>within 0.5 km + 0.18 m/s &times; track age, and along the track (25&deg;)</dd>
     </dl>
     <h4>What would corroborate</h4>
@@ -295,11 +315,13 @@ function renderDetail() {
       <li>A sample from the water, or an aerial overflight</li>
       <li>Port-state inspection of the oil record book</li></ul>
     <div class="actions">
-      <button data-v="corroborate" aria-pressed="${saved[key] === 'corroborate'}">Request corroboration</button>
-      <button data-v="aside" aria-pressed="${saved[key] === 'aside'}">Set aside</button>
+      <button data-v="aside" aria-pressed="${chosen(key) === 'aside'}">Set aside</button>
+      <button data-v="corroborate" aria-pressed="${chosen(key) === 'corroborate'}">Request corroboration</button>
+      <button data-v="inspect" aria-pressed="${chosen(key) === 'inspect'}">Request inspection</button>
       <span>Stays in this browser.</span>
     </div>`;
   $('detail').querySelectorAll('button').forEach(b => b.onclick = () => { decide(key, b.dataset.v); renderDetail(); });
+  $('log').value = JSON.stringify({view: ARM, decisions: saved}, null, 1);
 }
 
 function render() { renderDays(); renderStats(); renderPlot(); renderDetail(); }
@@ -358,6 +380,7 @@ function show(which) {
 $('tab-slick').onclick = () => show('slick');
 $('tab-zone').onclick = () => show('zone');
 $('built').textContent = 'Built ' + D.built;
+if (ARM === 'baseline') $('armnote').textContent = 'Baseline view for a rehearsal: controls, day totals and the verdict are hidden.';
 renderZone();
 if (day) { picked = defaultRow(day); render(); }
 else { $('slick').innerHTML = '<p class="note">No survey output found. Run scripts/slick_survey.py first.</p>'; }
