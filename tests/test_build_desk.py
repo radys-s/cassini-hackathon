@@ -96,6 +96,11 @@ def test_with_variants_joins_by_key_after_pairing_the_sailed_tracks(tmp_path, mo
     (folder / "case-7.json").write_text(json.dumps({"variants": variants}))
     types = tmp_path / "data" / "slicks" / "ship-types"
     types.mkdir()
+    timed = tmp_path / "data" / "slicks" / "timeline"
+    timed.mkdir()
+    moving = [{"key": "B", "p": [[5.0, 60.0], None]}, {"key": None, "p": [None, [5.1, 60.1]]}]
+    doc = {"step_min": 10, "from_min": -720, "after_h": 3.0, "ships": moving}
+    (timed / "case-7.json").write_text(json.dumps(doc))
     declared = {"B": {"label": "Sailing boat", "length_m": 12, "unlikely": True}}
     (types / "case-7.json").write_text(json.dumps({"ships": declared}))
     case = {
@@ -116,6 +121,9 @@ def test_with_variants_joins_by_key_after_pairing_the_sailed_tracks(tmp_path, mo
     # displayed ship 0 is the file's ship B; ship 1 has no declared type
     assert (out["ships"][0]["kind"], out["ships"][0]["unlikely"]) == ("Sailing boat", True)
     assert "kind" not in out["ships"][1]
+    # the timed ship with key B is displayed ship A; the unkeyed one has no letter
+    assert [m["label"] for m in out["timeline"]["ships"]] == ["A", None]
+    assert out["timeline"]["after_h"] == 3.0
 
 
 def test_with_variants_leaves_a_case_without_a_file_alone(tmp_path, monkeypatch):

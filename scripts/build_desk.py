@@ -755,7 +755,7 @@ def with_variants(case: dict) -> dict:
         name: {s["key"]: s["track"] for s in v["ships"] if len(s["track"]) > 1}
         for name, v in variants.items()
     }
-    ships = []
+    ships, labels = [], {}
     for i, s in enumerate(case["ships"]):
         key = base[pairs[i]]["key"] if i in pairs else None
         s = dict(s)
@@ -768,6 +768,8 @@ def with_variants(case: dict) -> dict:
         ]
         if fan:
             s["wind"] = fan
+        if key is not None:
+            labels[key] = s["label"]
         declared = kinds.get(key)
         if declared:
             s["kind"] = declared.get("label")
@@ -786,7 +788,21 @@ def with_variants(case: dict) -> dict:
             }
     # Which current and wind data the modelled lines used; the page names it.
     forcing = "hycom" if "HYCOM" in doc.get("forcing", "") else "smoc"
-    return {**case, "ships": ships, "variants": shown, "forcing": forcing}
+    out = {**case, "ships": ships, "variants": shown, "forcing": forcing}
+    # Ship positions every few minutes around the image time (slick_timeline.py), for the
+    # time slider. A keyed ship takes the letter of the displayed ship it was paired to.
+    timed = ROOT / "data" / "slicks" / "timeline" / f"case-{case['id']}.json"
+    if timed.exists():
+        t = json.loads(timed.read_text(encoding="utf-8"))
+        moving = [{"label": labels.get(s["key"]), "p": s["p"]} for s in t["ships"]]
+        if moving:
+            out["timeline"] = {
+                "step_min": t["step_min"],
+                "from_min": t["from_min"],
+                "after_h": t["after_h"],
+                "ships": moving,
+            }
+    return out
 
 
 def atlas(look: dict) -> dict | None:

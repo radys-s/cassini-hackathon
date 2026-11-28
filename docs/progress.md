@@ -707,3 +707,12 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
 - Best-fitting ship by class over 43 slicks: 14 tanker, 8 passenger, 7 cargo, 7 fishing,
   3 service, 2 other, 1 pleasure craft, 1 unknown. Still display only; the score is frozen.
 - Card for a selected ship is now a short list (type, pass time, fit, drift).
+
+## Sun 29 Nov, 01:45: time slider on the slick view (Honza's agent)
+
+- New `scripts/slick_timeline.py`: positions of the ships near each slick every 10 minutes,
+  12 h before the radar image to 3 h after (US cases stop at midnight UTC, the NOAA daily
+  file's end). The hours after the image are a new AIS fetch from the same sources.
+- The map view has a play button and slider: ships move, each with its last two hours as a
+  trail; the selected ship is orange. Straight lines between AIS reports, none drawn across
+  gaps over an hour. Display only, nothing here enters the ranking.

@@ -45,6 +45,13 @@
   .tip { position: absolute; left: 22px; top: 86px; width: 290px; background: var(--card); border-radius: var(--r-lg);
     padding: 16px 18px; box-shadow: 0 16px 40px rgba(0,0,0,.28); transition: opacity .2s, transform .2s; }
   .tip[hidden] { display: block; opacity: 0; transform: translateY(-6px); pointer-events: none; }
+  .timebar { position: absolute; left: 330px; right: 18px; top: 22px; display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: center;
+    background: rgba(12,16,28,.82); color: #fff; border-radius: 18px; padding: 10px 16px 10px 10px; backdrop-filter: blur(6px); }
+  .timebar[hidden] { display: none; }
+  .timebar button { width: 38px; height: 38px; border-radius: 50%; border: 0; background: #fff; color: #17181a; font-size: 14px; cursor: pointer; }
+  .timebar input { width: 100%; margin: 0; accent-color: #f5a524; }
+  .timebar .t-text { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; }
+  .timebar small { opacity: .65; font-size: 11px; text-align: right; }
   .tip h3 { margin: 0 0 2px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
   .tip p { margin: 0; color: var(--soft); font-size: 12.5px; }
   .tip .facts { list-style: none; margin: 8px 0 6px; padding: 0; display: grid; gap: 5px; font-size: 12.5px; color: var(--ink); }
@@ -133,7 +140,7 @@
   .note { font-size: 11.5px; color: var(--soft); margin: 0; }
   @media (max-width: 980px) {
     body { padding: 0; } .frame { grid-template-columns: 1fr; grid-template-rows: 52vh auto; border-radius: 0; height: auto; min-height: 100%; }
-    .stage { border-radius: 0 0 var(--r-lg) var(--r-lg); } .tip { width: 240px; top: 74px; } .legend { display: none; }
+    .stage { border-radius: 0 0 var(--r-lg) var(--r-lg); } .tip { width: 240px; top: 74px; } .legend { display: none; } .timebar { left: 12px; right: 12px; top: auto; bottom: 12px; } .timebar small { display: none; }
     .list { overflow: visible; }
   }
 </style>
@@ -149,6 +156,11 @@
       <button id="m-fish" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c3-5 8-6 12-4l5-3-1 7 1 7-5-3c-4 2-9 1-12-4Z"/><circle cx="8.500" cy="11" r=".6" fill="currentColor"/></svg>Fishing</button>
     </div>
     <div class="tip" id="tip" hidden></div>
+    <div class="timebar" id="timebar" hidden>
+      <button id="t-play" aria-label="Play the hours around the image">&#9654;</button>
+      <div><input type="range" id="t-range" min="0" max="90" step="0.25" value="72" aria-label="Time around the radar image">
+        <div class="t-text"><b id="t-label"></b><small id="t-note"></small></div></div>
+    </div>
     <div class="legend" id="legend"></div>
     <div class="zoom">
       <button id="z-home" title="Back to the globe" aria-label="Back to the globe">&#9675;</button>
@@ -230,7 +242,7 @@ const fc = features => ({type: 'FeatureCollection', features});
 const pt = (lon, lat, properties = {}) => ({type: 'Feature', properties, geometry: {type: 'Point', coordinates: [lon, lat]}});
 const line = (coordinates, properties = {}) => ({type: 'Feature', properties, geometry: {type: 'LineString', coordinates}});
 
-let mode = 'slick', place = null, passIndex = 0, pick = null, revealed = false, spin = true, driftPref = 'current', driftMode = 'none';
+let mode = 'slick', place = null, passIndex = 0, pick = null, revealed = false, spin = true, driftPref = 'current', driftMode = 'none', tStep = null, playing = null;
 let markers = [], badges = [], ready = false, waiting = null;
 
 function places(kind) {
@@ -276,7 +288,8 @@ function tip(html) { const t = $('tip'); if (!html) { t.hidden = true; return; }
 
 function resetLayers() {
   if (!ready) return;
-  ['vessels', 'objects', 'slick', 'tracks', 'chosen', 'drift', 'band', 'radar', 'fish'].forEach(id => map.getSource(id) && map.getSource(id).setData(empty));
+  ['vessels', 'objects', 'slick', 'tracks', 'chosen', 'drift', 'band', 'radar', 'fish', 'trail', 'moving'].forEach(id => map.getSource(id) && map.getSource(id).setData(empty));
+  $('timebar').hidden = true;
   if (map.getLayer('overlay')) map.setLayoutProperty('overlay', 'visibility', 'none');
   clearMarkers(badges);
 }
@@ -377,6 +390,36 @@ function openPort() {
 }
 
 /* ---------- a slick ---------- */
+// The time slider: where the ships near the slick were, every ten minutes, from 12 h before
+// the radar image to up to 3 h after. Positions between AIS reports are straight lines.
+function shipAt(p, k) {
+  const i = Math.floor(k), f = k - i, a = p[i], b = p[Math.min(i + 1, p.length - 1)];
+  if (!a) return null;
+  return !b || !f ? a : [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+}
+function stopPlay() { if (playing) clearInterval(playing); playing = null; $('t-play').innerHTML = '&#9654;'; }
+function drawTime() {
+  const c = place && place.kind === 'slick' && D.slicks.cases[place.i], T = c && c.timeline;
+  if (!T || !ready) return;
+  const last = T.ships[0].p.length - 1, image = -T.from_min / T.step_min;
+  if (tStep === null) tStep = image;
+  tStep = Math.max(0, Math.min(last, tStep));
+  const sel = pick !== null ? c.ships[pick].label : null, src = revealed ? (c.ships.find(v => v.is_source) || {}).label : null;
+  const dots = [], trails = [];
+  for (const s of T.ships) {
+    const kind = s.label && s.label === sel ? 'sel' : s.label && s.label === src ? 'src' : s.label ? 'key' : 'other';
+    const now = shipAt(s.p, tStep), path = [];
+    for (let i = Math.max(0, Math.floor(tStep) - 12); i <= Math.floor(tStep); i++) { if (s.p[i]) path.push(s.p[i]); else path.length = 0; }
+    if (now) { path.push(now); dots.push({type: 'Feature', properties: {kind}, geometry: {type: 'Point', coordinates: now}}); }
+    if (now && path.length > 1) trails.push(line(path, {kind}));
+  }
+  map.getSource('moving').setData(fc(dots)); map.getSource('trail').setData(fc(trails));
+  const min = Math.round(Math.abs(tStep - image) * T.step_min), span = `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`;
+  $('t-range').max = last; $('t-range').value = tStep;
+  $('t-label').textContent = min === 0 ? 'Radar image taken' : tStep < image ? `${span} before the image` : `${span} after the image`;
+  $('t-note').textContent = `AIS positions, straight lines between reports · ${-T.from_min / 60} h before to ${T.after_h} h after`;
+  $('timebar').hidden = false;
+}
 function openSlick() {
   const c = D.slicks.cases[place.i];
   $('title').textContent = `${c.length_km} km slick, ${day(c.image_utc.slice(0, 10))}`;
@@ -481,10 +524,22 @@ function openSlick() {
     </ul>
     <p class="fine">Type and length are what the ship declares on AIS. The ranking uses the sailed track only${c.ships[pick].unlikely ? '; a small private boat is an unlikely source of a slick this size, so read this fit with care' : ''}.</p>
     ${pick < 3 && c.ships[pick].score >= D.slicks.fit_min ? meet(c.ships[pick].port, c.ports_checked) : ''}`);
-  setLegend([['#ff2d75', 'slick seen by radar'], ['#ffffff', 'other ships that passed'], ['#f5a524', 'selected ship, as sailed'], ...(drifting.length ? [['#5fd0ff', 'carried by the current, with its error band (model)']] : []), ...(drifting.length && driftMode === 'wind' ? [['#c9b6ff', 'current + wind drag (model)']] : []), ...(revealed ? [['#3ddc97', "SkyTruth's candidate"]] : []),
+  drawTime();
+  setLegend([['#ff2d75', 'slick seen by radar'], ['#ffffff', c.timeline ? 'ships at the chosen time, and their tracks' : 'other ships that passed'], ['#f5a524', 'selected ship, as sailed'], ...(drifting.length ? [['#5fd0ff', 'carried by the current, with its error band (model)']] : []), ...(drifting.length && driftMode === 'wind' ? [['#c9b6ff', 'current + wind drag (model)']] : []), ...(revealed ? [['#3ddc97', "SkyTruth's candidate"]] : []),
     ...(seen.some(o => o[2] === 'none') ? [['#ffe600', 'object in the radar image, no AIS report', true]] : []),
     ...(seen.some(o => o[2] === 'ais') ? [['#3ddc97', 'object in the radar image, ship reporting on AIS', true]] : [])]);
 }
+
+$('t-range').oninput = e => { stopPlay(); tStep = +e.target.value; drawTime(); };
+$('t-play').onclick = () => {
+  if (playing) return stopPlay();
+  if (tStep === null || tStep >= +$('t-range').max) tStep = 0;
+  $('t-play').innerHTML = '&#10073;&#10073;';
+  playing = setInterval(() => {
+    if ($('timebar').hidden || tStep >= +$('t-range').max) return stopPlay();
+    tStep += 0.5; drawTime();
+  }, 60);
+};
 
 /* ---------- a fishing case ---------- */
 function openFish() {
@@ -511,7 +566,7 @@ function openFish() {
 
 function open(p) {
   if (!ready) { waiting = p; return; }
-  spin = false; place = p; pick = null; revealed = false; passIndex = 0;
+  spin = false; place = p; pick = null; revealed = false; passIndex = 0; tStep = null; stopPlay();
   $('list').scrollTop = 0; // a case picked far down the list must open at Ship A
   resetLayers(); tip(null); drawOverview();
   $('where').textContent = p.name; $('back').style.visibility = 'visible';
@@ -548,7 +603,7 @@ map.once('style.load', () => {
   map.setTerrain({source: 'dem', exaggeration: 1.5});
   map.addSource('overlay', {type: 'image', url: 'atlas-img/' + D.ports[0].passes[0].overlay, coordinates: D.ports[0].passes[0].corners});
   map.addLayer({id: 'overlay', type: 'raster', source: 'overlay', layout: {visibility: 'none'}, paint: {'raster-fade-duration': 300, 'raster-saturation': -0.1, 'raster-contrast': 0.28, 'raster-brightness-max': 0.88}});
-  for (const id of ['vessels', 'objects', 'slick', 'tracks', 'chosen', 'drift', 'band', 'radar', 'fish']) map.addSource(id, {type: 'geojson', data: empty});
+  for (const id of ['vessels', 'objects', 'slick', 'tracks', 'chosen', 'drift', 'band', 'radar', 'fish', 'trail', 'moving']) map.addSource(id, {type: 'geojson', data: empty});
   map.addLayer({id: 'band-wide', type: 'fill', source: 'band', filter: ['==', ['get', 'k'], 2], paint: {'fill-color': '#5fd0ff', 'fill-opacity': .13}});
   map.addLayer({id: 'band-core', type: 'fill', source: 'band', filter: ['==', ['get', 'k'], 1], paint: {'fill-color': '#5fd0ff', 'fill-opacity': .2}});
   map.addLayer({id: 'band-edge', type: 'line', source: 'band', filter: ['==', ['get', 'k'], 2], paint: {'line-color': '#5fd0ff', 'line-opacity': .45, 'line-width': 1}});
@@ -570,6 +625,12 @@ map.once('style.load', () => {
     'circle-color': '#f5a524', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5}});
   map.addLayer({id: 'vessels', type: 'circle', source: 'vessels', paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 12],
     'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': ['case', ['get', 'ok'], '#3ddc97', '#c7ccd1'], 'circle-stroke-width': 2.2}});
+  // Ships at the time chosen on the slider, each with the two hours it sailed before.
+  const byKind = (sel, src, key, other) => ['match', ['get', 'kind'], 'sel', sel, 'src', src, 'key', key, other];
+  map.addLayer({id: 'trail', type: 'line', source: 'trail', layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': byKind('#f5a524', '#3ddc97', '#ffffff', '#ffffff'), 'line-width': byKind(4, 4, 2.5, 1.8), 'line-opacity': byKind(.95, .95, .8, .55)}});
+  map.addLayer({id: 'moving', type: 'circle', source: 'moving', paint: {'circle-radius': byKind(10, 10, 7, 5.5),
+    'circle-color': byKind('#f5a524', '#3ddc97', '#ffffff', '#ffffff'), 'circle-stroke-color': '#0b1020', 'circle-stroke-width': 2}});
   map.addLayer({id: 'fish', type: 'circle', source: 'fish', paint: {'circle-radius': ['case', ['get', 'on'], 10, 6],
     'circle-color': ['case', ['get', 'tagged'], '#f5a524', '#c7ccd1'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2}});
   map.on('click', 'vessels', e => { const p = e.features[0].properties;
