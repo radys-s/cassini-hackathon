@@ -65,6 +65,19 @@
   Turów chain (34 s) and the Kerch drift chain (1 min 40 s); unit tests 9 pass
 - `scripts/flypix_check.py`: written against SDK 5.5.1, **not yet run with a real key**
 
+## Demo shape (locked in 2026-11-28, pending Honza/Samko confirmation)
+- Live demo: one port-inspection triage. Judge picks one object; the system shows the
+  evidence behind that choice (AIS match, control positions, chance rate).
+- Slick attribution and fishing stay as Q&A material, not live clicks.
+- Honest framing in the script: port sweep is conditional coincidence plus an unverified
+  queue, not dark vessels; slick shows no verified attribution lift; fishing tags are
+  broad and geometry-limited; the drift model did not improve the Norway result.
+- Prediction slide: reuse the drift forecast (physics, run daily on the latest Sentinel-1
+  scene). No new ML forecaster.
+- Ship detector: ranking aid only, pending the top-10 review test.
+- Still open (needs Honza/Samko): pinned reviewed head commit, bundled MapLibre (drop
+  unpkg), reconciled denominators, comparator baseline for largest-first.
+
 - Samko verified flood evidence for Ostrava, Nysa and Głuchołazy. See the [progress log](docs/progress.md#2026-11-27-fri-night-flood-response-demo-evidence-samko). Samko also measured the [Nysa alert footprint and evidence timeline](docs/ideas/nysa-alert-footprint.md). Demo selection is pending.
 
 ## Known gaps / risks
