@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second Look</title>
+<style>
+  :root {
+    --bg: #0f151b; --panel: #171f28; --raise: #1e2833; --line: #2a3644; --text: #e8eef4;
+    --muted: #93a3b3; --accent: #3aa0ff; --real: #ff5fa8; --control: #b9c6d3; --warn: #d29922;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 14px 20px;
+    border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+  header .built { margin-left: auto; color: var(--muted); font-size: 12px; }
+  nav.tabs { display: flex; gap: 6px; padding: 10px 20px; border-bottom: 1px solid var(--line);
+    flex-wrap: wrap; align-items: center; }
+  .chip { border: 1px solid var(--line); background: transparent; color: var(--muted);
+    border-radius: 999px; padding: 4px 13px; font: inherit; font-size: 13px; cursor: pointer;
+    text-decoration: none; }
+  .chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #04121f;
+    font-weight: 600; }
+  nav.tabs .spacer { flex: 1; }
+  main { padding: 20px; max-width: 1280px; margin: 0 auto; }
+  h2 { font-size: 21px; margin: 0 0 4px; line-height: 1.25; }
+  .lede { color: var(--muted); margin: 0 0 16px; max-width: 80ch; }
+  .days { display: flex; gap: 6px; margin: 0 0 16px; flex-wrap: wrap; align-items: center; }
+  .days span { color: var(--muted); font-size: 12.5px; margin-right: 4px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 12px; }
+  .stat { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; background: var(--panel); }
+  .stat .label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+    font-weight: 600; }
+  .stat .big { font-size: 30px; font-weight: 700; line-height: 1.15; margin: 4px 0 2px;
+    font-variant-numeric: tabular-nums; }
+  .stat .big small { font-size: 15px; font-weight: 500; color: var(--muted); }
+  .stat p { margin: 0; color: var(--muted); font-size: 13px; }
+  .stat.real { border-left: 4px solid var(--real); }
+  .stat.control { border-left: 4px solid var(--control); }
+  .verdict { border: 1px solid var(--warn); background: rgba(210,153,34,.10); border-radius: 8px;
+    padding: 12px 16px; margin: 0 0 20px; }
+  .verdict b { color: var(--warn); letter-spacing: .04em; text-transform: uppercase; font-size: 12px; }
+  .verdict p { margin: 2px 0 0; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .plot { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 12px 12px 6px; }
+  .plot h3, .detail h3 { margin: 0 0 2px; font-size: 14px; }
+  .plot .hint { color: var(--muted); font-size: 12.5px; margin: 0 0 8px; }
+  .legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--muted); margin: 0 0 6px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px;
+    margin-right: 5px; }
+  .legend .r { background: var(--real); }
+  .legend .c { border: 1.5px solid var(--control); }
+  .legend .t { width: 0; height: 12px; border-radius: 0; border-left: 2px dashed var(--warn); }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+  svg .row { cursor: pointer; }
+  svg .row rect { fill: transparent; }
+  svg .row:hover rect { fill: var(--raise); }
+  svg .row.on rect { fill: var(--raise); stroke: var(--accent); stroke-width: 1; }
+  svg .row.on text { fill: var(--text); font-weight: 600; }
+  .detail { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 16px 18px;
+    position: sticky; top: 12px; }
+  .detail .id { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 12px; }
+  .score { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--bg); }
+  .score .label { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted);
+    font-weight: 600; }
+  .score .n { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .score.real .n { color: var(--real); }
+  .score p { margin: 0; font-size: 12.5px; color: var(--muted); }
+  .call { border-left: 3px solid var(--warn); padding: 6px 12px; margin: 0 0 14px; background: rgba(210,153,34,.08); }
+  .call b { display: block; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--warn); }
+  dl { margin: 0 0 14px; display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; font-size: 13px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .detail h4 { margin: 0 0 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; }
+  .detail ul { margin: 0 0 14px; padding-left: 18px; font-size: 13px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .actions button { background: var(--raise); color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  .actions button:hover { border-color: var(--accent); }
+  .actions button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .actions span { color: var(--muted); font-size: 12px; }
+  .note { color: var(--muted); font-size: 12.5px; max-width: 85ch; }
+  figure { margin: 0 0 16px; }
+  figure img { max-width: 100%; border-radius: 6px; border: 1px solid var(--line); display: block; background: #fff; }
+  figcaption { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  table { border-collapse: collapse; font-size: 13.5px; margin: 0 0 14px; }
+  th, td { text-align: left; padding: 6px 18px 6px 0; border-bottom: 1px solid var(--line);
+    font-variant-numeric: tabular-nums; }
+  th { color: var(--muted); font-weight: 500; }
+  footer { border-top: 1px solid var(--line); padding: 14px 20px 28px; color: var(--muted); font-size: 12px; }
+  footer p { margin: 0 0 4px; max-width: 110ch; }
+  a { color: var(--accent); }
+  [hidden] { display: none !important; }
+  @media (max-width: 900px) {
+    .cols, .stats { grid-template-columns: 1fr; }
+    .detail { position: static; }
+    main { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Second Look</h1>
+  <p>Before a ship is named: is the match any better than a shifted control?</p>
+  <span class="built" id="built"></span>
+</header>
+<nav class="tabs" aria-label="Modules">
+  <button class="chip" id="tab-slick" aria-pressed="true">Slick to ship</button>
+  <button class="chip" id="tab-zone" aria-pressed="false">Fishing near a zone</button>
+  <span class="spacer"></span>
+  <a class="chip" href="other.html">Other leads (coast, land) &rarr;</a>
+</nav>
+
+<main id="slick">
+  <h2>Does a ship track explain this radar slick?</h2>
+  <p class="lede">Each Sentinel-1 slick detection of the day is compared with every AIS ship track of the
+    12 hours before the image, carried to the image time with a drift model. The same test is run on copies of
+    each slick shifted 12 and 20 km away, where no ship is known to have laid it.</p>
+  <div class="days" id="days"></div>
+  <div class="stats" id="stats"></div>
+  <div class="verdict" id="verdict"></div>
+  <div class="cols">
+    <section class="plot">
+      <h3>Every detection of the day, with its own controls</h3>
+      <p class="hint">Line coverage: the share of the slick line that the best-matching ship track explains. Select a row.</p>
+      <div class="legend">
+        <span><i class="r"></i>detected slick</span>
+        <span><i class="c"></i>its shifted controls</span>
+        <span><i class="t"></i>strong-match threshold</span>
+      </div>
+      <div id="plot"></div>
+    </section>
+    <aside class="detail" id="detail" aria-live="polite"></aside>
+  </div>
+  <p class="note" style="margin-top:16px">Limits: two days, one region (Danish waters), our own score. Slicks are
+    machine detections without human review; some are not oil. Shifted controls are not known negatives: a shifted
+    line can land on another real track. Slicks on the same image share ships, so the effective sample is smaller
+    than the count. Vessel identities are never shown here. A missing or matching AIS track is a data point, not
+    proof of an offence.</p>
+</main>
+
+<main id="zone" hidden>
+  <h2>Area screening: how much activity is "inside" depends on the boundary rule</h2>
+  <p class="lede">A second kind of vessel lead, from published study data. This module screens an area. It does
+    not locate or identify any vessel, and it is not a finding about any fishing case.</p>
+  <div class="stats" id="zone-stats"></div>
+  <div class="verdict"><b>Attribution unresolved</b>
+    <p id="zone-verdict"></p></div>
+  <figure><img id="zone-img" alt="The same radar grid counted under two spatial rules">
+    <figcaption>Positive = model-weighted, AIS-unmatched fishing score above zero per 0.2-degree cell, 2017-2021.
+      Zone = the archived Conservation Zone from the study files (study geometry, not a legal reconstruction).
+      Adapted from Paolo et al., CC BY 4.0.</figcaption></figure>
+  <table id="zone-table"></table>
+  <h3 style="font-size:14px;margin:0 0 4px">What would turn a cell into a case</h3>
+  <ul style="margin:0 0 14px;padding-left:18px">
+    <li>Timestamped single detections instead of a five-year grid</li>
+    <li>AIS for the same hours, and the vessel's authorisation</li>
+    <li>The dated legal boundary and the fishing rule in force on that day</li>
+  </ul>
+  <p class="note">A vessel without a matching AIS record is a data discrepancy. It can be a small boat that is not
+    required to carry AIS, a reception gap, or a matching error.</p>
+</main>
+
+<footer>
+  <p>Slick detections: <a href="https://cerulean.skytruth.org">SkyTruth Cerulean</a>, 2026,
+    <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Shifted-control geometry and
+    analysis by Second Look. Accessed 2026-11-28. Contains modified Copernicus Sentinel-1 data (2024).</p>
+  <p>Ship tracks: Danish Maritime Authority historical AIS. Forcing: Copernicus Marine surface current (SMOC) and
+    ECMWF wind via Open-Meteo.</p>
+  <p>Zone module: Paolo et al., <a href="https://doi.org/10.1038/s41586-023-06825-8">Nature (2024)</a>, analysis
+    archive <a href="https://doi.org/10.6084/m9.figshare.24309475.v4">figshare</a>, CC BY 4.0.</p>
+  <p>Historical replay, not a live service. Decisions made on this page stay in this browser.</p>
+</footer>
+
+<script>
+const D = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const pct = x => Math.round(x * 100) + ' %';
+const share = (a, b) => b ? Math.round(100 * a / b) + ' %' : 'n/a';
+const niceDay = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB',
+  {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
+
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem('second-look') || '{}'); } catch (e) {}
+function decide(key, value) {
+  saved[key] = saved[key] === value ? undefined : value;
+  try { localStorage.setItem('second-look', JSON.stringify(saved)); } catch (e) {}
+}
+
+let day = D.days[0];
+let picked = null;
+
+// The stage case is chosen by a fixed rule, not by eye: highest line coverage, then longest slick.
+function defaultRow(d) {
+  return [...d.rows].sort((a, b) => b.real - a.real || b.length_km - a.length_km)[0];
+}
+function sorted(d) {
+  return [...d.rows].sort((a, b) => b.real - a.real || b.length_km - a.length_km);
+}
+
+function renderDays() {
+  $('days').innerHTML = '<span>Day</span>' + D.days.map(d =>
+    `<button class="chip" data-date="${d.date}" aria-pressed="${d === day}">${niceDay(d.date)}
+      (${d.blind ? 'blind test' : 'not blind'})</button>`).join('');
+  $('days').querySelectorAll('button').forEach(b => b.onclick = () => {
+    day = D.days.find(d => d.date === b.dataset.date); picked = defaultRow(day); render();
+  });
+}
+
+function renderStats() {
+  $('stats').innerHTML = `
+    <div class="stat real"><div class="label">Detected slicks</div>
+      <div class="big">${day.real_strong} of ${day.slicks} <small>(${share(day.real_strong, day.slicks)})</small></div>
+      <p>have a ship track that explains at least ${pct(day.level)} of the line</p></div>
+    <div class="stat control"><div class="label">Shifted controls</div>
+      <div class="big">${day.controls_strong} of ${day.controls} <small>(${share(day.controls_strong, day.controls)})</small></div>
+      <p>do too, although no ship is known to have laid them</p></div>`;
+  const gap = (100 * (day.real_strong / day.slicks - day.controls_strong / day.controls)).toFixed(1);
+  $('verdict').innerHTML = `<b>Attribution unresolved on this day</b>
+    <p>Detected slicks match a ship about as often as shifted controls (${gap > 0 ? '+' : ''}${gap} percentage
+    points). A line-coverage match alone should not name a ship. ${day.blind
+      ? 'This day and its pass criterion were fixed before the run.'
+      : 'This day was analysed first and is not a blind test.'}</p>`;
+}
+
+function renderPlot() {
+  const rows = sorted(day), W = 620, left = 74, right = 16, top = 20, h = 19;
+  const H = top + rows.length * h + 8, x = v => left + v * (W - left - right);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Line coverage of each detected slick and its shifted controls">`;
+  for (const t of [0, .25, .5, .75, 1]) {
+    s += `<line x1="${x(t)}" y1="${top - 4}" x2="${x(t)}" y2="${H - 6}" stroke="var(--line)"/>
+          <text x="${x(t)}" y="11" text-anchor="middle">${t * 100} %</text>`;
+  }
+  s += `<line x1="${x(day.level)}" y1="${top - 4}" x2="${x(day.level)}" y2="${H - 6}" stroke="var(--warn)"
+          stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  rows.forEach((r, i) => {
+    const y = top + i * h + h / 2;
+    s += `<g class="row${r === picked ? ' on' : ''}" data-id="${r.id}" tabindex="0" role="button"
+            aria-label="Detection ${r.id}, coverage ${pct(r.real)}">
+      <rect x="1" y="${y - h / 2 + 1}" width="${W - 2}" height="${h - 2}" rx="3"/>
+      <text x="8" y="${y + 4}">${r.id}</text>`;
+    r.controls.forEach(c => { s += `<circle cx="${x(c)}" cy="${y}" r="4.2" fill="none" stroke="var(--control)" stroke-width="1.4"/>`; });
+    s += `<circle cx="${x(r.real)}" cy="${y}" r="5" fill="var(--real)" stroke="var(--panel)" stroke-width="1.5"/></g>`;
+  });
+  $('plot').innerHTML = s + '</svg>';
+  $('plot').querySelectorAll('.row').forEach(g => {
+    const go = () => { picked = day.rows.find(r => String(r.id) === g.dataset.id); renderPlot(); renderDetail(); };
+    g.onclick = go;
+    g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+  });
+}
+
+function renderDetail() {
+  const r = picked, strong = r.controls.filter(c => c >= day.level).length, n = r.controls.length;
+  const best = n ? Math.max(...r.controls) : null;
+  let call;
+  if (r.real < day.level) {
+    call = `No ship track explains at least ${pct(day.level)} of this slick. Nothing to name.`;
+  } else if (strong) {
+    call = `A ship track matches this slick, and a ship track also matches ${strong} of its ${n} shifted
+      controls. The match cannot tell the source from passing traffic. Request corroboration before any name is used.`;
+  } else if (n) {
+    call = `A ship track matches this slick and none of its ${n} shifted controls. On this day that still happens
+      by chance (see the totals above), so it is a reason to request corroboration, not to name a ship.`;
+  } else {
+    call = 'A ship track matches this slick, but no shifted control could be placed here, so the match cannot be checked.';
+  }
+  const key = day.date + ':' + r.id;
+  $('detail').innerHTML = `
+    <h3>Detection ${r.id}</h3>
+    <p class="id">${r.time.replace('T', ' ')} UTC &middot; ${r.length_km} km &middot; Cerulean machine confidence ${r.confidence}</p>
+    <div class="pair">
+      <div class="score real"><div class="label">Detected slick</div><div class="n">${pct(r.real)}</div>
+        <p>line coverage by the best ship track</p></div>
+      <div class="score"><div class="label">Best shifted control</div><div class="n">${best === null ? 'n/a' : pct(best)}</div>
+        <p>${strong} of ${n} controls at or above ${pct(day.level)}</p></div>
+    </div>
+    <div class="call"><b>Attribution unresolved</b>${call}</div>
+    <dl>
+      <dt>Ships on AIS nearby</dt><dd>${r.vessels_nearby} in the ${day.lookback_hours} h before the image</dd>
+      <dt>Control scores</dt><dd>${n ? r.controls.map(pct).join(', ') : 'none kept'}</dd>
+      <dt>Match rule</dt><dd>within 0.5 km + 0.18 m/s &times; track age, and along the track (25&deg;)</dd>
+    </dl>
+    <h4>What would corroborate</h4>
+    <ul><li>A ship visible at the head of the slick in the same image</li>
+      <li>A sample from the water, or an aerial overflight</li>
+      <li>Port-state inspection of the oil record book</li></ul>
+    <div class="actions">
+      <button data-v="corroborate" aria-pressed="${saved[key] === 'corroborate'}">Request corroboration</button>
+      <button data-v="aside" aria-pressed="${saved[key] === 'aside'}">Set aside</button>
+      <span>Stays in this browser.</span>
+    </div>`;
+  $('detail').querySelectorAll('button').forEach(b => b.onclick = () => { decide(key, b.dataset.v); renderDetail(); });
+}
+
+function render() { renderDays(); renderStats(); renderPlot(); renderDetail(); }
+
+function renderZone() {
+  const z = D.zone;
+  if (!z) { $('tab-zone').hidden = true; return; }
+  $('zone-stats').innerHTML = `
+    <div class="stat control"><div class="label">Rule A: any overlap</div>
+      <div class="big">${z.overlap} <small>positive cells</small></div><p>touch the zone</p></div>
+    <div class="stat real"><div class="label">Rule B: wholly inside</div>
+      <div class="big">${z.inside} <small>positive cells</small></div><p>lie entirely within it</p></div>`;
+  $('zone-verdict').textContent = `${z.crossing} of ${z.overlap} positive cells cross the boundary. A 0.2-degree ` +
+    `cell is about 22 km across, so activity in those cells may be on either side. Counting every overlapping ` +
+    `cell as "inside" would overstate it almost four times.`;
+  $('zone-img').src = z.figure;
+  $('zone-table').innerHTML = `<thead><tr><th>Zone geometry</th><th>Any overlap</th><th>Wholly inside</th></tr></thead>
+    <tbody><tr><td>Archived Conservation Zone (study geometry)</td><td>${z.overlap}</td><td>${z.inside}</td></tr>
+    <tr><td>Only its part north of 0.70&deg; N (sensitivity check)</td><td>${z.north_overlap}</td><td>${z.north_inside}</td></tr></tbody>`;
+}
+
+function show(which) {
+  $('slick').hidden = which !== 'slick'; $('zone').hidden = which !== 'zone';
+  $('tab-slick').setAttribute('aria-pressed', which === 'slick');
+  $('tab-zone').setAttribute('aria-pressed', which === 'zone');
+}
+$('tab-slick').onclick = () => show('slick');
+$('tab-zone').onclick = () => show('zone');
+$('built').textContent = 'Built ' + D.built;
+renderZone();
+if (day) { picked = defaultRow(day); render(); }
+else { $('slick').innerHTML = '<p class="note">No survey output found. Run scripts/slick_survey.py first.</p>'; }
+</script>
+</body>
+</html>

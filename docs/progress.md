@@ -232,3 +232,18 @@ worked and what didn't, next step.
 - Lead the pitch with the 24 June replay and the decision to request corroboration.
   Verify the prototype against historical cases with a pollution authority before
   claiming any improvement in inspection outcomes.
+
+## 2026-11-28 Second Look page (vessel leads only)
+
+- `app/index.html` is now Second Look: the slick-to-ship audit by day (24 June blind,
+  19 May not blind) with every detection plotted next to its own shifted controls, and a
+  second module "Fishing near a zone" (Galápagos area screening, 108 / 80 / 28, with the
+  north-of-0.70° N cut 45 / 21 as a sensitivity check). Screenshot:
+  `docs/assets/second-look.jpg`.
+- Kerch and Turów moved to `app/other.html`. Both pages come from
+  `uv run scripts/build_desk.py`.
+- The default case on the page is picked by a fixed rule (highest line coverage, then
+  longest slick): detection 3225184 on 24 June, 100 % with 4 of 6 controls also strong.
+- The page shows scores only. It draws no slick or control geometry, because the survey
+  output keeps none. The 24 June survey JSON came from Tomáš's run (shared in chat), not
+  from a rerun on this machine.

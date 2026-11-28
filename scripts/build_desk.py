@@ -1,9 +1,10 @@
-"""Build the lead desk: one page that shows every kind of lead the team can produce.
+"""Build the demo pages: Second Look (vessel leads) and the wider lead desk.
 
     uv run scripts/build_desk.py
 
-Reads the outputs of the other scripts under data/ and writes app/index.html and
-app/kerch.html (both self-contained). Each lead carries its source, its error and how
+Reads the outputs of the other scripts under data/ and writes app/index.html (Second
+Look: slick-to-ship audit by day, plus the zone screening module), app/other.html (the
+wider lead desk: coast at risk, land change) and app/kerch.html. All self-contained. Each lead carries its source, its error and how
 often a lead like it appears by chance. Nothing is invented here: a lead whose input file
 is missing is left out and the script says so.
 
@@ -25,6 +26,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = Path(__file__).resolve().parent / "desk_template.html"
+LOOK_TEMPLATE = Path(__file__).resolve().parent / "second_look_template.html"
 APP = ROOT / "app"
 
 S2 = "Copernicus Sentinel-2 L2A, 10 m (public COGs via Element84 Earth Search)"
@@ -346,67 +348,88 @@ def slick_leads() -> tuple[list[dict], list[dict]]:
     return leads, table
 
 
-def boundary_leads() -> list[dict]:
+BLIND_DAYS = {"2024-06-24"}  # pre-registered before the run, see docs/slick-stratify.md
+
+
+def survey_days(folder: Path | None = None) -> list[dict]:
+    """One entry per surveyed day (12 h look-back), newest first, straight from the survey."""
+    days = []
+    folder = folder or ROOT / "data" / "slicks"
+    for path in sorted(folder.glob("survey-*-12h.json"), reverse=True):
+        s = json.loads(path.read_text(encoding="utf-8"))
+        level = s["strong_match_level"]
+        rows = [
+            {
+                "id": r["id"],
+                "time": r["time"],
+                "length_km": r["length_km"],
+                "confidence": r["machine_confidence"],
+                "vessels_nearby": r["vessels_nearby"],
+                "real": r["best_with_drift"],
+                "controls": r["controls_with_drift"],
+            }
+            for r in s["rows"]
+        ]
+        days.append(
+            {
+                "date": s["date"],
+                "blind": s["date"] in BLIND_DAYS,
+                "level": level,
+                "lookback_hours": s["lookback_hours"],
+                "slicks": len(rows),
+                "real_strong": sum(r["real"] >= level for r in rows),
+                "controls": sum(len(r["controls"]) for r in rows),
+                "controls_strong": sum(c >= level for r in rows for c in r["controls"]),
+                "rows": rows,
+            }
+        )
+    if not days:
+        print("skip slick audit: no data/slicks/survey-*-12h.json")
+    return days
+
+
+def zone_module() -> dict | None:
+    """Area screening near a protected zone. Numbers from scripts/mpa_grid_review.py."""
     picture = ROOT / "docs" / "assets" / "galapagos-boundary-review.png"
     if not picture.exists():
-        return []
-    return [
-        {
-            "id": "zone-galapagos",
-            "domain": "Zone boundary",
-            "title": "80 of 108 cells cannot be placed",
-            "place": "Galápagos conservation zone (archived study data)",
-            "when": "Historical Sentinel-1 detection grid",
-            "summary": "Of 108 positive radar cells that overlap the zone, 80 straddle its "
-            "boundary; 28 lie wholly inside.",
-            "facts": [
-                ["observed", "Vessel detections aggregated on a 0.2-degree grid"],
-                ["observed", "80 positive cells cross the zone boundary"],
-            ],
-            "source": [
-                [
-                    "Data",
-                    "Published CC BY study files, details in docs/ideas/maritime-monitoring.md",
-                ],
-                ["Sensor", S1],
-                ["Script", "scripts/mpa_grid_review.py"],
-            ],
-            "error": "A 0.2-degree cell is about 22 km across. A detection in a cell that "
-            "crosses the boundary may be on either side.",
-            "chance": "Counting every overlapping cell as 'inside' would overstate activity "
-            "in the zone almost four times (108 against 28).",
-            "confirm": [
-                "Timestamped single detections instead of a grid",
-                "AIS for the same hours",
-                "The dated legal boundary of the zone",
-            ],
-            "figure": {
-                "type": "image",
-                "src": file_uri(picture),
-                "caption": "The same radar grid under two spatial rules.",
-            },
-        }
-    ]
+        print("skip zone module: docs/assets/galapagos-boundary-review.png is missing")
+        return None
+    return {
+        "overlap": 108,
+        "crossing": 80,
+        "inside": 28,
+        "north_overlap": 45,
+        "north_inside": 21,
+        "figure": file_uri(picture),
+    }
 
 
 def main() -> None:
     APP.mkdir(exist_ok=True)
+    built = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
+
+    look = {"built": built, "days": survey_days(), "zone": zone_module()}
+    html = LOOK_TEMPLATE.read_text(encoding="utf-8").replace(
+        "/*DATA*/null", json.dumps(look, separators=(",", ":"))
+    )
+    (APP / "index.html").write_text(html, encoding="utf-8")
+    print(
+        f"wrote {APP / 'index.html'}: {len(look['days'])} surveyed days, "
+        f"zone module {'on' if look['zone'] else 'off'}, {len(html) / 1e6:.1f} MB"
+    )
+
     slicks, table = slick_leads()
-    leads = [*kerch_leads(), *slicks, *turow_leads(), *boundary_leads()]
+    leads = [*kerch_leads(), *slicks, *turow_leads()]
     for lead in leads:
         lead["status"] = "unverified"
-    data = {
-        "built": datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
-        "leads": leads,
-        "chance_table": table,
-    }
+    data = {"built": built, "leads": leads, "chance_table": table}
     html = TEMPLATE.read_text(encoding="utf-8").replace(
         "/*DATA*/null", json.dumps(data, separators=(",", ":"))
     )
-    (APP / "index.html").write_text(html, encoding="utf-8")
+    (APP / "other.html").write_text(html, encoding="utf-8")
     kinds = sorted({lead["domain"] for lead in leads})
     print(
-        f"wrote {APP / 'index.html'}: {len(leads)} leads ({', '.join(kinds)}), "
+        f"wrote {APP / 'other.html'}: {len(leads)} leads ({', '.join(kinds)}), "
         f"{len(html) / 1e6:.1f} MB"
     )
 
