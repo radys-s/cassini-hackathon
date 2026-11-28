@@ -32,7 +32,7 @@
 ## Must do before 15:00 Sun (owners)
 | # | Task | Owner | State |
 |---|---|---|---|
-| 1 | TAIKAI: everyone registered for Prague, team section, Challenge #3 tag, mentor sentence | Tomáš / Samko | todo |
+| 1 | TAIKAI: confirm eligible roster with organisers, team section, Challenge #3 tag, mentor sentence | Samko / team to confirm | todo |
 | 2 | Pick and freeze the stage slick case; write the click script for it | team | todo |
 | 3 | Rehearse on the presentation laptop with wifi off: `serve_atlas.py`, the stage case, reveal | presenter | todo |
 | 4 | Optional, online, before the venue: `uv run scripts/atlas_offline.py` for the finer zoom tiles (git-ignored) | presenter | todo |
@@ -43,6 +43,17 @@
 | Person / agent | Branch | Files / dirs | Since |
 |---|---|---|---|
 | Honza (Herz1c) | `honza/vessel-desk` | slick chance check, atlas | Sat |
+
+## Tomáš handoff (Sat evening)
+
+- Reassign Tomáš's remaining submission tasks. The team owns the stage decision,
+  rehearsal and uploads. Tomáš may be available for an optional review.
+- Stage fixes `3ad0ea3` and `ae5613e` are on `tomas/stage-pass` and included in
+  `honza/drift-switch`. PR #37 is open for Honza's atlas work. Integrate the drift
+  branch if the team chooses it, then freeze the exact presentation commit and case.
+- Wind and current are optional modeled overlays. The stage ranking uses sailed AIS
+  tracks. Rehearse with Wi-Fi off and confirm the selected case has all layers you
+  intend to show. See the final entry in `docs/progress.md` for the follow-up test.
 
 ## Known gaps / risks
 - Phone layout of the atlas: the ship card covers most of the map. Stage is desktop.

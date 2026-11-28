@@ -589,3 +589,36 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
 - Added the evidence-review skill for reproducible checks, source coverage, and durable
   Discord handoffs. Updated the current shortlist from the team discussion.
 - Next: validate the Pixel Proof demo against a manual baseline and confirm the team’s choice.
+
+## 2026-11-28 Sat evening: stage and wind experiment handoff
+
+- Tomáš's stage work is pushed on `tomas/stage-pass`. `3ad0ea3` opens a slick at
+  Ship A and removes an unchecked claim. `ae5613e` updates the control wording
+  in the deck. Honza's `honza/drift-switch` contains both commits. The build
+  pipeline, Czech architecture guide, slick analysis and ship detector are in
+  `main`.
+- Honza owns the atlas and built a six-variant export in
+  `scripts/slick_drift_variants.py`: sailed AIS, surface currents alone, and
+  currents plus 1%, 2%, 3% or 4% of the 10 m wind. The fan shows sensitivity to
+  the chosen windage settings. Absolute drift accuracy and error-band coverage
+  at these sites remain unmeasured.
+- At `6b6c610`, the checked-in offline payload contains 43 slicks. Of those,
+  17 have a current layer and three have a wind layer (3474746, 3611593,
+  3610168). Each of the three has at least one ship with all four wind settings.
+  A clean archive of that commit passed 199 tests and Ruff. This checked
+  embedded data and code, with the presentation-laptop rehearsal still due.
+- The interrupted Norwegian comparison has no verified output. To resume it,
+  use the same historical slicks with cached AIS, available forcing and a
+  rankable SkyTruth vessel candidate. Freeze the scorer and compare all six
+  variants on those same cases. Report first and top-three agreement with
+  SkyTruth, median mean slick-to-reference-track gap, and the share of eligible
+  shifted copies with a score at least as high as the real slick. Use the same
+  valid shifts for each variant, report the denominators and show separately
+  when a variant produces no positive real score. Agreement measures similarity
+  to SkyTruth's candidate ranking. Reserve independently resolved spill cases
+  for later validation.
+- Final rehearsal: confirm a presenter and a submission owner, freeze one
+  commit and one slick, then launch the offline atlas on the actual presentation
+  laptop. Show how the observed track and modeled drift lead to a decision to
+  request corroboration. Verify the TAIKAI roster with the organisers after the
+  team change.
