@@ -342,4 +342,7 @@ worked and what didn't, next step.
 - Offshore Brighton wording aligned with the team audit (three tagged events, all three
   centres outside the gear-restriction polygons). `app/index.html` regenerated.
 - Needs internet for the basemap tiles and the map library; the demo machine must be online.
-
+- `scripts/atlas_offline.py` writes `app/atlas-offline/` (committed): the same map view with
+  the EOX basemap bundled as mosaics (world z4, Europe z6, both ports z12) and no terrain,
+  for places where tile servers are blocked. Edit `scripts/atlas_template.html`, then run
+  `build_desk.py` and `atlas_offline.py`; never edit the built pages by hand.
