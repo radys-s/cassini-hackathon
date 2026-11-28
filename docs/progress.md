@@ -297,3 +297,11 @@ worked and what didn't, next step.
   is owed). An earlier count ("14 of 17") scored against any listed candidate and was
   withdrawn. Details and limits: `docs/slick-leads.md`, last section. New data source
   recorded below in `docs/data-sources.md`. Screenshot: `docs/assets/real-cases.jpg`.
+
+## 2026-11-28 Rockall fisheries review
+
+- Added an offline two-case rehearsal to the vessel desk. Rockall presents ten
+  reported GFW event windows from one adjudicated case. Dogger Bank illustrates
+  a historical event-feed miss. Review decisions precede the official outcomes.
+- The two cases illustrate review behavior. Attribution and detection accuracy
+  remain unmeasured.
