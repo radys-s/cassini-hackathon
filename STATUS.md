@@ -12,9 +12,10 @@
 ## Product decision
 1. **Challenge.** The team selected challenge **3**.
 2. **Product (Tomáš decided Sat 28 Nov, 08:20; teammates may still object).** A second
-   opinion before an inspector boards a ship: for each Sentinel-1 slick, candidate ships
-   from drifted AIS tracks plus that slick's chance rate from shifted controls, labelled
-   "nameable" or "can't tell". User: pollution authority / port state control (illegal
+   opinion on the attribution step: for each Sentinel-1 slick, candidate ships from
+   drifted AIS tracks plus the chance rate of that kind of match, measured on shifted
+   control slicks, labelled "nameable" or "can't tell". The rate is per group, not per
+   slick: at most 8 controls per slick are too few for a per-lead number. User: pollution authority / port state control (illegal
    discharge, Directive 2005/35/EC). Kerch drift = one slide; Turów, Galápagos and the
    jammer idea = at most one "other leads" slide. Rationale:
    `docs/ideas/stress-test-jammer-leads.md` and the review in PR 22.
