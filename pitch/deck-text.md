@@ -75,7 +75,9 @@ Notes (about 140 words), spoken over the demo:
 >
 > Second Look moves the same line 12 to 20 kilometres to shifted control slicks and runs
 > the same match with the same day's AIS. On that day our matcher found a ship for about
-> half of the real detections, and just as often for the shifted control slicks.
+> half of the real detections, and just as often for the shifted control slicks. That
+> is a different question from whether we find the ship SkyTruth ranks first, which we do
+> in 11 of 19 real cases.
 >
 > So Second Look gives two answers. If a vessel is visible in the same radar scene at
 > the slick: prioritise independent corroboration under the authority's workflow. Our
@@ -86,25 +88,30 @@ Notes (about 140 words), spoken over the demo:
 
 On slide:
 
-> Held-out replay, 24 June 2024, test written down before the run:
-> **16 of 33** real detections (48.5 %) vs **97 of 194** shifted control slicks (50.0 %)
-> Both pre-registered groups (low traffic, wind 3-10 m/s) missed their gates.
+> Two results. They answer different questions, so neither stands in for the other.
 >
-> Against SkyTruth's best-ranked candidate, 19 rankable real cases: it is in our candidate
-> list in 14, ranked first in 11, in our top 3 in 13 (no-drift run).
+> **1. Does a track match separate real detections from shifted controls?**
+> Held-out replay, 24 June 2024, test written down before the run:
+> **16 of 33** real detections (48.5 %) vs **97 of 194** shifted control slicks (50.0 %).
+> Unlabelled detections do not beat shifted controls. Both pre-registered groups (low
+> traffic, wind 3-10 m/s) missed their gates.
+>
+> **2. Does our matcher find the ship SkyTruth ranks first?**
+> Real-cases replay, 19 rankable cases: SkyTruth's best-ranked candidate is in our list in
+> 14, ranked first by us (blind) in 11, in our top 3 in 13. The same with and without drift.
 
 Source line, small: Sentinel-1 detections via SkyTruth Cerulean; Danish Maritime
-Authority AIS; 12 h look-back, ≥80 % of the slick explained; paired gap −0.5 pp over 32
-detections. `docs/slick-stratify.md`; candidate comparison: Herz1c's slick-case run
-(with-drift rerun pending, TO FILL when posted). Agreement with SkyTruth is not accuracy:
-neither has verified source labels.
+Authority AIS. (1) 12 h look-back, ≥80 % of the line explained, paired gap −0.5 pp over 32
+detections, `docs/slick-stratify.md`. (2) Herz1c's slick-case replay, no-drift and
+with-drift runs give 14 / 11 / 13. Result 2 is agreement with another system, not
+accuracy: neither has verified source labels.
 
 Notes (about 60 words):
 
-> On the held-out day our matcher found a ship for about half of the detections, and
-> just as often after we moved the lines. Our top candidate agrees with SkyTruth's in 11
-> of 19 cases, but agreement is not proof: nobody here has verified sources. So a
-> track-only lead needs corroboration.
+> Two questions. First: does a ship match tell a real detection from a shifted copy? On
+> the held-out day, no: about half either way. Second: do we find the ship SkyTruth ranks
+> first? Usually: 11 of 19 first, 13 in our top 3. Agreement is not proof. So a track-only
+> lead needs corroboration.
 
 ## Slide 6: EU space data (15 s)
 
