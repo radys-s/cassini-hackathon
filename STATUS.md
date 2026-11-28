@@ -39,6 +39,7 @@
 |---|---|---|---|
 
 ## Works
+- **Case review** in `app/index.html` runs three historical maritime decisions offline. See the [demo and trial plan](docs/maritime-review-plan.md). Human trial pending.
 - `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)
 - `scripts/spike_s1_damage.py`: same-orbit Sentinel-1 RTC VV change screening over Mariupol; output at `docs/assets/spike-s1-mariupol.png` (coarse signal, not validated damage)
 - `scripts/s2_pair.py`: before/after Sentinel-2 pair on one 10 m grid from public COGs, no login;

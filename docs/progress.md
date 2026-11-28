@@ -372,3 +372,12 @@ worked and what didn't, next step.
   at the data; a display rule, not a validated threshold. Cases under it say "No match".
 - Markers on the far side of the globe are hidden (they piled up along its edge).
 
+
+## 2026-11-28: cross-domain maritime case review
+
+The evidence desk now lets a reviewer choose a record before revealing the reference for
+three historical alerts. The examples use a Cerulean slick, the Offshore Brighton fishery
+case and a held-out Oslofjord port pass. The sources-only and assisted views log first
+decisions and visible time in memory. Both ran from disk in Chromium at 390 and 1280 px.
+The [plan](maritime-review-plan.md) gives the stage sequence, reviewer comparison and a
+customs pilot contingent on partner records. Human reviewer outcomes are still unknown.
