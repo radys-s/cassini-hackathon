@@ -45,10 +45,11 @@ and vessel classes, so these are upstream inputs.
 
 **Case.** Monterey Bay, with a primary focus on the Point Lobos no-take
 reserve and a neighbouring comparison area. The NOAA boundary API responded
-anonymously and the AIS archive publishes historical US data. The specific
-Point Lobos layer, contemporaneous rules and same-date satellite detections
-still need a joined extract. Use the case only after checking the data terms,
-coverage, and date validity. Avoid showing individual tracks in the pitch.
+anonymously and the AIS archive publishes historical US data. A dated
+California layer returned two Point Lobos polygons and separate regulatory
+references for the reserve and conservation area. Same-date satellite
+detections and the full contemporaneous regulation text still need to be
+joined. Confirm the data terms and coverage before distributing a demo.
 [Detailed research and access checks](maritime-monitoring.md)
 [Point Lobos regulations and context](https://wildlife.ca.gov/Conservation/Marine/MPAs/Point-Lobos)
 

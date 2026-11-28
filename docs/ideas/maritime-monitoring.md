@@ -22,12 +22,18 @@ survey coverage and a sensitivity analysis across matching assumptions.
 Monterey Bay is a candidate because the NOAA boundary inventory returned a
 successful anonymous ArcGIS REST response and NOAA publishes a historical 2019
 AIS archive. The inventory service-level count response reported 20 features.
-That check does not establish which layer contains the target polygon. The
-polygon, regulations in effect in 2019, in-scene AIS and radar detection records
+That check does not establish which layer contains the target polygon. A
+separate California Department of Fish and Wildlife layer dated January 1,
+2019 returned a GeoJSON feature for the state marine reserve (1,424.76 ha,
+Section 632(b)(81)) and a second for the conservation area (2,192.91 ha,
+Section 632(b)(82)). These areas are the provider's polygon attributes. The
+full contemporaneous regulations, in-scene AIS and radar detection records
 still need to be retrieved before selecting a replay date. An AIS licence and
 redistribution check is required before packaging a fixture. The corresponding
 Global Fishing Watch record-level extract was not tested in this session.
 [NOAA boundary service](https://services3.arcgis.com/5aaQCuq3e4GRvkFG/ArcGIS/rest/services/Marine_Protected_Areas_National/FeatureServer)
+[California January 2019 layer](https://services.arcgis.com/DCPX1PuggGH4Tici/ArcGIS/rest/services/CA_oil_spills_and_protected_areas_web_map_WW_WFL1/FeatureServer/420)
+[Exact Point Lobos GeoJSON query](https://services.arcgis.com/DCPX1PuggGH4Tici/ArcGIS/rest/services/CA_oil_spills_and_protected_areas_web_map_WW_WFL1/FeatureServer/420/query?where=NAME%20LIKE%20%27%25Lobos%25%27&outFields=NAME,FULLNAME,Type,CCR,Hectares&returnGeometry=true&outSR=4326&f=geojson)
 [NOAA 2019 AIS metadata and download](https://www.fisheries.noaa.gov/inport/item/62733)
 
 For a first replay use preprocessed detections, dated boundaries and acquisition
