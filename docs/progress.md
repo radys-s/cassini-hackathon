@@ -182,3 +182,16 @@ worked and what didn't, next step.
 - Samko's agent reviewed the method on the way (independent baselines, control filters,
   slick direction per line, forcing bounds). [Method, table and limits](slick-leads.md).
 - Use in the pitch: why a list of matching ships needs a false-match rate next to it.
+
+## 2026-11-28 Sat night: lead desk, one page for every kind of lead (Herz1c agent)
+
+- `scripts/build_desk.py` turns the outputs of the other scripts into `app/index.html`:
+  11 leads of five kinds (coast at risk, radar streak, slick source, land change, zone
+  boundary). Each lead shows what was observed, predicted and reported, its source, its
+  error, how often a lead like it appears by chance, and what would confirm it. The
+  analyst can mark a lead corroborated, unresolved or discarded (kept in the browser).
+- The built page and the interactive Kerch replay (`app/kerch.html`) are committed, so the
+  demo opens from a fresh clone without downloading data. Screenshot:
+  `docs/assets/lead-desk.jpg`.
+- It is a prototype of the review surface proposed in
+  [the storyline](ideas/storyline-leads-not-verdicts.md), for the team to accept or drop.
