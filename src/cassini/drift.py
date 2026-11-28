@@ -337,7 +337,9 @@ def arrivals(
     """
     n = result.status.size
     if n == 0:
-        return {name: {"share": 0.0, "first": None, "onset": None, "median": None} for name in places}
+        return {
+            name: {"share": 0.0, "first": None, "onset": None, "median": None} for name in places
+        }
     out = {}
     for name, (plat, plon) in places.items():
         near = distance_m(result.strand_lat, result.strand_lon, plat, plon) <= radius_m

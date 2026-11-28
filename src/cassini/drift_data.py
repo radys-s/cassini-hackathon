@@ -160,7 +160,9 @@ def fetch_forcing(
     if cache is not None:
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(
-            json.dumps({"marine": marine, "wind": wind, "lats": lats.tolist(), "lons": lons.tolist()})
+            json.dumps(
+                {"marine": marine, "wind": wind, "lats": lats.tolist(), "lons": lons.tolist()}
+            )
         )
     return build_forcing(marine, wind, lats, lons)
 
