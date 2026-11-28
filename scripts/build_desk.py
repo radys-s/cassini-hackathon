@@ -755,6 +755,10 @@ def with_variants(case: dict) -> dict:
         name: {s["key"]: s["track"] for s in v["ships"] if len(s["track"]) > 1}
         for name, v in variants.items()
     }
+    # The slick carried backwards in time and each ship's nearest approach to it
+    # (slick_backtrack.py); a model, for the time slider only.
+    traced = ROOT / "data" / "slicks" / "backtrack" / f"case-{case['id']}.json"
+    back = json.loads(traced.read_text(encoding="utf-8")) if traced.exists() else {}
     ships, labels = [], {}
     for i, s in enumerate(case["ships"]):
         key = base[pairs[i]]["key"] if i in pairs else None
@@ -770,6 +774,8 @@ def with_variants(case: dict) -> dict:
             s["wind"] = fan
         if key is not None:
             labels[key] = s["label"]
+            if key in back.get("meets", {}):
+                s["meet"] = back["meets"][key]
         declared = kinds.get(key)
         if declared:
             s["kind"] = declared.get("label")
@@ -791,6 +797,8 @@ def with_variants(case: dict) -> dict:
     out = {**case, "ships": ships, "variants": shown, "forcing": forcing}
     # Ship positions every few minutes around the image time (slick_timeline.py), for the
     # time slider. A keyed ship takes the letter of the displayed ship it was paired to.
+    if back.get("views"):
+        out["back"] = {"step_min": back["step_min"], "wind_pct": back["wind_pct"], **back["views"]}
     timed = ROOT / "data" / "slicks" / "timeline" / f"case-{case['id']}.json"
     if timed.exists():
         t = json.loads(timed.read_text(encoding="utf-8"))

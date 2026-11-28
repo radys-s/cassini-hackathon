@@ -716,3 +716,15 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
 - The map view has a play button and slider: ships move, each with its last two hours as a
   trail; the selected ship is orange. Straight lines between AIS reports, none drawn across
   gaps over an hour. Display only, nothing here enters the ranking.
+
+## Sun 29 Nov, 02:30: the slick traced back in time on the slider (Honza's agent)
+
+- New `scripts/slick_backtrack.py`: every point of each shown slick moved back along the
+  modelled current (and a second view with current + 3 % wind) for 12 h, using the forcing
+  the case already has. On the time slider a dashed pale-pink line shows where the slick's
+  water was at the chosen time, next to the moving ships.
+- Each of the ten shown ships gets "Meets": its nearest distance to that back-traced line
+  and when. A model for reading the picture; it is the forward drift view run the other
+  way and does not enter the ranking. The slider now ends at the last step with positions.
+- Limits: the slick did not exist as a whole line earlier; the current error grows about
+  0.3 km per hour back; 40 cases use HYCOM, whose error here is not measured.

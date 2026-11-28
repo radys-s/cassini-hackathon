@@ -96,6 +96,12 @@ def test_with_variants_joins_by_key_after_pairing_the_sailed_tracks(tmp_path, mo
     (folder / "case-7.json").write_text(json.dumps({"variants": variants}))
     types = tmp_path / "data" / "slicks" / "ship-types"
     types.mkdir()
+    traced = tmp_path / "data" / "slicks" / "backtrack"
+    traced.mkdir()
+    views = {"current": [[[[5.0, 60.0], [5.1, 60.0]]]]}
+    meets = {"B": {"km": 0.4, "min_before": 240}}
+    back = {"step_min": 20, "wind_pct": 3, "views": views, "meets": meets}
+    (traced / "case-7.json").write_text(json.dumps(back))
     timed = tmp_path / "data" / "slicks" / "timeline"
     timed.mkdir()
     moving = [{"key": "B", "p": [[5.0, 60.0], None]}, {"key": None, "p": [None, [5.1, 60.1]]}]
@@ -124,6 +130,9 @@ def test_with_variants_joins_by_key_after_pairing_the_sailed_tracks(tmp_path, mo
     # the timed ship with key B is displayed ship A; the unkeyed one has no letter
     assert [m["label"] for m in out["timeline"]["ships"]] == ["A", None]
     assert out["timeline"]["after_h"] == 3.0
+    assert out["ships"][0]["meet"] == {"km": 0.4, "min_before": 240}
+    assert "meet" not in out["ships"][1]
+    assert out["back"]["current"] == views["current"] and out["back"]["step_min"] == 20
 
 
 def test_with_variants_leaves_a_case_without_a_file_alone(tmp_path, monkeypatch):
