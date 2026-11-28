@@ -83,3 +83,18 @@ Sentinel cheat sheet:
 | Polish National Register of Boundaries (PRG) | [GUGiK national register](https://www.geoportal.gov.pl/en/data/national-register-of-boundaries/) | Official public geodata, credit GUGiK / PRG | Nysa municipality (1607053) and county (1607) warning-footprint comparison | Samko |
 | GHS-POP R2023A 100 m | [European Commission JRC population grid](https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php) | European Union, reuse with source acknowledgment | R4_C20, 2020 and 2025 residential-population sensitivity checks | Samko |
 | Copernicus Global Flood Monitoring | [EODC GFM STAC](https://stac.eodc.eu/api/v1/collections/GFM) | [Copernicus terms](https://global-flood.emergency.copernicus.eu/terms-of-service/) | 20 m Sentinel-1 flood and NoData checks for Nysa, 15–18 September 2024 | Samko |
+
+## Sentinel-2 before/after pairs (`scripts/s2_pair.py`)
+
+- **What:** Sentinel-2 L2A surface reflectance, bands red (B04), green (B03), blue (B02),
+  nir (B08) at 10 m, plus the scene classification (SCL, 20 m) for the cloud mask.
+- **Where:** public cloud-optimised GeoTIFFs on AWS, found through the Element84 Earth
+  Search STAC catalogue (`https://earth-search.aws.element84.com/v1`, collection
+  `sentinel-2-l2a`). No account, no key.
+- **Licence:** Copernicus Sentinel data, free, full and open; credit "contains modified
+  Copernicus Sentinel data [year]".
+- **Reproducibility:** every run writes `meta.json` with the STAC item ids, the asset URLs
+  read, acquisition times, tile cloud cover, cloud fraction inside the window, the cloud
+  filter used and whether a scene had to be reprojected.
+- **Checked on:** Kuźnica crossing, Poland–Belarus, bbox `23.58,53.48,23.72,53.56`:
+  `S2B_34UFE_20210608_0_L2A` and `S2B_34UFE_20220812_0_L2A`, same tile, no reprojection.
