@@ -73,10 +73,11 @@ Notes (about 150 words), spoken over the demo:
 > shifted controls also got a strong match. The real detections matched less often.
 > Escalating on this alone would be a guess; ask for corroboration.
 >
-> We tested in advance, on a second, blind day, whether low traffic or a moderate wind
-> improved separation from the controls. Neither passed the gate. We selected 25 June
-> in advance for a separate ship-at-slick-end test. The query returned zero eligible
-> detections, so that test produced no verdict.
+> So Second Look sorts every alert into two lanes. Lane one, caught in the act: a ship
+> at the head of the slick in the same image. That is the evidence EMSA itself trusts
+> most; we saw it in only 3 of 70 slicks and have not proven it, so we say so. Action:
+> request the aircraft now. Lane two, track match only: as common on fake slicks as on
+> real ones, on a blind day. Action: do not board on this alone.
 
 ## Slide 5: The number (25 s)
 
