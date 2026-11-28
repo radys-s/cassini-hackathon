@@ -654,3 +654,19 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
   such file exists yet, so today the page shows two buttons, not three.
 - Branch is cut from `tomas/stage-pass` so his stage fixes stay underneath.
 - Screenshot: `docs/assets/atlas-drift-switch.jpg`.
+
+## 2026-11-28 21:45 (Honza's agent): error band around the modelled drift
+
+- Honza asked for the drift as a region, not a line. In the Current and Current + wind
+  views the selected ship's modelled line now has a shaded band: half-width
+  sqrt(300 m^2 + (0.09 m/s x age)^2), inner band one and outer band two standard
+  deviations. It is the same error the ranking score assumes (`slick.likelihood`), from
+  the drifter replay west of Iberia in `docs/oil-drift.md`; using it in other seas is an
+  assumption and the page says so. Wind drag is not in the band.
+- The age of each point is read off the ship's passing hours (oldest point first), so the
+  band is approximate. Drawn in the page script (`band()` in `atlas_template.html`).
+- Current is the default view again where a case has it. The wind caption lists only the
+  wind shares present in the data (Samko's review).
+- Screenshot: `docs/assets/atlas-drift-band.jpg` (4156858, ship B: the slick lies inside
+  the band of a pass 6 to 8 hours old, where the band is already about 2.5 km wide per
+  standard deviation, so being inside it is weak evidence).

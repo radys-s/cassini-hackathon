@@ -174,6 +174,24 @@ const when = s => new Date(s.replace(' ', 'T') + ':00Z').toLocaleString('en-GB',
 const meet = (p, checked) => p ? `<div class="meet"><b>Notified destination: ${p.destination}</b>Estimated arrival as filed: ${when(p.eta_utc)}, ${p.hours_after_image} h after the radar image`
   + `${p.status === 'under way' ? `, on a voyage from ${p.origin}` : `, its next notified voyage (from ${p.origin})`}. ${p.ship_type || 'Ship'}${p.length_m ? ', ' + Math.round(p.length_m) + ' m' : ''}. A filed plan, not a confirmed arrival. Norwegian voyage register, read ${checked} UTC.</div>`
   : checked ? '<div class="meet" style="background:#f1efea;color:#6f706d">No voyage to or from a Norwegian port is notified for this ship around that time (register read ' + checked + ' UTC).</div>' : '';
+// The region a discharge from a ship could be in at image time: the modelled line widened by the
+// drift error the ranking itself assumes, sqrt(300 m^2 + (0.09 m/s x age)^2) per side, times k.
+// Ages run from the oldest point of the pass to the newest, read off the passing hours (approximate).
+const SIGMA_BASE_M = 300, SIGMA_MS = 0.09;
+function band(track, hours, k) {
+  const n = track.length, kx = 111200 * Math.cos(track[0][1] * Math.PI / 180), ky = 111200;
+  const left = [], right = [];
+  for (let i = 0; i < n; i++) {
+    const a = track[Math.max(0, i - 1)], b = track[Math.min(n - 1, i + 1)];
+    let dx = (b[0] - a[0]) * kx, dy = (b[1] - a[1]) * ky; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+    const age = (hours[1] - (hours[1] - hours[0]) * (n > 1 ? i / (n - 1) : 0)) * 3600;
+    const w = k * Math.sqrt(SIGMA_BASE_M ** 2 + (SIGMA_MS * age) ** 2);
+    left.push([track[i][0] - dy * w / kx, track[i][1] + dx * w / ky]);
+    right.push([track[i][0] + dy * w / kx, track[i][1] - dx * w / ky]);
+  }
+  const ring = [...left, ...right.reverse()]; ring.push(ring[0]);
+  return {type: 'Feature', properties: {k}, geometry: {type: 'Polygon', coordinates: [ring]}};
+}
 const pct = (a, b) => b ? Math.round(100 * a / b) + ' %' : 'n/a';
 const ICON = {
   port: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.500"/><path d="M12 7.500V21M5 13a7 7 0 0 0 14 0M8 11h8"/></svg>',
@@ -251,7 +269,7 @@ function tip(html) { const t = $('tip'); if (!html) { t.hidden = true; return; }
 
 function resetLayers() {
   if (!ready) return;
-  ['vessels', 'objects', 'slick', 'tracks', 'chosen', 'drift', 'radar', 'fish'].forEach(id => map.getSource(id) && map.getSource(id).setData(empty));
+  ['vessels', 'objects', 'slick', 'tracks', 'chosen', 'drift', 'band', 'radar', 'fish'].forEach(id => map.getSource(id) && map.getSource(id).setData(empty));
   if (map.getLayer('overlay')) map.setLayoutProperty('overlay', 'visibility', 'none');
   clearMarkers(badges);
 }
@@ -425,12 +443,13 @@ function openSlick() {
   map.getSource('drift').setData(fc(drifting.flatMap(v => driftMode === 'wind'
     ? [...(v.drift ? [line(v.drift, {kind: 'current'})] : []), ...v.wind.map(w => line(w.track, {kind: 'wind'}))]
     : [line(v.drift, {kind: 'current'})])));
+  map.getSource('band').setData(fc(drifting.filter(v => v.drift && v.drift.length > 2).flatMap(v => [band(v.drift, v.passed_h_before, 2), band(v.drift, v.passed_h_before, 1)])));
   if (modes.length > 1) {
     const m = c.variants && c.variants[driftMode];
     $('hero').insertAdjacentHTML('beforeend', `<div class="passes" id="driftsw">${modes.map(([k, t]) => `<button data-d="${k}" aria-pressed="${k === driftMode}">${t}</button>`).join('')}</div>`
       + `<p class="ref">${driftMode === 'none' ? 'Only the track as the ship reported it on AIS. The ranking and every number on this page use this track.'
-        : driftMode === 'current' ? 'Modelled: where the ocean current would have carried a discharge from the selected ship by the time of the image. The ranking still uses the sailed track.'
-        : 'Modelled: the same with wind drag on the slick, one line each for 1, 2, 3 and 4 % of the wind speed. The fan shows how much the result depends on the wind drag chosen; errors in the current and in the wind data are not in it.'}`
+        : driftMode === 'current' ? 'Modelled: where the ocean current would have carried a discharge from the selected ship by the time of the image. The shaded band is where it could be given the error of the current data: 0.09 m/s, measured on drifting buoys west of Iberia in 2022 and assumed here, so the band grows by about 0.3 km for every hour since the ship passed (inner band one, outer band two standard deviations). Wind drag is not in it. The ranking still uses the sailed track.'
+        : `Modelled: the same with wind drag on the slick, one line each for ${[...new Set(drifting.flatMap(v => (v.wind || []).map(w => w.pct)))].sort((x, y) => x - y).join(', ') || 'the available shares'} % of the wind speed. The fan shows how much the result depends on the wind drag chosen; errors in the current and in the wind data are not in it.`}`
       + (m ? ` With this view the mean distance from the slick to Ship A's line is ${m.gap_km} km${revealed && m.reference_rank ? `, and SkyTruth's candidate would rank #${m.reference_rank}` : ''}.` : '') + `</p>`);
     $('driftsw').querySelectorAll('button').forEach(b => b.onclick = () => { driftPref = b.dataset.d; openSlick(); });
   }
@@ -446,12 +465,12 @@ function openSlick() {
   tip(pick === null ? null : `<div class="row"><h3>Ship ${c.ships[pick].label}</h3><span class="pill dark">rank ${pick + 1} of ${c.vessels}</span></div>
     <p>${c.ships[pick].track.length > 1 ? `Sailed past the slick ${c.ships[pick].passed_h_before[0]} to ${c.ships[pick].passed_h_before[1]} h before the radar image.` : 'Was in the wider area in the 12 hours before the image, but none of its positions lie near the slick.'}
     ${pick === 0 ? 'Its track fits the slick best.' : 'Its track fits the slick less well than Ship A.'}
-    ${driftMode === 'wind' && c.ships[pick].wind ? 'The dotted lines are a model, not an observation: blue is the ocean current alone, violet adds wind drag of 1 to 4 %.'
+    ${driftMode === 'wind' && c.ships[pick].wind ? 'The dotted lines are a model, not an observation: blue is the ocean current alone, violet adds wind drag.'
       : driftMode === 'current' && c.ships[pick].drift ? 'The dotted blue line is a model, not an observation: where a discharge from this ship would have been carried by the ocean current by the time of the image. Wind drag is not in this line.'
       : c.ships[pick].drift ? 'Wind and current move a slick away from the track that left it; switch the view to see the modelled drift.'
       : 'Drift is not modelled for this ship: wind and current move a slick away from the track that left it, so a gap between the two is expected.'}</p>
     ${pick < 3 && c.ships[pick].score >= D.slicks.fit_min ? meet(c.ships[pick].port, c.ports_checked) : ''}`);
-  setLegend([['#ff2d75', 'slick seen by radar'], ['#ffffff', 'other ships that passed'], ['#f5a524', 'selected ship, as sailed'], ...(drifting.length ? [['#5fd0ff', 'carried by the current (model)']] : []), ...(drifting.length && driftMode === 'wind' ? [['#c9b6ff', 'current + 1 to 4 % wind (model)']] : []), ...(revealed ? [['#3ddc97', "SkyTruth's candidate"]] : []),
+  setLegend([['#ff2d75', 'slick seen by radar'], ['#ffffff', 'other ships that passed'], ['#f5a524', 'selected ship, as sailed'], ...(drifting.length ? [['#5fd0ff', 'carried by the current, with its error band (model)']] : []), ...(drifting.length && driftMode === 'wind' ? [['#c9b6ff', 'current + wind drag (model)']] : []), ...(revealed ? [['#3ddc97', "SkyTruth's candidate"]] : []),
     ...(seen.some(o => o[2] === 'none') ? [['#ffe600', 'object in the radar image, no AIS report', true]] : []),
     ...(seen.some(o => o[2] === 'ais') ? [['#3ddc97', 'object in the radar image, ship reporting on AIS', true]] : [])]);
 }
@@ -518,7 +537,10 @@ map.once('style.load', () => {
   map.setTerrain({source: 'dem', exaggeration: 1.5});
   map.addSource('overlay', {type: 'image', url: 'atlas-img/' + D.ports[0].passes[0].overlay, coordinates: D.ports[0].passes[0].corners});
   map.addLayer({id: 'overlay', type: 'raster', source: 'overlay', layout: {visibility: 'none'}, paint: {'raster-fade-duration': 300, 'raster-saturation': -0.1, 'raster-contrast': 0.28, 'raster-brightness-max': 0.88}});
-  for (const id of ['vessels', 'objects', 'slick', 'tracks', 'chosen', 'drift', 'radar', 'fish']) map.addSource(id, {type: 'geojson', data: empty});
+  for (const id of ['vessels', 'objects', 'slick', 'tracks', 'chosen', 'drift', 'band', 'radar', 'fish']) map.addSource(id, {type: 'geojson', data: empty});
+  map.addLayer({id: 'band-wide', type: 'fill', source: 'band', filter: ['==', ['get', 'k'], 2], paint: {'fill-color': '#5fd0ff', 'fill-opacity': .13}});
+  map.addLayer({id: 'band-core', type: 'fill', source: 'band', filter: ['==', ['get', 'k'], 1], paint: {'fill-color': '#5fd0ff', 'fill-opacity': .2}});
+  map.addLayer({id: 'band-edge', type: 'line', source: 'band', filter: ['==', ['get', 'k'], 2], paint: {'line-color': '#5fd0ff', 'line-opacity': .45, 'line-width': 1}});
   map.addLayer({id: 'tracks', type: 'line', source: 'tracks', layout: {'line-cap': 'round', 'line-join': 'round'},
     paint: {'line-color': '#ffffff', 'line-opacity': .7, 'line-width': 1.8, 'line-dasharray': [1.5, 2]}});
   map.addLayer({id: 'chosen-glow', type: 'line', source: 'chosen', layout: {'line-cap': 'round', 'line-join': 'round'},
