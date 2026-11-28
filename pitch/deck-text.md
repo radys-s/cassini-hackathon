@@ -28,8 +28,8 @@ Notes (about 25 words):
 
 ## Slide 2: The problem (20 s)
 
-On slide: one image. A Sentinel-1 slick, one AIS track running along it, and a label
-"Suspect: Vessel A". Caption:
+On slide: one concept image, labelled **"Illustrative"** in the corner. A Sentinel-1
+slick, one AIS track running along it, and a label "Suspect: Vessel A". Caption:
 
 > A satellite sees a slick. A ship sailed past it. Is that ship the polluter?
 
@@ -181,12 +181,14 @@ replay for **24 June 2024**.
 | 65–88 s | Click **Request corroboration** and show the saved local decision | "With a track-only lead, request independent evidence. This click saves the review decision locally." |
 
 **Part 2, real-cases replay** (`app/index.html`, **Real cases** tab, `honza/vessel-desk`
-487cc4b). A different question: do we find the ship SkyTruth ranks first?
+487cc4b). A different question and a different date (1 Oct 2024, detection 3514980):
+do we find the ship SkyTruth ranks first? An example of ranking agreement only, not of
+attribution.
 
 | Time | On screen | Voice-over |
 |---|---|---|
-| 88–100 s | Real cases tab, case **2024-10-01** (54 km slick, 124 ships in reach); our ranking with ships labelled A, B, … | "A different question. Here we rank twelve hours of ship tracks for a real case, without knowing SkyTruth's answer." |
-| 100–110 s | Click **Reveal SkyTruth's top candidate**: our rank 1 is SkyTruth's best-ranked candidate | "Our first-ranked ship is SkyTruth's top candidate. Across 19 rankable cases, that happens in 11." |
+| 88–100 s | Real cases tab, case **2024-10-01**, detection 3514980 (54 km slick, 124 ships in reach); our ranking with ships labelled A, B, … | "A different question, on a different date: 1 October 2024. We rank twelve hours of ship tracks without knowing SkyTruth's answer. This case shows ranking agreement only." |
+| 100–110 s | Click **Reveal SkyTruth's top candidate**: our rank 1 is SkyTruth's best-ranked candidate | "Our first-ranked ship is SkyTruth's top candidate. That happens in 11 of 19 rankable cases, out of 55 reviewed." |
 | 110–118 s | Same screen, answer visible | "That is agreement with another system, not proof of who discharged." |
 
 End card (2 s, 118–120 s): "Second Look · Copernicus Sentinel-1, Copernicus Marine,
