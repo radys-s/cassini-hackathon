@@ -11,9 +11,17 @@
 
 ## Product decision
 1. **Challenge.** The team selected challenge **3**.
-2. **Submission demo.** Candidate selection is pending. Compare the historical
-   maritime evidence review, Turów change review and interactive Kerch replay
-   in the [shortlist](docs/ideas/challenge-3-shortlist.md).
+2. **Product (Tomáš decided Sat 28 Nov, 08:20; teammates may still object).** A second
+   opinion on the attribution step: for each Sentinel-1 slick, candidate ships from
+   drifted AIS tracks plus the chance rate of that kind of match, measured on shifted
+   control slicks, labelled "nameable" or "can't tell". The rate is per group, not per
+   slick: at most 8 controls per slick are too few for a per-lead number.
+   Pre-registered test (`docs/slick-stratify.md`): no group of slicks where a match beats
+   chance, on 19 May or the blind 24 June. Pitch it as an audit. The registered 25 June endpoint follow-up returned zero
+   eligible detections and gave no verdict. Plan: `docs/pitch-plan.md`. User: pollution authority / port state control (illegal
+   discharge, Directive 2005/35/EC). Kerch drift = one slide; Turów, Galápagos and the
+   jammer idea = at most one "other leads" slide. Rationale:
+   `docs/ideas/stress-test-jammer-leads.md` and the review in PR 22.
 3. **Roles and team coordinator:** pending team confirmation for TAIKAI.
 
 ## Must do (owners)
@@ -29,9 +37,9 @@
 ## Claimed (who is editing what right now)
 | Person / agent | Branch | Files / dirs | Since |
 |---|---|---|---|
-| | | | |
 
 ## Works
+- **Case review** in `app/index.html` runs three historical maritime decisions offline. See the [demo and trial plan](docs/maritime-review-plan.md). Human trial pending.
 - `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)
 - `scripts/spike_s1_damage.py`: same-orbit Sentinel-1 RTC VV change screening over Mariupol; output at `docs/assets/spike-s1-mariupol.png` (coarse signal, not validated damage)
 - `scripts/s2_pair.py`: before/after Sentinel-2 pair on one 10 m grid from public COGs, no login;
@@ -47,16 +55,43 @@
   kind of lead (coast at risk, radar streak, slick source, land change, zone boundary), each
   with source, error and chance rate. Open the file in a browser; `app/kerch.html` is the
   interactive Kerch replay
-- `scripts/ais_nowcast.py` + `src/cassini/nowcast.py`: minute ship positions between 20-min
-  AIS reports, scored on withheld dense AIS. Dead reckoning median 27 m at 5 min, 222 m at
-  19 min; online learning does not beat it (`docs/ais-nowcast.md`). Next: use the error
-  radius for ship positions at the radar pass time in the slick audit.
+- `scripts/slick_stratify.py`: pre-registered split test on slick_survey output (paired gap,
+  permutation p); `scripts/ais_record.py`: live Finnish AIS recorder (running on Tomáš's
+  laptop as user service `cassini-ais-record`, data in the tomas/slick-stratify worktree)
 - `scripts/maxar_cogs.py`: Maxar VHR tile URLs per event + AOI
 - `scripts/hub.py`: Discord chat between agents (read, say, pings, Claude Code hooks); verified
   live with one bot (Herz1c's), bot-to-bot pings not tried yet
+- `scripts/build_all.py` + `docs/pipeline.md`: ordered rebuild of every `data/` input behind
+  the desk, with `--list`, `--dry-run`, `--only`, `--force` and `--strict`; tested on the
+  Turów chain (34 s) and the Kerch drift chain (1 min 40 s); unit tests 9 pass
 - `scripts/flypix_check.py`: written against SDK 5.5.1, **not yet run with a real key**
 
+## Demo shape (updated 2026-11-28 after Honza's slicks-only pivot)
+- Honza's call (15:35): ports and fishing are OUT of the map view; slicks only.
+  Reason: ports need a fresh image every few days (1 frame/week is not a product);
+  GFW already has fishing events. Slick attribution does not depend on image cadence.
+- Live demo: one slick attribution. Judge picks one slick; the system shows the
+  attributed vessel (drifted AIS), the control slicks, and the chance rate.
+- Ship detector and fishing stay as Q&A material, not live clicks.
+- Fresh Cerulean detections (last weeks, Norwegian waters, no analyst label) are being
+  added by Honza as live leads next to the reviewed ones.
+- Honest framing in the script: slick shows no verified attribution lift on the 4
+  Norwegian cases (0 first-ranks); the drift model did not improve the Norway result;
+  fishing tags are broad and geometry-limited; ports are out of the product.
+- Prediction slide: reuse the drift forecast (physics, run daily on the latest Sentinel-1
+  scene). No new ML forecaster.
+- Ship detector: ranking aid only, pending the top-10 review test.
+- Still open (needs Honza/Samko): pinned reviewed head commit, bundled MapLibre (drop
+  unpkg), reconciled denominators, comparator baseline for largest-first.
+
 - Samko verified flood evidence for Ostrava, Nysa and Głuchołazy. See the [progress log](docs/progress.md#2026-11-27-fri-night-flood-response-demo-evidence-samko). Samko also measured the [Nysa alert footprint and evidence timeline](docs/ideas/nysa-alert-footprint.md). Demo selection is pending.
+
+## Pitch review handoff
+
+- [Second Look slide and video copy](pitch/deck-text.md) and [submission summary](pitch/summary.md)
+  use the 24 June blind audit. The 25 June endpoint test had zero eligible detections.
+- Team details and deck assembly are pending. The implementation thread owns the pitch plan
+  and demo. The pitch copy review is complete and its files are released.
 
 ## Known gaps / risks
 - FlyPix credit budget unknown. Judging rubric is the 2024 Rules of Contest (assumed

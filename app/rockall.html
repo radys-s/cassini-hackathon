@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second Look · Fisheries review</title>
+<style>
+:root{color-scheme:dark;--bg:#0f151b;--panel:#171f28;--border:#2a3644;--text:#e8eef4;--mute:#aab9c7;--blue:#77beff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,sans-serif}
+header,main{max-width:1180px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border)}
+a{color:var(--blue)}h1,h2,p{margin:0 0 14px}h1{font-size:clamp(30px,5vw,54px);line-height:1.08;letter-spacing:-.05em}h2{font-size:18px}
+small,.muted{color:var(--mute)}main{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px}
+nav{display:grid;gap:8px;align-content:start}button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--border);padding:10px 14px;text-align:left;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--blue);color:var(--blue)}button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+details{margin-top:16px}summary{cursor:pointer;color:var(--blue)}section{border-top:1px solid var(--border);padding:20px 0}dl{margin:0;display:grid;gap:16px}dt{color:var(--mute);font-size:13px}dd{margin:3px 0 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.period{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:12px 0}.period span{padding:8px 2px;text-align:center;background:var(--panel);font-variant-numeric:tabular-nums}.period .window{background:#20415c;color:#d5eaff}
+@media(max-width:650px){main{grid-template-columns:1fr;gap:18px}header,main{padding:16px}nav{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><strong>Second Look</strong><small>Historical fisheries review</small><a href="index.html">Vessel desk</a></header>
+<main>
+<nav aria-label="Cases">
+<button type="button" data-case="rockall" aria-pressed="true">Rockall · May 2020</button>
+<button type="button" data-case="dogger" aria-pressed="false">Dogger Bank · July 2020</button>
+</nav>
+<article>
+<div id="rockall">
+<h1>Southwest Rockall</h1>
+<p class="muted">Review window · 14–19 May 2020 UTC</p>
+<section aria-label="Evidence">
+<h2>What was reported?</h2>
+<div class="period" aria-label="Reported events span 15 to 18 May. Highlighting indicates the span, not event counts.">
+<span>14 May</span><span class="window">15 May</span><span class="window">16 May</span><span class="window">17 May</span><span class="window">18 May</span><span>19 May</span>
+</div>
+<dl>
+<div><dt>Apparent fishing · Global Fishing Watch</dt><dd>10 modelled events from 15 May 00:33 to 18 May 15:16 UTC. For all ten, GFW found no matching public authorisation.</dd></div>
+<div><dt>Public register</dt><dd>The retrieved NEAFC authorisation begins on 22 May. Confirm the applicable authorisation with the competent authority before concluding a breach.</dd></div>
+<div><dt>Rules in force</dt><dd>Flag states list authorised vessels for the NEAFC Regulatory Area: <a href="https://eur-lex.europa.eu/eli/reg/2010/1236/oj">Regulation (EU) 1236/2010, Article 5</a>; list content and updates: <a href="https://eur-lex.europa.eu/eli/reg_impl/2012/433/2020-02-11/eng">Implementing Regulation (EU) 433/2012, version of 11 February 2020</a>. Area: <a href="https://neafc.org/managing_fisheries/measures/ra_map">NEAFC Regulatory Area map</a>. The public case gives no smaller legal polygon.</dd></div>
+</dl>
+<details><summary>See the 10 reported event windows</summary>
+<ol>
+<li><time datetime="2020-05-15T00:33Z">15 May 00:33</time> to <time datetime="2020-05-15T04:41Z">15 May 04:41</time> UTC</li>
+<li><time datetime="2020-05-15T07:01Z">15 May 07:01</time> to <time datetime="2020-05-15T10:24Z">15 May 10:24</time> UTC</li>
+<li><time datetime="2020-05-15T12:45Z">15 May 12:45</time> to <time datetime="2020-05-15T14:53Z">15 May 14:53</time> UTC</li>
+<li><time datetime="2020-05-15T19:47Z">15 May 19:47</time> to <time datetime="2020-05-15T21:28Z">15 May 21:28</time> UTC</li>
+<li><time datetime="2020-05-16T00:28Z">16 May 00:28</time> to <time datetime="2020-05-16T05:55Z">16 May 05:55</time> UTC</li>
+<li><time datetime="2020-05-16T07:24Z">16 May 07:24</time> to <time datetime="2020-05-16T12:24Z">16 May 12:24</time> UTC</li>
+<li><time datetime="2020-05-16T13:11Z">16 May 13:11</time> to <time datetime="2020-05-17T05:25Z">17 May 05:25</time> UTC</li>
+<li><time datetime="2020-05-17T08:13Z">17 May 08:13</time> to <time datetime="2020-05-17T18:57Z">17 May 18:57</time> UTC</li>
+<li><time datetime="2020-05-17T22:28Z">17 May 22:28</time> to <time datetime="2020-05-18T08:02Z">18 May 08:02</time> UTC</li>
+<li><time datetime="2020-05-18T11:23Z">18 May 11:23</time> to <time datetime="2020-05-18T15:16Z">18 May 15:16</time> UTC</li>
+</ol></details>
+</section>
+</div>
+<div id="dogger" hidden>
+<h1>Dogger Bank</h1>
+<p class="muted">UK scallop closure · July 2020</p>
+<section aria-label="Evidence"><h2>What was reported?</h2>
+<dl><div><dt>Apparent fishing · Global Fishing Watch</dt><dd>The historical query found zero modelled fishing events in the reviewed closure cells for this vessel.</dd></div>
+<div><dt>Coverage</dt><dd>The public event feed gives a reviewer no apparent-fishing event to assess here. Check independent records before closing the case.</dd></div>
+<div><dt>Rule in force</dt><dd><a href="https://www.gov.uk/government/news/suspension-of-scallop-fishing-in-parts-of-the-north-sea">UK suspension of scallop fishing in eight ICES rectangles of the North Sea, 12 July to 8 August 2020</a>.</dd></div></dl>
+</section>
+</div>
+<section aria-label="Review decision">
+<h2>What would you do next?</h2>
+<div class="actions">
+<button type="button" data-decision="Set aside" aria-pressed="false">Set aside</button>
+<button type="button" data-decision="Request corroboration" aria-pressed="false">Request corroboration</button>
+<button type="button" data-decision="Escalate for review" aria-pressed="false">Escalate for review</button>
+</div>
+<div id="outcome" hidden aria-live="polite"><p id="selection"></p><h2>Official outcome</h2><p id="finding"></p></div>
+</section>
+<footer><small>Powered by <a href="https://globalfishingwatch.org/">Global Fishing Watch</a> · Historical query, 28 November 2026 · Training replay</small></footer>
+</article>
+</main>
+<script>
+const outcomes = {
+  rockall: 'The Irish Sea-Fisheries Protection Authority reported a guilty plea for fishing without NEAFC authorisation during the historical review window.',
+  dogger: 'The UK Marine Management Organisation reported that aerial surveillance photographed dredging, vessel monitoring placed the vessel in the closed area, and the skipper admitted dredging.'
+};
+const sources = {
+  rockall: 'https://www.sfpa.ie/Who-We-Are/News/Details/master-of-fishing-vessel-fined-for-illegal-fishing-activity',
+  dogger: 'https://www.gov.uk/government/news/court-action-for-illegal-scallop-fishing'
+};
+const caseButtons = document.querySelectorAll('[data-case]');
+const decisionButtons = document.querySelectorAll('[data-decision]');
+const decisions = new Map();
+let activeCase = 'rockall';
+
+function showCase() {
+  for (const button of caseButtons) {
+    const selected = button.dataset.case === activeCase;
+    button.setAttribute('aria-pressed', selected);
+    document.getElementById(button.dataset.case).hidden = !selected;
+  }
+  const decision = decisions.get(activeCase);
+  for (const button of decisionButtons) {
+    button.setAttribute('aria-pressed', button.dataset.decision === decision);
+  }
+  document.getElementById('outcome').hidden = !decision;
+  document.getElementById('selection').textContent = decision ? 'Your rehearsal decision: ' + decision : '';
+  const finding = document.getElementById('finding');
+  finding.textContent = outcomes[activeCase];
+  if (sources[activeCase]) {
+    const link = document.createElement('a');
+    link.href = sources[activeCase];
+    link.textContent = 'Read the official case report';
+    finding.append(' ', link);
+  }
+}
+
+for (const button of caseButtons) {
+  button.addEventListener('click', () => {
+    activeCase = button.dataset.case;
+    showCase();
+  });
+}
+for (const button of decisionButtons) {
+  button.addEventListener('click', () => {
+    decisions.set(activeCase, button.dataset.decision);
+    showCase();
+  });
+}
+</script>
+</body>
+</html>
