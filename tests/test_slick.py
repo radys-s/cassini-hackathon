@@ -50,7 +50,8 @@ def test_densify_fills_short_gaps_but_not_long_ones():
 
 
 def test_line_points_are_evenly_spaced():
-    lat, lon = slick.line_points([[[10.70, 54.60], [10.70, 54.69]]], spacing_m=250)
+    lat, lon, axis = slick.line_points([[[10.70, 54.60], [10.70, 54.69]]], spacing_m=250)
+    assert np.allclose(axis, 0.0)  # a north-south line
     step = drift.distance_m(lat[:-1], lon[:-1], lat[1:], lon[1:])
     assert 38 < lat.size < 44
     assert step.max() < 260
@@ -106,7 +107,7 @@ def test_the_ship_that_laid_the_slick_ranks_first_only_with_drift():
 
 def test_a_ship_that_only_crosses_the_slick_does_not_explain_it():
     f = _forcing(0.0)
-    s_lat, s_lon = slick.line_points([[[10.50, 54.40], [10.50, 54.50]]])  # north-south slick
+    s_lat, s_lon, _ = slick.line_points([[[10.50, 54.40], [10.50, 54.50]]])  # north-south
     t = np.arange(0, 1800, 60.0)
     crossing = {
         "t": t,
@@ -118,3 +119,10 @@ def test_a_ship_that_only_crosses_the_slick_does_not_explain_it():
     by = {v["mmsi"]: v["coverage"] for v in leads}
     assert by["along"] > 0.95
     assert by["cross"] == 0.0
+
+
+def test_slick_direction_is_not_taken_across_the_gap_between_two_lines():
+    north = [[10.50, 54.40], [10.50, 54.45]]
+    far_north = [[10.60, 54.46], [10.60, 54.50]]  # a second piece, offset to the east
+    _, _, axis = slick.line_points([north, far_north])
+    assert np.allclose(axis, 0.0)  # both pieces run north-south at every point

@@ -115,21 +115,6 @@ def densify(track: dict, max_gap_m: float = 300.0, max_gap_s: float = 900.0) -> 
     }
 
 
-def line_points(lines: list[list[list[float]]], spacing_m: float = 250.0) -> tuple:
-    """Evenly spaced points along slick centre lines given as [[lon, lat], ...]."""
-    lats, lons = [], []
-    for line in lines:
-        for (lon0, lat0), (lon1, lat1) in itertools.pairwise(line):
-            length = float(drift.distance_m(lat0, lon0, lat1, lon1))
-            pieces = max(1, int(np.ceil(length / spacing_m)))
-            frac = np.arange(pieces) / pieces
-            lats.append(lat0 + frac * (lat1 - lat0))
-            lons.append(lon0 + frac * (lon1 - lon0))
-        lats.append(np.array([line[-1][1]]))
-        lons.append(np.array([line[-1][0]]))
-    return np.concatenate(lats), np.concatenate(lons)
-
-
 def axis_deg(lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
     """Direction of a line at each of its points, as an axis in 0..180 degrees (a line has
     no forward or backward). Central differences along the point order."""
@@ -138,6 +123,27 @@ def axis_deg(lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
     dy = np.gradient(lat)
     dx = np.gradient(lon) * np.cos(np.radians(lat))
     return np.degrees(np.arctan2(dx, dy)) % 180.0
+
+
+def line_points(lines: list[list[list[float]]], spacing_m: float = 250.0) -> tuple:
+    """Evenly spaced points along slick centre lines given as [[lon, lat], ...].
+
+    Returns (lat, lon, axis): the direction of the slick at each point is worked out
+    inside each line, never across the gap between two separate lines.
+    """
+    lats, lons, axes = [], [], []
+    for line in lines:
+        start = len(lats)
+        for (lon0, lat0), (lon1, lat1) in itertools.pairwise(line):
+            length = float(drift.distance_m(lat0, lon0, lat1, lon1))
+            pieces = max(1, int(np.ceil(length / spacing_m)))
+            frac = np.arange(pieces) / pieces
+            lats.append(lat0 + frac * (lat1 - lat0))
+            lons.append(lon0 + frac * (lon1 - lon0))
+        lats.append(np.array([line[-1][1]]))
+        lons.append(np.array([line[-1][0]]))
+        axes.append(axis_deg(np.concatenate(lats[start:]), np.concatenate(lons[start:])))
+    return np.concatenate(lats), np.concatenate(lons), np.concatenate(axes)
 
 
 def score(
@@ -149,6 +155,7 @@ def score(
     base_m: float = 500.0,
     speed_error_ms: float = 2 * drift.MEASURED_CURRENT_ERROR_MS,
     max_angle_deg: float = 25.0,
+    slick_axis: np.ndarray | None = None,
 ) -> dict:
     """How much of the slick lies on a drifted ship track?
 
@@ -175,7 +182,9 @@ def score(
     )
     tolerance = base_m + speed_error_ms * age_s
     ratio = dist / tolerance[None, :]
-    turn = np.abs(axis_deg(slick_lat, slick_lon)[:, None] - axis_deg(line_lat, line_lon)[None, :])
+    if slick_axis is None:
+        slick_axis = axis_deg(slick_lat, slick_lon)
+    turn = np.abs(slick_axis[:, None] - axis_deg(line_lat, line_lon)[None, :])
     turn = np.minimum(turn, 180.0 - turn)
     ratio = np.where(turn <= max_angle_deg, ratio, np.inf)
     best = np.argmin(ratio, axis=1)
@@ -226,7 +235,11 @@ def drift_tracks(
 
 
 def rank_prepared(
-    prepared: list[dict], slick_lat: np.ndarray, slick_lon: np.ndarray, t_image: float
+    prepared: list[dict],
+    slick_lat: np.ndarray,
+    slick_lon: np.ndarray,
+    t_image: float,
+    slick_axis: np.ndarray | None = None,
 ) -> list[dict]:
     """Score drifted tracks against one slick and sort, best first.
 
@@ -235,8 +248,17 @@ def rank_prepared(
     """
     leads = []
     for v in prepared:
-        with_drift = score(slick_lat, slick_lon, v["drifted_lat"], v["drifted_lon"], v["age_s"])
-        raw = score(slick_lat, slick_lon, v["track_lat"], v["track_lon"], v["age_s"])
+        with_drift = score(
+            slick_lat,
+            slick_lon,
+            v["drifted_lat"],
+            v["drifted_lon"],
+            v["age_s"],
+            slick_axis=slick_axis,
+        )
+        raw = score(
+            slick_lat, slick_lon, v["track_lat"], v["track_lon"], v["age_s"], slick_axis=slick_axis
+        )
         hit = with_drift["coverage"] > 0
         leads.append(
             {
@@ -260,7 +282,8 @@ def rank_vessels(
     t_image: float,
     windage: float = 0.0,
     min_fixes: int = 5,
+    slick_axis: np.ndarray | None = None,
 ) -> list[dict]:
     """Score every vessel and sort by how much of the slick its drifted track explains."""
     prepared = drift_tracks(tracks, forcing, t_image, windage, min_fixes)
-    return rank_prepared(prepared, slick_lat, slick_lon, t_image)
+    return rank_prepared(prepared, slick_lat, slick_lon, t_image, slick_axis)

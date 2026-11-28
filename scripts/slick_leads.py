@@ -75,7 +75,7 @@ def main() -> None:
     item = fetch_slick(args.slick, out / "slick.json")
     t_image = datetime.fromisoformat(item["slick_timestamp"]).replace(tzinfo=UTC).timestamp()
     lines = [f["geometry"]["coordinates"] for f in item["centerlines"]["features"]]
-    s_lat, s_lon = slick.line_points(lines)
+    s_lat, s_lon, s_axis = slick.line_points(lines)
     bbox = (
         round(float(s_lon.min()) - args.margin_deg, 1),
         round(float(s_lat.min()) - args.margin_deg, 1),
@@ -128,7 +128,9 @@ def main() -> None:
         f"{sea['current_towards_deg']}, wind {sea['wind_ms']} m/s towards {sea['wind_towards_deg']}"
     )
 
-    leads = slick.rank_vessels(tracks, s_lat, s_lon, forcing, t_image, windage=args.windage)
+    leads = slick.rank_vessels(
+        tracks, s_lat, s_lon, forcing, t_image, windage=args.windage, slick_axis=s_axis
+    )
     their = set(item.get("source_type_1_ids") or [])
     matching = [v for v in leads if v["coverage"] >= 0.5]
     print(f"\n{len(matching)} of {len(leads)} vessels explain at least half of the slick")

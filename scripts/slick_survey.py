@@ -4,7 +4,7 @@
 
 For each SkyTruth Cerulean detection in Danish waters on that day it ranks the ships as
 `slick_leads.py` does, once with the drift model and once with the raw tracks. It adds
-controls: the same slick shifted by 4 and 8 km, where no ship is known to have laid it.
+controls: the same slick shifted by 12 and 20 km, where no ship is known to have laid it.
 Controls are not known negatives (a shifted line can land on another real track), but if
 shifted slicks are "explained" as often as real ones, a match means little.
 
@@ -26,8 +26,10 @@ import requests
 from cassini import drift, drift_data, slick
 
 ROOT = Path(__file__).resolve().parent.parent
-AREA = (9.5, 54.3, 13.5, 58.0)  # Kattegat, the Belts, western Baltic (inside AIS coverage)
-SHIFTS_KM = (4.0, 8.0)
+AREA = (9.5, 54.3, 13.5, 58.1)  # Kattegat, the Belts, western Baltic (inside AIS coverage)
+# Shifts must exceed the largest match tolerance (0.5 km + 0.18 m/s x 12 h = 8.3 km),
+# otherwise a shifted slick is still "on" the same old track.
+SHIFTS_KM = (12.0, 20.0)
 STRONG = 0.8
 
 
@@ -50,9 +52,9 @@ def usable_control(c_lat, c_lon, s_lat, s_lon, is_land) -> bool:
     return float((gap.min(axis=1) < 1000.0).mean()) <= 0.2
 
 
-def best(prepared, s_lat, s_lon, t_image) -> dict:
+def best(prepared, s_lat, s_lon, s_axis, t_image) -> dict:
     """Best ship with drift and, independently, best ship without drift."""
-    leads = slick.rank_prepared(prepared, s_lat, s_lon, t_image)
+    leads = slick.rank_prepared(prepared, s_lat, s_lon, t_image, s_axis)
     if not leads:
         return {"drift": 0.0, "raw": 0.0, "same_ship": None, "strong": 0}
     by_raw = max(leads, key=lambda v: v["coverage_without_drift"])
@@ -134,7 +136,7 @@ def main() -> None:
     for item in sorted(items, key=lambda i: i["slick_timestamp"]):
         t_image = datetime.fromisoformat(item["slick_timestamp"]).replace(tzinfo=UTC).timestamp()
         lines = [f["geometry"]["coordinates"] for f in item["centerlines"]["features"]]
-        s_lat, s_lon = slick.line_points(lines)
+        s_lat, s_lon, s_axis = slick.line_points(lines)
         t_from = max(ais_from, t_image - args.lookback_hours * 3600)
         box = (s_lon.min() - 0.5, s_lat.min() - 0.4, s_lon.max() + 0.5, s_lat.max() + 0.4)
         near = {}
@@ -150,13 +152,13 @@ def main() -> None:
             if keep.sum() >= 5:
                 near[mmsi] = {**tr, **{k: tr[k][keep] for k in ("t", "lat", "lon", "sog")}}
         prepared = slick.drift_tracks(near, forcing, t_image)
-        real = best(prepared, s_lat, s_lon, t_image)
+        real = best(prepared, s_lat, s_lon, s_axis, t_image)
         controls = []
         for km in SHIFTS_KM:
             for east, north in ((km, 0), (-km, 0), (0, km), (0, -km)):
                 c_lat, c_lon = moved(s_lat, s_lon, east, north)
                 if usable_control(c_lat, c_lon, s_lat, s_lon, is_land):
-                    controls.append(best(prepared, c_lat, c_lon, t_image))
+                    controls.append(best(prepared, c_lat, c_lon, s_axis, t_image))
         row = {
             "id": item["id"],
             "time": item["slick_timestamp"],
@@ -200,7 +202,7 @@ def main() -> None:
         "controls_strong_share_with_drift": share(ctrl_d, STRONG),
         "controls_strong_share_without_drift": share(ctrl_r, STRONG),
         "controls_half_share_with_drift": share(ctrl_d, 0.5),
-        "note": "Controls are shifted copies of the slicks (4 and 8 km, four directions), "
+        "note": "Controls are shifted copies of the slicks (12 and 20 km, four directions), "
         "dropped when outside the area, on land or along the original line. They are not "
         "known negatives. Slicks are machine detections without human review, not confirmed "
         "oil. No vessel is named.",
