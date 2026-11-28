@@ -161,6 +161,23 @@ The NPZ gives (u,v) in m/s, native latitude and longitude, and UTC epoch
 seconds. Missing modeled water values are NaN. Keep the source reference
 in any resulting replay and apply the provider's attribution terms.
 
+The regional fetch used bbox 9.3,54.1,13.7,58.2 and all 48 hourly time steps
+from 18–19 May. It returned a 49 × 53 native grid. Both velocity components
+were available for all 48 hours at 1,421 of 2,597 cells. Six variable chunks
+returned HTTP 403 and were recorded in the NPZ under `unavailable_chunks`.
+The CLI fails by default on an unavailable chunk. For the audit, ran it
+with `--keep-missing-chunks` so their cells would remain NaN.
+
+The revised survey bounds at `9cc711d` returned the same 43 record IDs as
+before, including 37 after the length filter. Honza now computes headings
+per centreline part and uses 12 km and 20 km shifts. Under those updated
+rules, 159 of 188 retained controls and 31 of the 37 originals had four
+valid current neighbors at every sampled centreline point. Three controls
+had no such points. Two original centrelines extended beyond the native
+download, despite the query rectangle fitting inside it. This measures
+interpolation availability at the observation geometry. Full candidate-track
+and release-path support still needs checking before scoring a case.
+
 This variant earns the lead-demo slot only once it produces a visible and
 reproducible difference from proximity on the original and control polygons.
 The Galápagos grid comparison remains a verified evidence-review demo if

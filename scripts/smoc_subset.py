@@ -40,7 +40,7 @@ def window(values, low, high):
     return slice(int(selected[0]), int(selected[-1]) + 1)
 
 
-def subset_field(session, store, name, spec, slices):
+def subset_field(session, store, name, spec, slices, keep_missing, unavailable):
     """Copy only intersecting chunks in native time/elevation/latitude/longitude order."""
     shape = tuple(s.stop - s.start for s in slices)
     out = np.full(shape, np.nan, dtype=np.float32)
@@ -49,7 +49,14 @@ def subset_field(session, store, name, spec, slices):
         range(s.start // n, (s.stop - 1) // n + 1) for s, n in zip(slices, sizes, strict=True)
     ]
     for tile in product(*tile_ranges):
-        block = read_chunk(session, store, name, spec, tile)
+        try:
+            block = read_chunk(session, store, name, spec, tile)
+        except requests.HTTPError as exc:
+            if not keep_missing or exc.response.status_code not in (403, 404):
+                raise
+            key = spec.get("dimension_separator", ".").join(map(str, tile))
+            unavailable.append(f"{name}/{key} (HTTP {exc.response.status_code})")
+            continue
         local, target = [], []
         for s, n, k in zip(slices, sizes, tile, strict=True):
             origin = n * k
@@ -61,8 +68,9 @@ def subset_field(session, store, name, spec, slices):
     return out[:, 0]
 
 
-def direct_subset(bbox, start, end):
+def direct_subset(bbox, start, end, *, keep_missing=False):
     west, south, east, north = bbox
+    unavailable = []
     with requests.Session() as session:
         store = fetch(session, CATALOG).json()["assets"]["geoChunked"]["href"]
         metadata = fetch(session, f"{store}/.zmetadata").json()["metadata"]
@@ -87,6 +95,12 @@ def direct_subset(bbox, start, end):
         lat_slice = window(latitude, south, north)
         lon_slice = window(longitude, west, east)
         slices = (time_slice, slice(0, 1), lat_slice, lon_slice)
+        fields = {
+            name: subset_field(
+                session, store, name, metadata[f"{name}/.zarray"], slices, keep_missing, unavailable
+            )
+            for name in ("utotal", "vtotal")
+        }
         return {
             "dataset": DATASET,
             "source": CATALOG,
@@ -94,8 +108,8 @@ def direct_subset(bbox, start, end):
             "time": time[time_slice],
             "latitude": latitude[lat_slice],
             "longitude": longitude[lon_slice],
-            "utotal": subset_field(session, store, "utotal", metadata["utotal/.zarray"], slices),
-            "vtotal": subset_field(session, store, "vtotal", metadata["vtotal/.zarray"], slices),
+            "unavailable_chunks": np.asarray(unavailable, dtype=str),
+            **fields,
         }
 
 
@@ -112,12 +126,23 @@ def main():
     parser.add_argument("start", type=utc)
     parser.add_argument("end", type=utc)
     parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--keep-missing-chunks",
+        action="store_true",
+        help="store unavailable current chunks as NaN and record their HTTP status",
+    )
     args = parser.parse_args()
-    subset = direct_subset(parse_bbox(args.bbox), args.start, args.end)
+    subset = direct_subset(
+        parse_bbox(args.bbox), args.start, args.end, keep_missing=args.keep_missing_chunks
+    )
     valid = np.isfinite(subset["utotal"]) & np.isfinite(subset["vtotal"])
+    if not valid.any():
+        parser.error("the subset has no valid horizontal current pairs")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(args.output, **subset)
     print(f"{valid.shape} native time/latitude/longitude cells, {valid.mean():.1%} valid")
+    if subset["unavailable_chunks"].size:
+        print(f"{subset['unavailable_chunks'].size} unavailable chunks recorded in the cache")
 
 
 if __name__ == "__main__":
