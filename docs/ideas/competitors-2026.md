@@ -39,13 +39,13 @@ risk scores.
 
 ## What we need, reverse-engineered
 
-1. **A positive action, not only "a guess".** Our data supports a two-lane rule:
-   - **Caught in the act**: a ship within 1 km of the slick head in the same image, moving
-     along it. This is EMSA's own strongest evidence. In our data it is rare (3 of 70
-     slicks) and points the right way on both days, but it is not proven. Action:
-     inspect at next port, request the aircraft now.
-   - **Track match only**: as likely on fake slicks (both days, blind test). Action: do
-     not board on this alone; ask for an aircraft or the next satellite pass.
+1. **A positive action, not only "a guess".** Two answers, worded after the team audit
+   (Sat 13:15; final wording is Tomáš's to approve):
+   - **Vessel visible in the same radar scene at the slick**: prioritise independent
+     corroboration under the authority's workflow. Our AIS endpoint rule (3 of 70 slicks,
+     standalone script) did not verify vessels in the image, so nothing more is claimed.
+   - **Track match only**: as likely on shifted control slicks (held-out 24 June: 48.5 %
+     vs 50.0 %). Request corroboration before anyone boards.
    This makes Second Look a router for inspection hours, like SpaceFlow's short list.
 2. **A real incident on slide 2.** One documented illegal discharge in the Baltic or North
    Sea that was detected by satellite and led to (or failed to lead to) a fine. TO FIND,

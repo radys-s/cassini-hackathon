@@ -5,9 +5,13 @@ Exact on-slide text and speaker notes for the 8 slides in `docs/pitch-plan.md`
 `docs/pitch-plan.md`, with its source named next to it. Speaking budget: 3 minutes in
 total at about 2.5 words a second, so each note is written to fit its time.
 
-Placeholders: **TO FILL** needs a human. The blind 24 June 2024 result failed both
-pre-registered hypotheses (`docs/slick-stratify.md` on `tomas/slick-stratify`, 4c82c40), so
-the FAIL text is used throughout.
+Placeholders: **TO FILL** needs a human. **All wording here is a draft for Tomáš to
+approve** before it goes on a slide or TAIKAI.
+
+Aligned with the corrected stage copy in PR #25 (`docs/pitch-plan.md` on
+`tomas/slick-stratify`, d201fd4): the held-out 24 June 2024 replay is the stage number,
+the 19 May run is context only, and the controls are called "shifted control slicks".
+Team audit on Discord, Sat 13:15 (Samko, Honza), applied.
 
 ## Slide 1: Team (10 s)
 
@@ -61,46 +65,46 @@ Notes (about 50 words):
 ## Slide 4: Demo (60 s)
 
 On slide: the live Second Look screen, or the 90 s video below, cut to 60 s. Badge in
-the corner on every frame: **REPLAY: historical data, 19 May 2024**.
+the corner on every frame: **REPLAY: historical data, 24 June 2024**. Vessel names are
+pseudonyms.
 
-Notes (about 150 words), spoken over the demo:
+Notes (about 140 words), spoken over the demo:
 
-> This is a slick detection from Sentinel-1 on 19 May 2024 in Danish waters, replayed. Here
-> is the top ship from our standard track-along-slick match.
+> This is a Sentinel-1 detection from 24 June 2024 in Danish waters, a day we held back
+> for testing. Here is the top ship track from our matcher.
 >
-> Second Look runs the same match again, on fake copies of this slick, shifted 12 to 20
-> kilometres, using the same day's AIS tracks. Across that day, 43 percent of the
-> shifted controls also got a strong match. The real detections matched less often.
-> Escalating on this alone would be a guess; ask for corroboration.
+> Second Look moves the same line 12 to 20 kilometres to shifted control slicks and runs
+> the same match with the same day's AIS. On that day our matcher found a ship for about
+> half of the real detections, and just as often for the shifted control slicks.
 >
-> So Second Look sorts every alert into two lanes. Lane one, caught in the act: a ship
-> at the head of the slick in the same image. That is the evidence EMSA itself trusts
-> most; we saw it in only 3 of 70 slicks and have not proven it, so we say so. Action:
-> request the aircraft now. Lane two, track match only: as common on fake slicks as on
-> real ones, on a blind day. Action: do not board on this alone.
+> So Second Look gives two answers. If a vessel is visible in the same radar scene at
+> the slick: prioritise independent corroboration under the authority's workflow. Our
+> AIS-based check did not verify vessels in the image, so we do not claim more. If the
+> lead is a track match only: request corroboration before anyone boards.
 
 ## Slide 5: The number (25 s)
 
 On slide:
 
-> Blind test, 24 June 2024 (written down before the run):
-> **16 of 33** detections (48.5 %) matched vs **97 of 194** shifted controls (50.0 %)
-> Low traffic: 43 % vs 49 % (14 slicks) · Wind 3–10 m/s: 56 % vs 50 % (18 slicks, gate +25 pp)
+> Held-out replay, 24 June 2024, test written down before the run:
+> **16 of 33** real detections (48.5 %) vs **97 of 194** shifted control slicks (50.0 %)
+> Both pre-registered groups (low traffic, wind 3-10 m/s) missed their gates.
 >
-> Earlier sanity check, 19 May 2024: **12 of 37** (32 %) vs **43 %** of 188 fake slicks
->
-> Same match, same day, same ships. We could not show the track match beats chance.
+> Against SkyTruth's best-ranked candidate, 19 rankable real cases: it is in our candidate
+> list in 14, ranked first in 11, in our top 3 in 13 (no-drift run).
 
 Source line, small: Sentinel-1 detections via SkyTruth Cerulean; Danish Maritime
-Authority AIS; 12 h look-back, ≥80 % of the slick explained. Paired gap: −0.5 pp (24 Jun,
-32 slicks); −7.2 pp (19 May, 36 slicks). `docs/slick-leads.md`, `docs/slick-stratify.md`.
+Authority AIS; 12 h look-back, ≥80 % of the slick explained; paired gap −0.5 pp over 32
+detections. `docs/slick-stratify.md`; candidate comparison: Herz1c's slick-case run
+(with-drift rerun pending, TO FILL when posted). Agreement with SkyTruth is not accuracy:
+neither has verified source labels.
 
 Notes (about 60 words):
 
-> Here is the number. On a blind test day, 24 June, our track-along-slick score matched
-> about half of the detections and half of the shifted controls. Neither low traffic nor moderate
-> wind passed the gate we set beforehand. The detections have no verified oil or source
-> labels. These rates describe our score.
+> On the held-out day our matcher found a ship for about half of the detections, and
+> just as often after we moved the lines. Our top candidate agrees with SkyTruth's in 11
+> of 19 cases, but agreement is not proof: nobody here has verified sources. So a
+> track-only lead needs corroboration.
 
 ## Slide 6: EU space data (15 s)
 
@@ -131,16 +135,14 @@ On slide:
 >
 > TO FILL: one sentence from a mentor or an enforcement contact.
 >
-> **Next:** Test additional control placements before reporting a rate per alert.
-> Compare our candidates with Cerulean's published candidates where available.
-> Testing Cerulean's score against controls requires rerunning it on shifted inputs.
+> **Next:** more shifted control slicks per alert before reporting a rate per alert;
+> replay an authority's own historical cases with known outcomes.
 
 Notes (about 50 words):
 
 > Two payers. Authorities who want every boarding to count, and shipowners who want an
-> accusation tested before they are detained. TO FILL: what the mentor told us. Next, we
-> want to know whether our top candidates overlap with Cerulean's. That comparison
-> needs verified source labels to establish accuracy.
+> accusation tested before they are detained. TO FILL: what the mentor told us. Next, a
+> pilot on one authority's past cases, where the outcome is known.
 
 ## Slide 8: Same method, other leads (10 s)
 
@@ -158,17 +160,17 @@ Notes (about 25 words):
 ## Demo video, 90 s (backup, unlisted)
 
 Recorded from the real Second Look screen. Badge on every frame: **REPLAY: historical
-data, 19 May 2024**.
+data, 24 June 2024**. Vessel names are pseudonyms.
 
 | Time | On screen | Caption | Voice-over |
 |---|---|---|---|
-| 0-10 s | Map of Danish waters, Sentinel-1 slick outlined | Sentinel-1 slick, 19 May 2024, Danish waters | "A slick seen by Sentinel-1 radar on 19 May 2024." |
-| 10-25 s | Ship tracks drift to the image time; one track lies along the slick, label "Vessel A" | Ships' AIS tracks, drifted with Copernicus Marine currents | "We drift every nearby ship's track with the sea current to the moment of the image. One lies along the slick." |
-| 25-35 s | Card: "Suspect: Vessel A, explains ≥80 % of the slick" | A track-along-slick match names a suspect | "This is how a match names a suspect." |
-| 35-55 s | Shifted fake slicks appear 12-20 km away; several light up as matched | Same score on shifted controls | "Now we run the same score on shifted copies of the detection." |
-| 55-65 s | Rate panel: "Fake slicks matched that day: 43 % (188)" | That day: 43 % of fake slicks match | "That day, 43 percent of the fakes match too." |
-| 65-75 s | Verdict banner: "Cannot tell from track alone — request corroboration" | Verdict | "So on a track match alone, we cannot show this beats chance. Request corroboration." |
-| 75-90 s | The pre-registered table for 24 June with "no group passed", then "25 June endpoint test: zero eligible detections, no verdict" | Blind test, 24 June 2024: no group passed | "Neither group passed on 24 June. The separate endpoint test had no eligible detections, so it produced no verdict." |
+| 0-10 s | Map of Danish waters, Sentinel-1 detection outlined | Sentinel-1 detection, 24 June 2024 (held-out day) | "A slick detection by Sentinel-1 on 24 June 2024, a day we held back for testing." |
+| 10-25 s | Ship tracks drift to the image time; one track lies along the line, label "Vessel A" | AIS tracks drifted with Copernicus Marine currents | "We drift every nearby ship's track to the moment of the image. One lies along the line." |
+| 25-35 s | Card: "Top candidate: Vessel A, explains ≥80 % of the line" | Our matcher's top candidate | "This is our matcher's top candidate." |
+| 35-55 s | Shifted control slicks appear 12-20 km away; several light up as matched | Same match on shifted control slicks | "Now the same match on shifted control slicks." |
+| 55-65 s | Rate panel: "24 June: real 16/33 (48.5 %) · shifted controls 97/194 (50.0 %)" | Held-out day: about half, both ways | "On the held-out day, about half matched either way." |
+| 65-80 s | Two answers: "Vessel visible in the same scene → prioritise independent corroboration" / "Track match only → request corroboration before boarding" | Second Look's answer | "A track match alone needs corroboration before anyone boards." |
+| 80-90 s | The pre-registered table: both groups missed their gates | Written down before the run | "We set the test before the run. Both groups missed their gates, and we say so." |
 
 End card (2 s, inside the 90 s): "Second Look · Copernicus Sentinel-1, Copernicus Marine,
 Danish Maritime Authority AIS · slick detections: SkyTruth Cerulean".
@@ -182,7 +184,7 @@ and the fixes from the check:
    CleanSeaNet and Cerulean per the pitch plan; kept, no claim about their scores.
 2. Slide 4 says "the ship whose track runs along it", never "the ship that did it": we
    have no ground truth.
-3. Slide 5 "same ships": the fakes use the same day's AIS, so the same fleet; kept.
+3. The controls are called "shifted control slicks" everywhere (team audit); they use the same day's AIS.
 4. The Ingeniøren headline is left off slide 3: we could not read the article body, and
    a press headline on a slide invites "source?". It stays a Q&A answer, marked as a
    headline.
@@ -194,17 +196,16 @@ and the fixes from the check:
 8. H2 is a 3-10 m/s wind window, i.e. moderate wind, not calm: the spoken line says
    "a moderate wind". The +6 pp on H2 (two image times) is shown only as a failed gate.
 
-9. Fixed in the check: the demo said "for slicks like this one, 43 %", which implies a
-   subgroup. The 43 % is over all 188 controls of the day, so it now says "across that
-   day". Slide 2's "every day" became "regularly" (no count behind it). Copernicus Marine
-   moves where oil from a passing ship drifts, not "the wake". The video no longer calls
-   our score "how an alert names a suspect today".
+9. Team audit, Sat 13:15: the 19 May / 43 % backup flow is removed; "caught in the act"
+   and "request the aircraft now" became "vessel visible in the same scene: prioritise
+   independent corroboration", because our AIS endpoint rule did not verify vessels in
+   the image. Only Herz1c's candidate numbers are quoted.
 
 Open risks a juror can still press:
 
-- The demo shows one slick, but its 43 % is the day's rate, not that slick's own. A
-  juror may ask "and this slick?" With at most 8 controls per slick, the rate is noisy.
-  Slide 7 proposes testing additional control placements.
+- The demo shows one detection, but 48.5 % vs 50.0 % is the day's rate, not that
+  detection's own. With at most 8 controls per slick, a per-alert rate is noisy.
+- The vessel-in-scene answer is not tested by us. Say so if asked.
 - Denmark's MAS is a user we read about, not one we spoke to. Slide 7's TO FILL is the
   only place a real user can appear. Without it, the business score rests on two
   hypotheses.

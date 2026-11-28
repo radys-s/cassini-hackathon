@@ -19,8 +19,8 @@ Labels:
    line). We do not know any slick's real source, and none of the 37 detections has a human
    label, so some may not even be oil. What we showed: the match appears just as often on
    shifted controls, so **the name it gives carries no information**. Say "would name a ship
-   for a third of slicks, and the same match appears at 43 % of fake slicks." Do not say
-   "innocent".
+   for a third of slicks, and the same match appears at 43 % of shifted control slicks."
+   Do not say "innocent". (Superseded on stage by the held-out 24 June numbers in PR #25.)
 2. **A chance rate for one slick is too noisy with the controls we have.** Each slick has at
    most 8 shifted controls (36 slicks have any). Example: 2 of 5 controls matching gives a
    95 % Wilson interval of about 12-77 %. That is not a number to show an inspector. The
