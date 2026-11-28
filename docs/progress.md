@@ -129,3 +129,8 @@ worked and what didn't, next step.
   by Honza. Paired valid coverage was 99.29%. At threshold 0.30, there were
   50 leads, and the largest covered 14.53 ha. The patch was visible in the
   comparison. [Replay evidence](ideas/border-triage.md#verified-historical-replay).
+- Ranked the five directions and documented three maritime concepts in the
+  [challenge 3 shortlist](ideas/challenge-3-shortlist.md). Verified 1,769 public
+  hourly observations across 13 historical Iberian drifter tracks. A 24-hour
+  holdout gave median errors of 5.99 km for persistence and 9.25 km for
+  six-hour linear extrapolation.
