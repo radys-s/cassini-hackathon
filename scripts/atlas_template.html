@@ -471,13 +471,13 @@ function openSlick() {
   });
   tip(pick === null ? null : `<div class="row"><h3>Ship ${c.ships[pick].label}</h3><span class="pill dark">rank ${pick + 1} of ${c.vessels}</span></div>
     <ul class="facts">
-      <li><b>Type</b>${c.ships[pick].kind || c.ships[pick].length_m ? `${kindOf(c.ships[pick])}${c.ships[pick].unlikely ? ' <em>unlikely source</em>' : ''}` : 'not in the AIS data we have'}</li>
-      <li><b>Passed</b>${c.ships[pick].track.length > 1 ? `${c.ships[pick].passed_h_before[0]} to ${c.ships[pick].passed_h_before[1]} h before the radar image` : 'in the wider area, no position near the slick'}</li>
-      <li><b>Fit</b>${c.ships[pick].score.toFixed(2)}${pick === 0 ? ', the best of the ships here' : ', below Ship A'}</li>
-      <li><b>Drift</b>${driftMode === 'wind' && c.ships[pick].wind ? 'dotted lines: blue current, violet current + wind (model)'
+      <li><b>Type</b><span>${c.ships[pick].kind || c.ships[pick].length_m ? `${kindOf(c.ships[pick])}${c.ships[pick].unlikely ? ' <em>unlikely source</em>' : ''}` : 'not in the AIS data we have'}</span></li>
+      <li><b>Passed</b><span>${c.ships[pick].track.length > 1 ? `${c.ships[pick].passed_h_before[0]} to ${c.ships[pick].passed_h_before[1]} h before the radar image` : 'in the wider area, no position near the slick'}</span></li>
+      <li><b>Fit</b><span>${c.ships[pick].score.toFixed(2)}${pick === 0 ? ', the best of the ships here' : ', below Ship A'}</span></li>
+      <li><b>Drift</b><span>${driftMode === 'wind' && c.ships[pick].wind ? 'dotted lines: blue current, violet current + wind (model)'
         : driftMode === 'current' && c.ships[pick].drift ? 'dotted blue line: carried by the current (model, no wind)'
         : c.ships[pick].drift ? 'modelled; switch the view to see it'
-        : 'not modelled for this ship'}</li>
+        : 'not modelled for this ship'}</span></li>
     </ul>
     <p class="fine">Type and length are what the ship declares on AIS. The ranking uses the sailed track only${c.ships[pick].unlikely ? '; a small private boat is an unlikely source of a slick this size, so read this fit with care' : ''}.</p>
     ${pick < 3 && c.ships[pick].score >= D.slicks.fit_min ? meet(c.ships[pick].port, c.ports_checked) : ''}`);
