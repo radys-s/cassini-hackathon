@@ -521,6 +521,24 @@ def cases_module() -> dict | None:
 
     crowded = [r for r in ranked if r["vessels_within_reach"] >= 10]
     controls = [c for r in ranked for c in r["controls"]]
+
+    def region(r: dict) -> str:
+        return "US waters, 2023 (NOAA AIS)" if r["box"][0] < -30 else "Norway, 2023 to 2025"
+
+    sets = []
+    for name in sorted({region(r) for r in rows}):
+        part = [r for r in rows if region(r) == name]
+        can = [r for r in part if r["vessels_within_reach"] > 0]
+        sets.append(
+            {
+                "name": name,
+                "total": len(part),
+                "ranked": len(can),
+                "present": sum(r["reported_in_ais"] for r in can),
+                "top1": first(can, 1),
+                "top3": first(can, 3),
+            }
+        )
     replica = folder / "cases-summary-drift-tomas.json"
     with_drift = None
     if replica.exists():  # the registered with-drift run, done on a teammate's machine
@@ -533,6 +551,7 @@ def cases_module() -> dict | None:
     return {
         "drift_applied": drift_on,
         "with_drift": with_drift,
+        "sets": sets,
         "total": len(rows),
         "no_ais": sum(r["vessels_in_fetch"] == 0 for r in rows),
         "none_in_reach": sum(

@@ -176,3 +176,11 @@ Sentinel cheat sheet:
 - **Also used there:** Cerulean's source collection
   (`https://api.cerulean.skytruth.org/collections/public.source_plus/items`) for the rank
   of each candidate vessel; candidates are never written to outputs.
+
+## NOAA MarineCadastre AIS (US waters)
+
+- **What:** daily AIS files for US waters, `https://coast.noaa.gov/htdata/CMSP/AISDataHandler/2023/AIS_2023_MM_DD.zip`
+  (about 340 MB each; 2024 and 2025 are not at this address).
+- **Licence:** US government open data (NOAA Office for Coastal Management / BOEM); credit
+  "MarineCadastre.gov".
+- **Used by:** `scripts/slick_case.py --us`. Files stay in `data/ais/noaa/` (git-ignored).

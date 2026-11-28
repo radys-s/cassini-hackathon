@@ -735,8 +735,9 @@ function renderCases() {
       in ${X.crowded_top1}.</p>
     <p>${X.drift_applied ? 'Ship tracks are carried to the image time with the current field.'
       : '<b>The cases drawn here were run without the drift step</b> (tracks left where the ships sailed), because the currents service refused more requests on this machine. '
-        + (X.with_drift ? `The registered run with drift, done on a teammate's machine, gives the same counts: present in ${X.with_drift.present}, first in ${X.with_drift.top1}, first three in ${X.with_drift.top3}.` : 'The registered run with drift is still to come.')}
+        + (X.with_drift ? `For the 55 Norwegian cases the registered run with drift, done on a teammate's machine, gives the same counts: present in ${X.with_drift.present}, first in ${X.with_drift.top1}, first three in ${X.with_drift.top3}.` : 'The registered run with drift is still to come.')}
       Every case that could be ranked is listed above, hit or miss.</p>
+    <p>By set: ${X.sets.map(q => `<b>${q.name}</b>: ${q.total} cases, ${q.ranked} rankable, top candidate in the AIS in ${q.present}, first in ${q.top1}, first three in ${q.top3}`).join('. ')}.</p>
     <p>What this is not: the reference is SkyTruth's own best-ranked candidate (their AIS matcher; an analyst
       labelled the slick as coming from a vessel), not a court finding. ${X.coincident} of the ${X.ranked} are labelled "coincident": the ship is still at the end of
       the slick on the image, the easy end of the problem. Shifted controls are not clean in busy water

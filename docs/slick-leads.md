@@ -899,3 +899,27 @@ What this does and does not show:
   11 of 19 cases. Ranking the right ship first is not the same as the score being rare.
 - The seven-day Kattegat survey above asked a different question (does an unlabelled
   detection match any ship better than chance) and still stands as reported.
+
+### Extension: 2023 cases in US waters (28 Nov)
+
+Protocol posted before running: every analyst-labelled vessel slick of 2023 in US waters
+(boxes -98..-65 E, 18..46 N and -130..-116 E, 30..49 N) with an image at 13:00 UTC or
+later, so that one NOAA MarineCadastre daily AIS file covers the 12 h look-back: 17 cases
+on 15 days. Same frozen scorers, same reference, no drift (`--us --no-drift`).
+
+| | cases |
+|---|---|
+| no vessel within reach (mostly off Cuba and the Bahamas, outside NOAA coverage) | 5 |
+| at least one vessel within reach | 12 |
+| of those, SkyTruth's top vessel candidate present in the AIS | 11 |
+| that vessel ranked first by the likelihood-inspired score | 9 |
+| that vessel in the first three | 10 |
+| that vessel ranked first by the coverage score | 7 |
+
+In the 10 cases with ten or more vessels within reach (up to 141) the candidate is first
+in 8 and in the first three in 9. Not first: once second, once fifth, once not in the AIS.
+
+Norway and US waters together: 72 cases reviewed, 31 rankable, top candidate present in
+25, ranked first in 20, in the first three in 23. Same limits as above: the reference is
+SkyTruth's own candidate, most cases are "coincident", and 20 of 136 US control slicks
+reach strong coverage (9 of 12 real ones do).
