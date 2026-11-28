@@ -580,3 +580,12 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
 - Learning did not help: plain least squares 2 to 7 times worse; robust and per-ship
   versions 1 to 4 % behind dead reckoning, no improvement over 8 hours. Kept as a
   negative result. The useful output is the measured error radius for the slick audit.
+
+## 2026-11-27 Fri night: team workflow refresh
+
+- Adapted the AlgoTrade team-branch and experiment handoff pattern. CASSINI can integrate
+  dependent tasks on the existing personal branches while independent tasks can land directly
+  through a PR to main.
+- Added the evidence-review skill for reproducible checks, source coverage, and durable
+  Discord handoffs. Updated the current shortlist from the team discussion.
+- Next: validate the Pixel Proof demo against a manual baseline and confirm the team’s choice.

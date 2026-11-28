@@ -11,12 +11,14 @@ Full rules: `docs/workflow.md`. This is the step-by-step version.
 
 ```bash
 git fetch origin
-git switch main && git pull --ff-only
-git switch -c <name>/<topic>          # e.g. herz1c/flypix-damage
+git switch -c <name>/<topic> origin/main
 ```
 Then claim it: add a row to **Claimed** in `STATUS.md` (person/agent, branch, files,
 time), commit `Claim <topic> in STATUS`, and push. Check that nobody else has claimed
 the same files.
+
+Dependent tasks can use the owner’s `origin/dev/<name>` as their base and PR target.
+The owner integrates the completed work through a separate PR to `main`.
 
 Parallel agent on the same machine: give it its own worktree instead of switching branches:
 ```bash
@@ -45,14 +47,10 @@ and ask the owner.
 
 ## PR and merge
 
-```bash
-gh pr create --base main --fill            # then edit the body: what / why / how tested
-gh pr checks --watch                       # CI: ruff + pytest
-gh pr merge --merge --delete-branch        # only if checks pass and it touches only your area
-git switch main && git pull --ff-only
-```
-Touches someone else's area, or `main` might break → ask one teammate for a 5-minute look.
-Never force-push `main`. Never merge a red CI.
+Target `main` for independent work and the owning `dev/<name>` for work that depends on
+that branch. Link the evidence or test, give review requests in Discord, and check CI before
+merging. The personal branch owner reviews the full diff before proposing it for `main`.
+Follow the approval and merge rules in `docs/workflow.md`.
 
 ## Hand off / stop
 
