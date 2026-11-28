@@ -243,3 +243,39 @@ AIS files are not on this machine.
   naming a vessel from public AIS and a radar detection alone.
 - Unchanged limits: one region, one year, machine detections without labels, controls that
   are not known negatives, our own scores.
+
+## Slicks with a known appearance window: protocol (written before any subset score was read, Sat 28 Nov ~11:10)
+
+Idea from Honza: find out **when** the slick appeared, then ask who was there. On the
+survey days Sentinel-1 passes the area twice, about 05:40 and 16:53 UTC. Where the two
+swaths overlap, an evening detection can be dated: if the same water was imaged in the
+morning and nothing was detected there, the slick was laid in the roughly 11 hours between
+the passes. Its source must then lie inside our 12-hour look-back, so this is the subset
+where track matching has the best chance. Known so far, without reading any score: 81 of
+the 221 detections lie inside an earlier same-day scene.
+
+**Classification of each eligible detection (at least 3 km):**
+
+- *dated*: its centre lies inside the footprint of a Sentinel-1 GRD scene acquired 3 to 13
+  hours earlier the same day (footprints from the Copernicus Data Space STAC catalogue),
+  **and** no Cerulean detection of that earlier pass (any length) has a centre-line point
+  within 10 km of any point of this slick. 10 km covers the drift tolerance over 11 hours
+  (0.5 km + 0.18 m/s x 11.3 h = 7.8 km) with a margin.
+- *seen before*: inside an earlier footprint and an earlier detection within 10 km.
+- *undated*: not inside an earlier same-day footprint (includes all morning detections).
+
+**Test.** The survey scores are used unchanged (12 h look-back, strong = 80 % coverage,
+same controls). Only the subset is new. Primary set: the *dated* detections of the five
+pre-registered days pooled. Reported: counts per class, real and control strong-match
+rates, paired gap and the "real beats its own control" probability with 95 % intervals by
+bootstrap over image times (`scripts/slick_pool.py`).
+
+**Reading, fixed now.** "Dating helps" only if the dated subset has at least 10 paired
+slicks, a paired gap of at least 25 points and an interval above zero. Fewer than 10: no
+verdict. Otherwise "dating does not rescue track matching here". The same numbers for all
+seven days and for the other two classes are reported as exploratory.
+
+**Known weaknesses, stated in advance.** "Not detected in the morning" is not "absent":
+wind and the detector decide what is seen. A slick laid in the last hour before the
+morning pass would be classed as seen before. The window is almost as long as the
+look-back, so this tests whether removing old slicks helps, not a narrow time window.
