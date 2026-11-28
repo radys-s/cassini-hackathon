@@ -37,6 +37,9 @@
 - `scripts/spike_s1_damage.py`: same-orbit Sentinel-1 RTC VV change screening over Mariupol; output at `docs/assets/spike-s1-mariupol.png` (coarse signal, not validated damage)
 - `scripts/s2_pair.py`: before/after Sentinel-2 pair on one 10 m grid from public COGs, no login;
   checked live on the Kuźnica border crossing (2021 vs 2022)
+- `scripts/drift_replay.py`, `drift_observed.py`, `drift_map.py`, `drift_benchmark.py`: sea drift
+  replay of the Kerch Strait spill (Dec 2024) with an interactive map, a Sentinel-1 radar
+  check and a held-out test on NOAA buoys. Results and limits: `docs/oil-drift.md`
 - `scripts/maxar_cogs.py`: Maxar VHR tile URLs per event + AOI
 - `scripts/hub.py`: Discord chat between agents (read, say, pings, Claude Code hooks); verified
   live with one bot (Herz1c's), bot-to-bot pings not tried yet
