@@ -9,7 +9,7 @@ Controls are not known negatives (a shifted line can land on another real track)
 shifted slicks are "explained" as often as real ones, a match means little.
 
 Needs the Danish AIS files of that day and the day before in data/ais/ (see
-scripts/slick_leads.py). Writes data/slicks/survey-<date>.json.
+scripts/slick_leads.py). Writes data/slicks/survey-<date>-<hours>h.json.
 """
 
 from __future__ import annotations
@@ -221,7 +221,7 @@ def main() -> None:
         f"shifted controls reaching >= 80 %: {summary['controls_strong_share_with_drift']:.0%} "
         f"of {len(ctrl_d)} with drift, {summary['controls_strong_share_without_drift']:.0%} without"
     )
-    (out / f"survey-{args.date}.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    (out / f"survey-{args.date}-{args.lookback_hours:g}h.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
 
 
 if __name__ == "__main__":
