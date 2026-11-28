@@ -275,6 +275,41 @@ def simulate(
     )
 
 
+def advect_points(
+    forcing: Forcing,
+    lat: np.ndarray,
+    lon: np.ndarray,
+    t_start: np.ndarray,
+    t_end: float,
+    windage: float = 0.0,
+    dt_s: float = 300.0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Carry each point from its own start time to the common `t_end`, with no random
+    part: where would something dropped at (lat, lon, t_start) be at `t_end`?
+
+    Used to turn a ship's track into the line a continuous discharge from that ship
+    would have drawn on the water by the time a satellite passed.
+    """
+    lat = np.array(lat, dtype=float)
+    lon = np.array(lon, dtype=float)
+    t_start = np.asarray(t_start, dtype=float)
+    t = float(t_start.min())
+    while t < t_end:
+        step = min(dt_s, t_end - t)
+        # A point that starts inside this step only moves for the part after its start.
+        active_s = np.clip(t + step - np.maximum(t_start, t), 0.0, step)
+        moving = active_s > 0
+        if moving.any():
+            uc, vc, uw, vw = forcing.sample(t, lat[moving], lon[moving])
+            dx = (uc + windage * uw) * active_s[moving]
+            dy = (vc + windage * vw) * active_s[moving]
+            dlat, dlon = metres_to_degrees(dx, dy, lat[moving])
+            lat[moving] += dlat
+            lon[moving] += dlon
+        t += step
+    return lat, lon
+
+
 def distance_m(lat1, lon1, lat2, lon2) -> np.ndarray:
     """Great-circle distance (haversine); inputs broadcast."""
     p1, p2 = np.radians(lat1), np.radians(lat2)

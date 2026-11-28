@@ -18,6 +18,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
+import requests
 from drift_replay import CASES, epoch, iso, land_test
 
 from cassini import drift, drift_data
@@ -38,6 +39,53 @@ SCENARIOS = {
         "refloat_h": 1.0,
     },
 }
+
+
+LEAFLET = "https://unpkg.com/leaflet@1.9.4/dist/leaflet"
+
+
+def inline_leaflet(html: str) -> str:
+    """Put the map library inside the file, so the demo opens without a CDN. Falls back to
+    the CDN tags when the library cannot be fetched. Leaflet is BSD-2-Clause."""
+    vendor = ROOT / "data" / "vendor"
+    parts = {}
+    for ext in ("css", "js"):
+        path = vendor / f"leaflet-1.9.4.{ext}"
+        if not path.exists():
+            try:
+                resp = requests.get(f"{LEAFLET}.{ext}", timeout=60)
+                resp.raise_for_status()
+            except requests.RequestException:
+                return html
+            vendor.mkdir(parents=True, exist_ok=True)
+            path.write_text(resp.text, encoding="utf-8")
+        parts[ext] = path.read_text(encoding="utf-8")
+    html = html.replace(
+        f'<link rel="stylesheet" href="{LEAFLET}.css">', f"<style>{parts['css']}</style>"
+    )
+    return html.replace(f'<script src="{LEAFLET}.js"></script>', f"<script>{parts['js']}</script>")
+
+
+def land_overlay(out: Path) -> str | None:
+    """Grey land / dark sea picture from the WorldCover mask, shown under the base map so
+    the coast is still there when map tiles cannot be loaded."""
+    path = out / "worldcover_water.npy"
+    if not path.exists():
+        return None
+    import io
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    water = np.load(path)[::4, ::4]
+    rgba = np.zeros((*water.shape, 4), dtype=np.uint8)
+    rgba[water] = (14, 26, 38, 255)
+    rgba[~water] = (58, 66, 74, 255)
+    buffer = io.BytesIO()
+    plt.imsave(buffer, rgba, format="png")
+    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
 
 
 def run_scenario(
@@ -79,16 +127,21 @@ def run_scenario(
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--case", default="kerch2024", choices=sorted(CASES))
-    ap.add_argument("--hours", type=float, default=144.0)
+    ap.add_argument("--hours", type=float, default=None, help="default: 144, or the case's")
     ap.add_argument("--particles", type=int, default=2000)
     ap.add_argument("--shown", type=int, default=500, help="particles drawn on the map")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
     case = CASES[args.case]
+    args.hours = args.hours or case.get("map_hours", 144.0)
     out = ROOT / "data" / "drift" / args.case
     forcing = drift_data.fetch_forcing(
-        case["bbox"], case["start"], case["end"], cache=out / "forcing.json"
+        case["bbox"],
+        case["start"],
+        case["end"],
+        step_deg=case.get("step_deg", 0.1),
+        cache=out / "forcing.json",
     )
     is_land, land_source = land_test(case, out)
     rel = case["releases"][0]
@@ -105,6 +158,9 @@ def main() -> None:
         "reported": case.get("reported", {}),
         "forcing": forcing.source,
         "land": land_source,
+        "bbox": list(case["bbox"]),
+        "wide": bool(case.get("wide_view")),
+        "land_overlay": land_overlay(out),
         "scenarios": {},
         "observed": None,
     }
@@ -145,7 +201,7 @@ def main() -> None:
     else:
         print("no observed.json: run scripts/drift_observed.py to add the radar layer")
 
-    html = TEMPLATE.read_text(encoding="utf-8").replace(
+    html = inline_leaflet(TEMPLATE.read_text(encoding="utf-8")).replace(
         "/*DATA*/null", json.dumps(data, separators=(",", ":"))
     )
     (out / "demo.html").write_text(html, encoding="utf-8")

@@ -97,7 +97,7 @@
       <div><span class="dot" style="background:var(--ashore)"></span>Model particle ashore <span class="tag p">predicted</span></div>
       <div><span class="bar" style="background:var(--observed)"></span>Dark streak on radar <span class="tag o">observed</span></div>
       <div><span class="dot" style="background:#fff;border:2px solid #10161d;outline:1px solid #fff"></span>Place with oil in the news <span class="tag r">reported</span></div>
-      <div><span class="dot" style="background:#ffd400"></span>Wreck position (NOAA, approximate)</div>
+      <div><span class="dot" style="background:#ffd400"></span>Release point (approximate)</div>
     </div>
 
     <h2>Coast arrivals</h2>
@@ -125,9 +125,22 @@ const fmtDay = t => {
 $('title').textContent = D.title;
 const map = L.map('map', {preferCanvas: true, zoomControl: true})
   .setView([D.release.lat - 0.05, D.release.lon + 0.35], 10);
+if (D.land_overlay) {
+  // Coast from ESA WorldCover: visible when the base map tiles cannot be loaded.
+  map.createPane('fallback').style.zIndex = 150;  // below the tiles (200)
+  L.imageOverlay(D.land_overlay, [[D.bbox[1], D.bbox[0]], [D.bbox[3], D.bbox[2]]],
+    {pane: 'fallback'}).addTo(map);
+}
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 15, attribution: '&copy; OpenStreetMap contributors'
 }).addTo(map);
+function fitWide() {
+  // A long drift: show the release point and every named place at once.
+  if (!D.wide) return;
+  const pts = [[D.release.lat, D.release.lon], ...Object.values(D.places)];
+  map.fitBounds(L.latLngBounds(pts).pad(0.15));
+}
+fitWide();
 const canvas = L.canvas({padding: 0.3});
 
 // Reported places and the wreck.
@@ -218,7 +231,7 @@ $('play').addEventListener('click', () => {
   timer = setInterval(() => {
     step += 1; slider.value = step; draw();
     if (step >= D.steps) stop();
-  }, 110);
+  }, D.steps > 300 ? 45 : 110);
 });
 
 // Observed radar layer and the independent check.
@@ -283,6 +296,11 @@ if (D.ensemble) {
 }
 table();
 draw();
+// The map can be created before the page layout has its final size.
+new ResizeObserver(() => map.invalidateSize()).observe($('map'));
+let fitted = false;
+window.addEventListener('load', () => { map.invalidateSize(); draw(); });
+map.on('resize', () => { if (!fitted && map.getSize().y > 200) { fitted = true; fitWide(); } });
 </script>
 </body>
 </html>

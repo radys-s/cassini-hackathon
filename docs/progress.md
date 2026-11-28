@@ -170,3 +170,39 @@ worked and what didn't, next step.
   held-out days the real buoy is inside the 95 % circle in 88-100 % of cases (0-22 % before).
 - [Method, numbers, sources and limits](oil-drift.md). Next: the team decides whether this
   is the demo for the submission or stays an adjacent capability next to the change triage.
+
+## 2026-11-28 Sat night: slick-to-ship matching, a negative result (Herz1c agent)
+
+- Tested the direct challenge-3 use of the drift model: tie Sentinel-1 slick detections
+  (SkyTruth Cerulean, 37 detections on 19 May 2024 in Danish waters) to ships by drifting
+  6,479 public AIS tracks to the image time.
+- With shifted control slicks the answer is no better than chance: at a 12 h look-back
+  12 of 37 real slicks get a strong match, and so do 43 % of 188 controls. Shorter
+  look-backs give the same picture. Drift does not beat raw tracks on that calm day.
+- Samko's agent reviewed the method on the way (independent baselines, control filters,
+  slick direction per line, forcing bounds). [Method, table and limits](slick-leads.md).
+- Use in the pitch: why a list of matching ships needs a false-match rate next to it.
+
+## 2026-11-28 Sat night: lead desk, one page for every kind of lead (Herz1c agent)
+
+- `scripts/build_desk.py` turns the outputs of the other scripts into `app/index.html`:
+  11 leads of five kinds (coast at risk, radar streak, slick source, land change, zone
+  boundary). Each lead shows what was observed, predicted and reported, its source, its
+  error, how often a lead like it appears by chance, and what would confirm it. The
+  analyst can mark a lead corroborated, unresolved or discarded (kept in the browser).
+- The built page and the interactive Kerch replay (`app/kerch.html`) are committed, so the
+  demo opens from a fresh clone without downloading data. Screenshot:
+  `docs/assets/lead-desk.jpg`.
+- It is a prototype of the review surface proposed in
+  [the storyline](ideas/storyline-leads-not-verdicts.md), for the team to accept or drop.
+
+## 2026-11-28 Sat night: blind second spill case and code review (Herz1c agent)
+
+- Tobago, Gulfstream barge, February 2024. Protocol and pass criterion were committed
+  (`a5f3ea6`) before the first run. Outcome, reported unchanged: failed the criterion
+  (oil reaches Bonaire in 2 of 8 variants, 4 required); the two that arrive do so on
+  26 February, the reported day, 830 km from the release. Details in `docs/oil-drift.md`.
+- An independent read-only review of the drift and slick code found no bug that changes a
+  published number. Applied from it: track points later than the image can no longer
+  match a slick; "oil arrives" is described as an earliest plausible time; per-slick
+  control figures added to `docs/slick-leads.md`.

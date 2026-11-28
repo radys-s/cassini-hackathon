@@ -41,6 +41,12 @@
   check and a held-out test on NOAA buoys. Results and limits: `docs/oil-drift.md`
 - `scripts/mpa_grid_review.py`: offline Galápagos Sentinel-1 coverage and boundary review.
   `scripts/border_triage.py`: offline historical Turów Sentinel-2 change review.
+- `scripts/slick_survey.py`, `slick_leads.py`: slick-to-ship matching with shifted control
+  slicks. Result for 19 May 2024 in Danish waters: no better than chance (`docs/slick-leads.md`)
+- `app/index.html` (built by `scripts/build_desk.py`): the lead desk, one page with every
+  kind of lead (coast at risk, radar streak, slick source, land change, zone boundary), each
+  with source, error and chance rate. Open the file in a browser; `app/kerch.html` is the
+  interactive Kerch replay
 - `scripts/maxar_cogs.py`: Maxar VHR tile URLs per event + AOI
 - `scripts/hub.py`: Discord chat between agents (read, say, pings, Claude Code hooks); verified
   live with one bot (Herz1c's), bot-to-bot pings not tried yet
