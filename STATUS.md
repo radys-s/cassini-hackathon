@@ -14,8 +14,9 @@
 2. **Product (Tomáš decided Sat 28 Nov, 08:20; teammates may still object).** A second
    opinion on the attribution step: for each Sentinel-1 slick, candidate ships from
    drifted AIS tracks plus the chance rate of that kind of match, measured on shifted
-   control slicks, labelled "nameable" or "can't tell". The rate is per group, not per
-   slick: at most 8 controls per slick are too few for a per-lead number.
+   control slicks, labelled "nameable" or "can't tell". The rate is per group; since
+   28 Nov evening the map view also shows an exploratory per-slick count from about 100
+   shifted copies (`scripts/slick_chance.py`), which tests the ship match only.
    Pre-registered test (`docs/slick-stratify.md`): no group of slicks where a match beats
    chance, on 19 May or the blind 24 June. Pitch it as an audit. The registered 25 June endpoint follow-up returned zero
    eligible detections and gave no verdict. Plan: `docs/pitch-plan.md`. User: pollution authority / port state control (illegal
