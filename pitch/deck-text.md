@@ -33,7 +33,7 @@ On slide: a Sentinel-1 detection and the question “What evidence would justify
 
 On slide:
 
-> **Satellite slick alerts often name a suspect ship.
+> **A satellite slick alert can include candidate vessels.
 > Second Look tests a ship-matching score against shifted controls. For a track-only lead,
 > request corroboration.**
 >
@@ -56,8 +56,8 @@ Notes (about 50 words):
 On slide: the live Second Look screen or the backup video, cut to 60 s.
 Badge: **REPLAY: historical data, 24 June 2024**.
 
-> Here is a Sentinel-1 slick detection in Danish waters and the top track from our
-> matcher. Now we move the line and run the same score using the same day's AIS.
+> Here is a Sentinel-1 slick detection in Danish waters and the score of our best eligible AIS track.
+> The strip compares it with scores computed on shifted lines using the same day's AIS.
 > Across the held-out day, the score found strong matches for 16 of 33 detections
 > and 97 of 194 shifted controls. For a track-only lead, request corroboration.
 
@@ -71,7 +71,7 @@ On slide:
 >
 > Earlier sanity check, 19 May 2024: **12 of 37** (32 %) vs **43 %** of 188 shifted controls
 >
-> Same match, same day, same ships. We could not show the track match beats chance.
+> Same scorer and same day’s AIS. The matcher did not separate detections from these controls.
 
 Source line, small: Sentinel-1 detections via SkyTruth Cerulean; Danish Maritime
 Authority AIS; 12 h look-back, ≥80 % of the slick explained. Paired gap: −0.5 pp (24 Jun,
@@ -137,7 +137,7 @@ decision. Use the historical replay for **24 June 2024**.
 | 0–20 s | Default case 3225184, 100% coverage | “Our best eligible AIS track covers the entire detected line after drift modelling.” |
 | 20–45 s | Case score strip, four of six controls at or above 80% | “Four of six shifted controls also clear the threshold. Each line is scored against its own best eligible track.” |
 | 45–65 s | Day-wide counts, 16 of 33 and 97 of 194 | “Across the held-out day, about half the satellite detections and half the shifted controls matched.” |
-| 65–88 s | Click **Request corroboration** and show the saved local decision | “With a track-only lead, request independent evidence. This click records the decision locally.” |
+| 65–88 s | Click **Request corroboration** and show the saved local decision | “With a track-only lead, request independent evidence. This click saves the review decision locally.” |
 
 End card (2 s, inside the 90 s): "Second Look · Copernicus Sentinel-1, Copernicus Marine,
 Danish Maritime Authority AIS · slick detections: SkyTruth Cerulean".
