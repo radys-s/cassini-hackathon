@@ -65,13 +65,18 @@
   Turów chain (34 s) and the Kerch drift chain (1 min 40 s); unit tests 9 pass
 - `scripts/flypix_check.py`: written against SDK 5.5.1, **not yet run with a real key**
 
-## Demo shape (locked in 2026-11-28, pending Honza/Samko confirmation)
-- Live demo: one port-inspection triage. Judge picks one object; the system shows the
-  evidence behind that choice (AIS match, control positions, chance rate).
-- Slick attribution and fishing stay as Q&A material, not live clicks.
-- Honest framing in the script: port sweep is conditional coincidence plus an unverified
-  queue, not dark vessels; slick shows no verified attribution lift; fishing tags are
-  broad and geometry-limited; the drift model did not improve the Norway result.
+## Demo shape (updated 2026-11-28 after Honza's slicks-only pivot)
+- Honza's call (15:35): ports and fishing are OUT of the map view; slicks only.
+  Reason: ports need a fresh image every few days (1 frame/week is not a product);
+  GFW already has fishing events. Slick attribution does not depend on image cadence.
+- Live demo: one slick attribution. Judge picks one slick; the system shows the
+  attributed vessel (drifted AIS), the control slicks, and the chance rate.
+- Ship detector and fishing stay as Q&A material, not live clicks.
+- Fresh Cerulean detections (last weeks, Norwegian waters, no analyst label) are being
+  added by Honza as live leads next to the reviewed ones.
+- Honest framing in the script: slick shows no verified attribution lift on the 4
+  Norwegian cases (0 first-ranks); the drift model did not improve the Norway result;
+  fishing tags are broad and geometry-limited; ports are out of the product.
 - Prediction slide: reuse the drift forecast (physics, run daily on the latest Sentinel-1
   scene). No new ML forecaster.
 - Ship detector: ranking aid only, pending the top-10 review test.
