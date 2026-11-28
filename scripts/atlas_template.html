@@ -70,6 +70,14 @@
     font-size: 11.5px; font-weight: 700; display: grid; place-items: center; border: 2px solid #fff; cursor: pointer;
     box-shadow: 0 4px 12px rgba(0,0,0,.35); }
   .qk.on { background: #fff; }
+  .sk { min-width: 28px; height: 28px; padding: 0 7px; border-radius: 999px; background: var(--night); color: #fff;
+    font-size: 12.5px; font-weight: 700; display: grid; place-items: center; border: 2px solid #fff; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,.45); }
+  .sk.on { background: var(--accent); color: var(--accent-ink); }
+  .sk.src { background: #3ddc97; color: #06351f; }
+  .sl { height: 28px; padding: 0 12px; border-radius: 999px; background: #ff2d75; color: #fff; font-size: 12px;
+    font-weight: 700; display: grid; place-items: center; border: 2px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,.45);
+    white-space: nowrap; pointer-events: none; }
 
   /* side panel */
   .side { display: flex; flex-direction: column; min-height: 0; padding: 20px 20px 14px; gap: 14px; }
@@ -330,7 +338,7 @@ function openSlick() {
        <p>${source ? `SkyTruth's top candidate is Ship ${source.label}.` : c.named_in_ais ? "SkyTruth's top candidate is in the AIS data but outside our first ten." : "SkyTruth's top candidate is not in the open AIS data."}
        Agreement is not proof of the source.</p>`
     : `<div class="big">${c.ships.length}<small> best-fitting ships</small></div>
-       <p>Ranked blind from the 12 hours before the image. Pick one, then reveal SkyTruth's top candidate.</p>`;
+       <p>The pink line is the slick. The letters are ships that sailed past in the 12 hours before. Ship A fits best. Tap a ship, then reveal SkyTruth's top candidate.</p>`;
   $('hero').innerHTML += `<div class="passes"><button id="reveal" aria-pressed="${revealed}">${revealed ? 'Hide the answer' : "Reveal SkyTruth's candidate"}</button></div>`;
   $('reveal').onclick = () => { revealed = !revealed; openSlick(); };
   $('list-title').textContent = 'Our ranking'; $('list-count').textContent = `detection ${c.id}`;
@@ -340,15 +348,31 @@ function openSlick() {
     <span class="pill ${revealed && v.is_source ? 'ok' : ''}">${revealed && v.is_source ? 'SkyTruth' : Math.round(100 * v.score / max) + ' %'}</span></button>`).join('');
   $('list').querySelectorAll('.item').forEach(b => b.onclick = () => { pick = +b.dataset.i; openSlick(); });
   $('note').textContent = 'Ships are shown without identity. The reference is SkyTruth Cerulean\'s best-ranked candidate, not a court finding.';
+  const SHOWN = 5, flat = c.lines.flat();
+  const mid = [flat.reduce((s, q) => s + q[0], 0) / flat.length, flat.reduce((s, q) => s + q[1], 0) / flat.length];
+  const k = Math.cos(mid[1] * Math.PI / 180);
+  const nearest = track => track.reduce((best, q) => {
+    const d = ((q[0] - mid[0]) * k) ** 2 + (q[1] - mid[1]) ** 2; return d < best[0] ? [d, q] : best; }, [Infinity, track[0]])[1];
+  const shown = c.ships.map((v, i) => ({v, i})).filter(({v, i}) => v.track.length > 1 && (i < SHOWN || i === pick || (revealed && v.is_source)));
   map.getSource('slick').setData(fc(c.lines.map(l => line(l))));
-  map.getSource('tracks').setData(fc(c.ships.filter(v => v.track.length > 1).map((v, i) => line(v.track, {i}))));
+  map.getSource('tracks').setData(fc(shown.map(({v, i}) => line(v.track, {i}))));
   const chosen = [];
-  if (pick !== null && c.ships[pick].track.length > 1) chosen.push(line(c.ships[pick].track, {kind: 'pick'}));
   if (revealed && source && source.track.length > 1) chosen.push(line(source.track, {kind: 'source'}));
+  if (pick !== null && c.ships[pick].track.length > 1 && !(revealed && c.ships[pick].is_source)) chosen.push(line(c.ships[pick].track, {kind: 'pick'}));
   map.getSource('chosen').setData(fc(chosen));
-  tip(pick === null ? null : `<div class="row"><h3>Ship ${c.ships[pick].label}</h3><span class="pill dark">rank ${pick + 1}</span></div>
-    <p>Its track passed the slick ${c.ships[pick].passed_h_before[0]} to ${c.ships[pick].passed_h_before[1]} h before the radar image.</p>`);
-  setLegend([['#ff4f8b', 'detected slick'], ['#ffffff', 'ship tracks, top 10'], ['#f5a524', 'selected'], ...(revealed ? [['#3ddc97', "SkyTruth's candidate"]] : [])]);
+  clearMarkers(badges);
+  const tag = document.createElement('div'); tag.className = 'sl'; tag.textContent = `Slick · ${c.length_km} km`;
+  badges.push(new maplibregl.Marker({element: tag, anchor: 'bottom', offset: [0, -10]}).setLngLat(flat.reduce((n, q) => q[1] > n[1] ? q : n, flat[0])).addTo(map));
+  shown.forEach(({v, i}) => {
+    const el = document.createElement('div');
+    el.className = 'sk' + (revealed && v.is_source ? ' src' : i === pick ? ' on' : ''); el.textContent = v.label; el.title = 'Ship ' + v.label;
+    el.onclick = e => { e.stopPropagation(); pick = i; openSlick(); };
+    badges.push(new maplibregl.Marker({element: el}).setLngLat(nearest(v.track)).addTo(map));
+  });
+  tip(pick === null ? null : `<div class="row"><h3>Ship ${c.ships[pick].label}</h3><span class="pill dark">rank ${pick + 1} of ${c.vessels}</span></div>
+    <p>Sailed past the slick ${c.ships[pick].passed_h_before[0]} to ${c.ships[pick].passed_h_before[1]} h before the radar image.
+    ${pick === 0 ? 'Its track fits the slick best.' : 'Its track fits the slick less well than Ship A.'}</p>`);
+  setLegend([['#ff2d75', 'slick seen by radar'], ['#ffffff', 'other ships that passed'], ['#f5a524', 'selected ship'], ...(revealed ? [['#3ddc97', "SkyTruth's candidate"]] : [])]);
 }
 
 /* ---------- a fishing case ---------- */
@@ -384,8 +408,11 @@ function open(p) {
     map.fitBounds([[b[0], b[1]], [b[2], b[3]]], {pitch: 52, bearing: -18, padding: 40, duration: 2600});
     openPort();
   } else if (p.kind === 'slick') {
-    const b = D.slicks.cases[p.i].box;
-    map.fitBounds([[b[0], b[1]], [b[2], b[3]]], {pitch: 40, bearing: 0, padding: 60, duration: 2600});
+    const q = D.slicks.cases[p.i].lines.flat(), xs = q.map(v => v[0]), ys = q.map(v => v[1]);
+    const dx = Math.max(Math.max(...xs) - Math.min(...xs), .08) * .7, dy = Math.max(Math.max(...ys) - Math.min(...ys), .04) * .7;
+    map.fitBounds([[Math.min(...xs) - dx, Math.min(...ys) - dy], [Math.max(...xs) + dx, Math.max(...ys) + dy]],
+      {pitch: 30, bearing: 0, padding: 70, duration: 2600, maxZoom: 11.5});
+    pick = D.slicks.cases[p.i].ships.length ? 0 : null;
     openSlick();
   } else {
     const c = D.fishing.cases[p.i];
@@ -410,11 +437,15 @@ map.once('style.load', () => {
   map.addSource('overlay', {type: 'image', url: 'atlas-img/' + D.ports[0].passes[0].overlay, coordinates: D.ports[0].passes[0].corners});
   map.addLayer({id: 'overlay', type: 'raster', source: 'overlay', layout: {visibility: 'none'}, paint: {'raster-fade-duration': 300}});
   for (const id of ['vessels', 'objects', 'slick', 'tracks', 'chosen', 'fish']) map.addSource(id, {type: 'geojson', data: empty});
-  map.addLayer({id: 'tracks', type: 'line', source: 'tracks', paint: {'line-color': '#ffffff', 'line-opacity': .5, 'line-width': 1.4}});
+  map.addLayer({id: 'tracks', type: 'line', source: 'tracks', layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': '#ffffff', 'line-opacity': .7, 'line-width': 1.8, 'line-dasharray': [1.5, 2]}});
+  map.addLayer({id: 'chosen-glow', type: 'line', source: 'chosen', layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': ['match', ['get', 'kind'], 'source', '#3ddc97', '#f5a524'], 'line-width': 16, 'line-opacity': .3, 'line-blur': 8}});
   map.addLayer({id: 'chosen', type: 'line', source: 'chosen', layout: {'line-cap': 'round', 'line-join': 'round'},
-    paint: {'line-color': ['match', ['get', 'kind'], 'source', '#3ddc97', '#f5a524'], 'line-width': 4}});
-  map.addLayer({id: 'slick-glow', type: 'line', source: 'slick', layout: {'line-cap': 'round'}, paint: {'line-color': '#ff4f8b', 'line-width': 12, 'line-opacity': .25, 'line-blur': 6}});
-  map.addLayer({id: 'slick', type: 'line', source: 'slick', layout: {'line-cap': 'round'}, paint: {'line-color': '#ff4f8b', 'line-width': 3.5}});
+    paint: {'line-color': ['match', ['get', 'kind'], 'source', '#3ddc97', '#f5a524'], 'line-width': 4.5}});
+  map.addLayer({id: 'slick-glow', type: 'line', source: 'slick', layout: {'line-cap': 'round'}, paint: {'line-color': '#ff4f8b', 'line-width': 30, 'line-opacity': .4, 'line-blur': 14}});
+  map.addLayer({id: 'slick-edge', type: 'line', source: 'slick', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#ffffff', 'line-width': 9}});
+  map.addLayer({id: 'slick', type: 'line', source: 'slick', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#ff2d75', 'line-width': 6}});
   map.addLayer({id: 'objects', type: 'circle', source: 'objects', paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3, 14, 9],
     'circle-color': '#f5a524', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5}});
   map.addLayer({id: 'vessels', type: 'circle', source: 'vessels', paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 12],

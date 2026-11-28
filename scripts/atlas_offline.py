@@ -12,6 +12,7 @@ import io
 import json
 import math
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -35,6 +36,17 @@ maplibregl.addProtocol('mos', async params => {
 """
 
 
+SHOW = """const BASES = %s;
+function showBase(name) {
+  const b = BASES[name];
+  if (!b || map.getSource('place-' + name)) return;
+  map.addSource('place-' + name, {type: 'image', url: new URL(b.url, document.baseURI).href, coordinates: b.corners});
+  map.addLayer({id: 'place-' + name, type: 'raster', source: 'place-' + name,
+    paint: {'raster-saturation': -0.15, 'raster-contrast': 0.08, 'raster-fade-duration': 0}}, 'overlay');
+}
+"""
+
+
 def tile(lon, lat, z):
     n = 2**z
     x = int((lon + 180) / 360 * n)
@@ -49,26 +61,43 @@ def lonlat(x, y, z):
 
 def get(args):
     z, x, y = args
-    r = requests.get(EOX.format(z=z, x=x, y=y), timeout=60)
-    r.raise_for_status()
+    for attempt in range(5):
+        try:
+            r = requests.get(EOX.format(z=z, x=x, y=y), timeout=60)
+            r.raise_for_status()
+            break
+        except requests.RequestException:
+            if attempt == 4:
+                raise
+            time.sleep(2 + 3 * attempt)
     return (x, y), Image.open(io.BytesIO(r.content)).convert("RGB")
 
 
-def mosaic(name, bbox, z, quality=82):
-    x0, y1 = tile(bbox[0], bbox[1], z)
-    x1, y0 = tile(bbox[2], bbox[3], z)
+def mosaic(name, bbox, z, quality=82, limit=4096):
+    """One picture of the basemap over a box, at the finest zoom up to z that keeps it
+    within `limit` pixels a side. Kept between runs."""
+    while True:
+        x0, y1 = tile(bbox[0], bbox[1], z)
+        x1, y0 = tile(bbox[2], bbox[3], z)
+        if max(x1 - x0 + 1, y1 - y0 + 1) * 256 <= limit:
+            break
+        z -= 1
     jobs = [(z, x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]
-    with ThreadPoolExecutor(8) as pool:
-        tiles = dict(pool.map(get, jobs))
-    img = Image.new("RGB", ((x1 - x0 + 1) * 256, (y1 - y0 + 1) * 256))
-    for (x, y), t in tiles.items():
-        img.paste(t, ((x - x0) * 256, (y - y0) * 256))
-    img.save(OUT / "atlas-img" / f"base-{name}.jpg", quality=quality)
+    path = OUT / "atlas-img" / f"base-{name}.jpg"
+    if path.exists():
+        img = Image.open(path)
+    else:
+        with ThreadPoolExecutor(4) as pool:
+            tiles = dict(pool.map(get, jobs))
+        img = Image.new("RGB", ((x1 - x0 + 1) * 256, (y1 - y0 + 1) * 256))
+        for (x, y), t in tiles.items():
+            img.paste(t, ((x - x0) * 256, (y - y0) * 256))
+        img.save(path, quality=quality)
     w, n = lonlat(x0, y0, z)
     e, s = lonlat(x1 + 1, y1 + 1, z)
     s = max(s, -85.0511)
     n = min(n, 85.0511)
-    print(name, img.size, len(jobs), "tiles")
+    print(name, f"z{z}", img.size, len(jobs), "tiles")
     return {"url": f"atlas-img/base-{name}.jpg", "corners": [[w, n], [e, n], [e, s], [w, s]]}
 
 
@@ -78,11 +107,34 @@ def main():
     data = json.loads(re.search(r"const D = (\{.*\});\n", html).group(1))
     mosaic("world", (-179.9, -84, 179.9, 84), 4, 78)
     bases = [mosaic("europe", (-22, 42, 34, 71.5), 6, 80)]
+    # A sharper picture per place, loaded only when the place is opened.
+    places = {}
     for i, p in enumerate(data["ports"]):
         b = p["bbox"]
-        pad = 0.12
-        bases.append(
-            mosaic(f"port{i}", (b[0] - pad, b[1] - pad / 2, b[2] + pad, b[3] + pad / 2), 12)
+        places[f"port{i}"] = mosaic(
+            f"port{i}", (b[0] - 0.07, b[1] - 0.035, b[2] + 0.07, b[3] + 0.035), 14, limit=3600
+        )
+    for i, c in enumerate(data["slicks"]["cases"]):
+        xs = [q[0] for line in c["lines"] for q in line]
+        ys = [q[1] for line in c["lines"] for q in line]
+        dx = max(max(xs) - min(xs), 0.08) * 1.6 + 0.1
+        dy = max(max(ys) - min(ys), 0.04) * 1.6 + 0.05
+        places[f"slick{i}"] = mosaic(
+            f"slick{i}",
+            (min(xs) - dx, min(ys) - dy, max(xs) + dx, max(ys) + dy),
+            11,
+            80,
+            limit=2048,
+        )
+    for i, c in enumerate(data["fishing"]["cases"]):
+        xs = [e["lon"] for e in c["events"]] or [c["where"][0]]
+        ys = [e["lat"] for e in c["events"]] or [c["where"][1]]
+        places[f"fish{i}"] = mosaic(
+            f"fish{i}",
+            (min(xs) - 1.2, min(ys) - 0.7, max(xs) + 1.2, max(ys) + 0.7),
+            9,
+            80,
+            limit=2048,
         )
     for f in (ROOT / "app" / "atlas-img").glob("overlay-*.jpg"):
         (OUT / "atlas-img" / f.name).write_bytes(f.read_bytes())
@@ -137,6 +189,14 @@ def main():
         "<span>Sentinel-2 cloudless by EOX (contains modified Copernicus Sentinel data 2020), CC BY-NC-SA 4.0</span>",
     )
     rep("attributionControl: {compact: true},", "attributionControl: false,")
+    rep(
+        "  $('where').textContent = p.name; $('back').style.visibility = 'visible';",
+        "  $('where').textContent = p.name; $('back').style.visibility = 'visible'; showBase(p.kind + p.i);",
+    )
+    rep(
+        "const map = new maplibregl.Map({",
+        SHOW % json.dumps(places, separators=(",", ":")) + "const map = new maplibregl.Map({",
+    )
     page = (
         "<title>Second Look</title>\n"
         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">\n'
