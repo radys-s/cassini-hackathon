@@ -1,16 +1,20 @@
-"""Surface current and 10 m wind from two open US sources, as a second way to get forcing.
+"""Surface current from an open US source, as a second way to get forcing.
 
-`drift_data` reads Copernicus Marine SMOC and ERA5 through Open-Meteo, which has a daily
-request quota. This module reads, with no login and no quota we have met:
+`drift_data` reads Copernicus Marine SMOC and ERA5 through Open-Meteo, whose marine and
+archive hosts have a daily request quota. This module reads the current from HYCOM (US Navy
+global ocean model, 1/12 degree) through the HYCOM THREDDS subset service, with no login:
+GOFS 3.1 (GLBy0.08 expt_93.0, 3-hourly, no tides) up to 4 Sep 2024, ESPC-D-V02 (hourly,
+with tides) after. The wind still comes from Open-Meteo, in one request per case, and is
+left out when that host refuses.
 
-  current  HYCOM surface current (US Navy global ocean model, 1/12 degree), through the
-           HYCOM THREDDS subset service. GOFS 3.1 (GLBy0.08 expt_93.0, 3-hourly, no tides)
-           up to 4 Sep 2024, ESPC-D-V02 (hourly, with tides) after.
-  wind     NOAA NCEP GFS 10 m wind, 0.5 degree, 3-hourly, through the NOAA CoastWatch
-           ERDDAP server.
+HYCOM is a different model from SMOC. On the three slicks where we have both, the two
+currents differ by about 0.2 m/s (root mean square); their daily means agree where the flow
+is strong (Norwegian coastal current, correlation 0.9) and not where it is weak (open North
+Sea). A result must say which forcing it used.
 
-Both are regridded to one regular grid and hourly steps so the result is a `drift.Forcing`.
-The products differ from SMOC and ERA5, so a result must say which forcing it used.
+NOAA GFS wind through the CoastWatch / PacIOOS ERDDAP dataset NCEP_Global_Best was tried
+and dropped: its values at 61 N matched platform observations only when read at 61 S, and
+not consistently across years.
 """
 
 from __future__ import annotations
@@ -25,10 +29,9 @@ from scipy.interpolate import RegularGridInterpolator
 from scipy.io import netcdf_file
 
 from cassini.drift import Forcing
-from cassini.drift_data import fill_nan_nearest
+from cassini.drift_data import direction_to_uv, fill_nan_nearest
 
 HYCOM = "https://ncss.hycom.org/thredds/ncss"
-GFS = "https://coastwatch.pfeg.noaa.gov/erddap/griddap/NCEP_Global_Best.csv"
 GOFS_END = datetime(2024, 9, 4, tzinfo=UTC)
 HYCOM_EPOCH = datetime(2000, 1, 1, tzinfo=UTC).timestamp()
 TIMEOUT = 180
@@ -99,44 +102,40 @@ def fetch_hycom(bbox, start: datetime, end: datetime):
     return product, times, lats, lons, u, v
 
 
-def read_gfs(text: str) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """times (Unix s), lats and lons (ascending, -180..180), u and v (t, lat, lon) from the
-    ERDDAP CSV (two header lines, then time, latitude, longitude, u, v)."""
-    rows = [line.split(",") for line in text.strip().splitlines()[2:]]
-    stamp = np.array([datetime.fromisoformat(r[0]).timestamp() for r in rows])
-    lat = np.array([float(r[1]) for r in rows])
-    lon = np.array([float(r[2]) for r in rows])
-    lon = np.where(lon > 180, lon - 360, lon)
-    times, lats, lons = np.unique(stamp), np.unique(lat), np.unique(lon)
-    if len(rows) != len(times) * len(lats) * len(lons):
-        raise ValueError("GFS reply is not a full grid")
-    shape = (len(times), len(lats), len(lons))
-    index = (
-        np.searchsorted(times, stamp),
-        np.searchsorted(lats, lat),
-        np.searchsorted(lons, lon),
+def fetch_wind(bbox, start: datetime, end: datetime, url: str, step_deg: float = 0.25):
+    """Hourly 10 m wind over sea cells from an Open-Meteo host, one request and no retry
+    (a host over its daily quota answers 429 at once). Returns times, lats, lons, u, v."""
+    lons = np.round(np.arange(bbox[0], bbox[2] + step_deg, step_deg), 4)
+    lats = np.round(np.arange(bbox[1], bbox[3] + step_deg, step_deg), 4)
+    pts = [(la, lo) for la in lats for lo in lons]
+    reply = requests.get(
+        url,
+        params={
+            "latitude": ",".join(str(q[0]) for q in pts),
+            "longitude": ",".join(str(q[1]) for q in pts),
+            "start_date": start.date().isoformat(),
+            "end_date": end.date().isoformat(),
+            "timezone": "UTC",
+            "hourly": "wind_speed_10m,wind_direction_10m",
+            "wind_speed_unit": "ms",
+            "cell_selection": "sea",
+        },
+        timeout=TIMEOUT,
     )
-    out = []
-    for column in (3, 4):
-        grid = np.full(shape, np.nan)
-        grid[index] = [float(r[column]) if r[column] not in ("", "NaN") else np.nan for r in rows]
-        out.append(grid)
-    return times, lats, lons, out[0], out[1]
-
-
-def fetch_gfs(bbox, start: datetime, end: datetime):
-    """10 m wind for `bbox`, padded so the half-degree grid gives at least two points."""
-    if bbox[0] < 0 < bbox[2]:
-        raise ValueError("A box across the zero meridian is not supported")
-    lon0, lon1 = (bbox[0] - 0.5) % 360, (bbox[2] + 0.5) % 360
-    cut = (
-        f"[({_stamp(start)}):1:({_stamp(end)})]"
-        f"[({bbox[3] + 0.5:.2f}):1:({bbox[1] - 0.5:.2f})]"  # this dataset runs north to south
-        f"[({lon0:.2f}):1:({lon1:.2f})]"
-    )
-    reply = requests.get(f"{GFS}?ugrd10m{cut},vgrd10m{cut}", timeout=TIMEOUT)
     reply.raise_for_status()
-    return read_gfs(reply.text)
+    data = reply.json()
+    data = data if isinstance(data, list) else [data]
+    stamps = data[0]["hourly"]["time"]
+    if len(data) != len(pts) or any(r["hourly"]["time"] != stamps for r in data):
+        raise ValueError("Wind reply does not match the requested grid")
+    times = np.array([datetime.fromisoformat(x).replace(tzinfo=UTC).timestamp() for x in stamps])
+
+    def grid(key: str) -> np.ndarray:
+        cols = [np.array(r["hourly"][key], dtype=float) for r in data]
+        return np.stack(cols, axis=1).reshape(len(times), len(lats), len(lons))
+
+    u, v = direction_to_uv(grid("wind_speed_10m"), grid("wind_direction_10m"), comes_from=True)
+    return times, lats, lons, u, v
 
 
 def regrid(src_t, src_lat, src_lon, field, times, lats, lons) -> np.ndarray:
@@ -153,43 +152,59 @@ def regrid(src_t, src_lat, src_lon, field, times, lats, lons) -> np.ndarray:
     return pick(np.stack([t, la, lo], axis=-1))
 
 
-def fetch_forcing(bbox, day, cache: Path | None = None, step_deg: float = 0.1) -> Forcing:
+def fetch_forcing(
+    bbox, day, cache: Path | None = None, wind_url: str | None = None, step_deg: float = 0.1
+) -> Forcing:
     """Hourly current and wind for `bbox` = (lon0, lat0, lon1, lat1) from 00:00 UTC of the
-    day before `day` (a date) to 00:00 UTC of the day after. Cached as .npz."""
-    if cache is not None and cache.exists():
-        saved = np.load(cache, allow_pickle=False)
-        return Forcing(**{k: saved[k] for k in saved.files if k != "source"}, source=str(saved["source"]))  # fmt: skip
+    day before `day` (a date) to 00:00 UTC of the day after.
+
+    The current is cached in `cache` (.npz), the wind next to it. If the wind cannot be
+    fetched the Forcing has zero wind and its `source` says "no wind": use it for the
+    current only.
+    """
     start = datetime(day.year, day.month, day.day, tzinfo=UTC) - timedelta(days=1)
     end = start + timedelta(days=2)
-    product, c_t, c_lat, c_lon, u, v = fetch_hycom(bbox, start, end)
-    w_t, w_lat, w_lon, wu, wv = fetch_gfs(bbox, start, end)
-    if len(c_t) < 2 or len(w_t) < 2 or c_t[-1] - c_t[0] < 36 * 3600 or w_t[-1] - w_t[0] < 36 * 3600:
-        raise ValueError("Forcing does not cover the period")
     times = np.arange(start.timestamp(), end.timestamp() + 1, 3600.0)
     lons = np.round(np.arange(bbox[0], bbox[2] + 1e-9, step_deg), 4)
     lats = np.round(np.arange(bbox[1], bbox[3] + 1e-9, step_deg), 4)
-    forcing = Forcing(
+    keys = ("times", "lats", "lons", "u", "v")
+
+    def stored(path: Path | None, fetch, minimum_s: float) -> tuple:
+        if path is not None and path.exists():
+            saved = np.load(path, allow_pickle=False)
+            return tuple(saved[k] for k in keys), str(saved["name"])
+        name, *grid = fetch()
+        if len(grid[0]) < 2 or grid[0][-1] - grid[0][0] < minimum_s:
+            raise ValueError("Forcing does not cover the period")
+        if path is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            np.savez_compressed(path, name=name, **dict(zip(keys, grid, strict=True)))
+        return tuple(grid), name
+
+    (c_t, c_lat, c_lon, u, v), product = stored(
+        cache, lambda: fetch_hycom(bbox, start, end), 36 * 3600
+    )
+    u_cur = regrid(c_t, c_lat, c_lon, u, times, lats, lons)
+    v_cur = regrid(c_t, c_lat, c_lon, v, times, lats, lons)
+    u_wind, v_wind, wind = np.zeros_like(u_cur), np.zeros_like(u_cur), "no wind"
+    if wind_url is not None:
+        wind_cache = cache.with_name(cache.stem + "-wind.npz") if cache is not None else None
+        label = "10 m wind via Open-Meteo (sea grid cells)"
+        try:
+            (w_t, w_lat, w_lon, wu, wv), wind = stored(
+                wind_cache, lambda: (label, *fetch_wind(bbox, start, end, wind_url)), 40 * 3600
+            )
+            u_wind = regrid(w_t, w_lat, w_lon, wu, times, lats, lons)
+            v_wind = regrid(w_t, w_lat, w_lon, wv, times, lats, lons)
+        except (requests.RequestException, ValueError, KeyError):
+            pass
+    return Forcing(
         times=times,
         lats=lats,
         lons=lons,
-        u_cur=regrid(c_t, c_lat, c_lon, u, times, lats, lons),
-        v_cur=regrid(c_t, c_lat, c_lon, v, times, lats, lons),
-        u_wind=regrid(w_t, w_lat, w_lon, wu, times, lats, lons),
-        v_wind=regrid(w_t, w_lat, w_lon, wv, times, lats, lons),
-        source=f"surface current {product} (US Navy, hycom.org); 10 m wind NOAA NCEP GFS 0.5 deg "
-        "(CoastWatch ERDDAP); regridded to hourly",
+        u_cur=u_cur,
+        v_cur=v_cur,
+        u_wind=u_wind,
+        v_wind=v_wind,
+        source=f"surface current {product} (US Navy, hycom.org), regridded to hourly; {wind}",
     )
-    if cache is not None:
-        cache.parent.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(
-            cache,
-            times=forcing.times,
-            lats=forcing.lats,
-            lons=forcing.lons,
-            u_cur=forcing.u_cur,
-            v_cur=forcing.v_cur,
-            u_wind=forcing.u_wind,
-            v_wind=forcing.v_wind,
-            source=forcing.source,
-        )
-    return forcing

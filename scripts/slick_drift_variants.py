@@ -3,7 +3,7 @@
     uv run scripts/slick_drift_variants.py            # every slick the map view shows
     uv run scripts/slick_drift_variants.py 3474746    # one detection
     uv run scripts/slick_drift_variants.py --cached   # only cases whose forcing is cached
-    uv run scripts/slick_drift_variants.py --open     # forcing from HYCOM and NOAA GFS
+    uv run scripts/slick_drift_variants.py --open     # current from HYCOM
 
 For each slick the same ships are prepared six ways, all fixed in advance:
   none     the track as sailed
@@ -20,9 +20,9 @@ depend on the drift assumption. The numbers on the page stay those of the "none"
 
 Forcing: surface current (Copernicus Marine SMOC) and 10 m wind via Open-Meteo, cached
 per case in data/slicks/case-<id>-forcing.json; a case without cached forcing is fetched
-(quota permitting) or skipped. With --open the forcing is HYCOM surface current and NOAA
-GFS wind instead (cassini.forcing_open; no quota), cached as forcing-open-<id>.npz next to
-the output. Each output file names the forcing it used. Output: data/slicks/drift-variants/case-<id>.json.
+(quota permitting) or skipped. With --open the current is HYCOM instead
+(cassini.forcing_open; no quota) and the wind is asked from Open-Meteo once; without wind
+only the current variant is written, and a later --open run adds the wind variants. Each output file names the forcing it used. Output: data/slicks/drift-variants/case-<id>.json.
 No vessel identity is written.
 """
 
@@ -86,7 +86,7 @@ def variants(result: dict, tracks: dict, forcing, reference: str | None, case, l
     prepared = {"none": case.undrifted(tracks, t_image)}
     if forcing is not None:
         prepared["current"] = slick.drift_tracks(tracks, forcing, t_image)
-        for name, share in WINDAGE.items():
+        for name, share in WINDAGE.items() if np.any(forcing.u_wind) else ():
             prepared[name] = slick.drift_tracks(tracks, forcing, t_image, windage=share)
     keys: dict[str, str] = {}
     out = {}
@@ -140,8 +140,13 @@ def main() -> None:
         fresh = path.name.startswith("fresh")
         tops = result.get("likelihood_top") or []
         shown = "scene" in result and (not fresh or (tops and tops[0]["score"] >= LEAD_FIT))
-        if (only and str(case_id) not in only) or (target.exists() and not only):
+        if only and str(case_id) not in only:
             continue
+        if target.exists() and not only:
+            # Done, unless an --open run can now add the wind that was missing.
+            done = json.loads(target.read_text(encoding="utf-8"))
+            if not open_sources or "wind1" in done["variants"] or "HYCOM" not in done["forcing"]:
+                continue
         if not shown or not ais.exists():
             continue
         cache = OUT / f"case-{case_id}-forcing.json"
@@ -155,7 +160,10 @@ def main() -> None:
         try:
             forcing = (
                 forcing_open.fetch_forcing(
-                    tuple(result["box"]), day, cache=TARGET / f"forcing-open-{case_id}.npz"
+                    tuple(result["box"]),
+                    day,
+                    cache=TARGET / f"forcing-open-{case_id}.npz",
+                    wind_url=drift_data.RECENT_WIND_URL if fresh else drift_data.ARCHIVE_URL,
                 )
                 if open_sources
                 else drift_data.fetch_forcing(
