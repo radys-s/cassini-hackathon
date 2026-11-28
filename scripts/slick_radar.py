@@ -75,7 +75,7 @@ def bright_objects(db: np.ndarray, bbox: tuple) -> list[dict]:
             mode="edge",
         )
     mask = valid & (filled - background >= BRIGHT_DB)
-    labels, count = ndimage.label(mask)
+    labels, _ = ndimage.label(mask)
     out = []
     for i, where in enumerate(ndimage.find_objects(labels), start=1):
         patch = labels[where] == i
@@ -141,7 +141,7 @@ def scenes(bbox: tuple, t_image: datetime):
     )
 
     def gap(item) -> float:
-        when = datetime.fromisoformat(item.properties["datetime"].replace("Z", "+00:00"))
+        when = datetime.fromisoformat(item.properties["datetime"])
         return abs((when - t_image).total_seconds())
 
     items.sort(key=gap)
