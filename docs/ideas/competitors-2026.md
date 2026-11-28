@@ -33,9 +33,10 @@ challenge), CTUR, D.A.M.S, Decyde, ReadyMap, Cyber4fun (C1).
 | VeriSpace | Tamper-proof evidence engine (OSNMA + Sentinel diffs) | Long, detailed page (12k characters). |
 
 Pattern across the best pages: a real incident in the first lines, one user, a "we do
-not detect, we tell crews where to go" layer, and a positive action. None of them shows a
-measured false-match rate. That is still ours alone, and it is our answer to Maris-type
-risk scores.
+not detect, we tell crews where to go" layer, and a positive action. On the public project
+pages we read (snapshot above), we did not find another team reporting a chance rate or a
+blind test. Never say "nobody does": pages are drafts and we did not read every attachment.
+That is our answer to Maris-type risk scores.
 
 ## What we need, reverse-engineered
 
@@ -51,6 +52,15 @@ risk scores.
    Sea that was detected by satellite and led to (or failed to lead to) a fine. TO FIND,
    sourced; never invented.
 3. **The measured false-match rate as the differentiator** against Maris-type risk scores
-   and SpaceFlow-type alerts: "every alert says how often it would appear by chance".
+   and SpaceFlow-type alerts, worded as: "On the public project pages we read, we did not
+   find another team reporting a chance rate or a blind test."
+5. **Port sweep: our clearest positive action for an inspector** (added after the notes
+   above were written; Honza's Port sweep tab on `honza/vessel-desk`). It shows which
+   reported vessels the radar image supports, and which open-water objects have no AIS
+   report, so the inspector knows what to look at first. Held-out Oslo numbers, quoted only
+   as Honza states them: **47 of 48** position-known reported vessels supported; same-position
+   control **27 of 113**; **193** objects without an AIS report, unverified. Per Samko's
+   audit, the control is a comparison at positions without an AIS report, not an optical
+   false-alarm rate.
 4. **TAIKAI challenge tag.** Our card shows "Draft" and **no challenge category**. Set
    Challenge #3 before submitting (TAIKAI field, human or the main thread).
