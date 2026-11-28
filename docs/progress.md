@@ -305,3 +305,17 @@ worked and what didn't, next step.
   a historical event-feed miss. Review decisions precede the official outcomes.
 - The two cases illustrate review behavior. Attribution and detection accuracy
   remain unmeasured.
+- **Port sweep, held-out second port** (`uv run scripts/port_sweep.py oslo`): inner
+  Oslofjord, all constants frozen as set on Aarhus, AIS from the open Norwegian API.
+  Protocol posted before reading any image; amended once before scoring because the first
+  scene pick (tile 32VPM) covered 6 % of the box and scored nothing. Passes 21 May,
+  12 Aug, 13 Sep, 28 Oct 2024 (cloud in the box 0 to 0.2 %). Of 56 vessels AIS places in
+  the region, 48 positions were known well enough to compare and the image shows an object
+  at 47; the same test at the same positions on passes without a report fires 27 of 113
+  (24 %, against 11 % at Aarhus), so the position test separates less well in a fjord
+  full of small boats. 193 open-water objects have no AIS report (59, 75, 48, 11 per
+  pass; 95 are 50 m or more across) and 22 streaks were set aside: far more than Aarhus,
+  and by eye most are small craft with wakes. Nobody checked them on the ground.
+- **Inspection queue** on the Port sweep tab: objects without an AIS report, largest
+  first, each with a 400 m crop. Ranked by size only. Screenshots:
+  `docs/assets/port-queue.jpg`, `docs/assets/port-sweep-oslo.jpg`.

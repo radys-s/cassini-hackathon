@@ -146,6 +146,12 @@
   .swkey i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px;
     border: 2px solid; }
   .swkey i.c { border-radius: 50%; }
+  .swqueue { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  .swq { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); font-size: 12px; }
+  .swq img { width: 100%; display: block; image-rendering: pixelated; }
+  .swq div { padding: 6px 8px; color: var(--muted); }
+  .swq b { color: var(--text); }
+  @media (max-width: 900px) { .swqueue { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .swtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 14px; }
   .swtile { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 10px 12px; }
   .swtile b { display: block; font-size: 24px; line-height: 1.15; }
@@ -257,6 +263,7 @@
   <h2>Port sweep: every vessel in the client's region against one satellite pass</h2>
   <p class="lede">Two questions for the whole region at once. Is there an object where each vessel says it is?
     And is there an object on open water that no vessel accounts for? Real Sentinel-2 passes and real AIS.</p>
+  <div class="cases" id="sw-regions"></div>
   <div class="cases" id="sw-days"></div>
   <div class="swcols">
     <div class="swmap"><img id="sw-img" alt="">
@@ -267,6 +274,11 @@
       <div class="swtiles" id="sw-tiles"></div>
       <div class="pooled" id="sw-notes"></div>
     </aside>
+  </div>
+  <div class="pooled" style="margin-top:20px">
+    <h3>Inspection queue: objects on open water without an AIS report, largest first</h3>
+    <p id="sw-qnote"></p>
+    <div class="swqueue" id="sw-queue"></div>
   </div>
 </main>
 
@@ -599,10 +611,22 @@ function renderPort() {
     <p>${P.sources.image}. ${P.sources.ais}.</p>`;
 }
 
-let swDay = 0;
+let swDay = 0, swRegion = 0;
 function renderSweep() {
-  const S = D.sweep;
-  if (!S || !S.passes.length) { $('tab-sweep').hidden = true; return; }
+  const all = D.sweep;
+  if (!all || !all.length) { $('tab-sweep').hidden = true; return; }
+  const S = all[swRegion];
+  $('sw-regions').innerHTML = all.map((q, i) =>
+    `<button data-i="${i}" aria-pressed="${i === swRegion}">${q.region} (${q.role || 'development'})</button>`).join('');
+  $('sw-regions').querySelectorAll('button').forEach(b => b.onclick = () => {
+    swRegion = +b.dataset.i; swDay = 0; renderSweep(); });
+  $('sw-qnote').innerHTML = `Ranked by size only. Each crop is 400 m across. A place in this queue is a reason
+    to look, not a finding: leisure boats need no AIS, and moored boats, buoys, rocks awash and wake fragments
+    are in it too. ${S.role === 'held-out' ? '<b>Held-out region:</b> the rules were set on Aarhus and not changed here.'
+      : 'The rules were set while looking at these passes.'}`;
+  $('sw-queue').innerHTML = (S.queue || []).map(q => `<div class="swq"><img src="${q.image}"
+      alt="Sentinel-2 crop of an object without an AIS report on ${q.day}">
+    <div><b>${q.place}.</b> ${niceDay(q.day)}<br>about ${q.extent_m} m across, ${q.pixels} pixels</div></div>`).join('');
   const p = S.passes[swDay], m = p.summary, R = S.rule;
   $('sw-days').innerHTML = S.passes.map((q, i) =>
     `<button data-i="${i}" aria-pressed="${i === swDay}">${niceDay(q.day)}</button>`).join('');
@@ -619,12 +643,14 @@ function renderSweep() {
   const streaks = S.passes.reduce((a, q) => a + q.streaks.length, 0);
   const C = S.empty_position_controls;
   const pc = (a, b) => b ? Math.round(100 * a / b) + ' %' : 'n/a';
-  $('sw-notes').innerHTML = `<h3>${S.region}, ${S.passes.length} passes</h3>
-    <p>Image ${p.pass_utc.slice(11, 16)} UTC, tile cloud ${p.tile_cloud_percent} %. On this pass ${m.objects} objects
+  const known = sum('vessels_position_known');
+  $('sw-notes').innerHTML = `<h3>${S.region}, ${S.passes.length} passes${S.role === 'held-out' ? ' (held-out test)' : ''}</h3>
+    <p>Image ${p.pass_utc.slice(11, 16)} UTC, tile cloud ${p.tile_cloud_percent} %${p.box_cloud_percent === undefined ? '' : `, cloud in the region ${p.box_cloud_percent} %`}. On this pass ${m.objects} objects
       on open water, ${m.objects_with_ais} accounted for by an AIS vessel; ${p.streaks.length} wake or glint
       streak${p.streaks.length === 1 ? '' : 's'} set aside.</p>
     <p><b>All passes:</b> the image shows an object at ${sum('vessels_supported')} of ${sum('vessels_reporting')}
-      reported positions (${pc(sum('vessels_supported'), sum('vessels_reporting'))}); for vessels of 50 m or more,
+      reported positions (${pc(sum('vessels_supported'), sum('vessels_reporting'))}; ${known} positions were
+      known well enough to compare); for vessels of 50 m or more,
       ${sum('vessels_50m_plus_supported')} of ${sum('vessels_50m_plus')}. Comparison: the same test at the same
       positions on passes when no vessel reports there fires ${C.supported} of ${C.tested}
       (${pc(C.supported, C.tested)}). That is not an optical false-alarm rate: a real object without an AIS

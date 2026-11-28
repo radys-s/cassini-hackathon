@@ -1,6 +1,7 @@
 """Port sweep: every vessel in a client's region, checked against a Sentinel-2 pass.
 
-    uv run scripts/port_sweep.py
+    uv run scripts/port_sweep.py            # Aarhus, where the rules were set
+    uv run scripts/port_sweep.py oslo       # held-out second port, same rules
 
 Two directions, for each clear pass over the region:
 
@@ -20,8 +21,10 @@ Water in the reference is where the lowest near-infrared value over all passes i
 a ship does not mask its own berth; open water is the reference water at least 100 m from
 anything else. Vessels are written as pseudonyms with a length and type only.
 
-Needs data/slicks/ais-<day>.pkl (scripts/slick_survey.py). Imagery comes from the public
-Earth Search catalogue. Writes data/portcall/sweep.json with the annotated pictures.
+Aarhus needs data/slicks/ais-<day>.pkl (scripts/slick_survey.py); Oslo fetches the open
+Norwegian AIS itself. Imagery comes from the public Earth Search catalogue. Writes
+data/portcall/sweep.json (Aarhus) or sweep-<region>.json with the annotated pictures and
+an inspection queue: open-water objects without an AIS report, largest first.
 """
 
 from __future__ import annotations
@@ -30,7 +33,8 @@ import base64
 import io
 import json
 import pickle
-from datetime import datetime
+import sys
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -44,11 +48,40 @@ from cassini import slick
 
 ROOT = Path(__file__).resolve().parent.parent
 STAC = "https://earth-search.aws.element84.com/v1/search"
-REGION = {
-    "name": "Aarhus harbour and roads, Denmark",
-    "bbox": (10.20, 56.10, 10.36, 56.20),  # west, south, east, north
-    "days": ("2024-05-18", "2024-07-30", "2024-08-06", "2024-10-15"),
+REGIONS = {
+    # The rules below were set while looking at the four Aarhus passes.
+    "aarhus": {
+        "name": "Aarhus harbour and roads, Denmark",
+        "role": "development",
+        "bbox": (10.20, 56.10, 10.36, 56.20),  # west, south, east, north
+        "scenes": {
+            "2024-05-18": None,  # None: the day's lowest-cloud scene over the box
+            "2024-07-30": None,
+            "2024-08-06": None,
+            "2024-10-15": None,
+        },
+        "ais": "danish",
+        "ais_source": "Danish Maritime Authority historical AIS",
+    },
+    # Held-out: region and passes fixed by rule before any image was read (the four
+    # lowest-cloud Sentinel-2 scenes of April to October 2024 on distinct dates, among
+    # scenes whose data cover the whole box; a first pick of tile 32VPM covered 6 % of it
+    # and was void).
+    "oslo": {
+        "name": "Inner Oslofjord, Norway",
+        "role": "held-out",
+        "bbox": (10.55, 59.80, 10.80, 59.92),
+        "scenes": {
+            "2024-05-21": "S2B_32VNM_20240521_0_L2A",
+            "2024-08-12": "S2B_32VNM_20240812_0_L2A",
+            "2024-09-13": "S2A_32VNM_20240913_0_L2A",
+            "2024-10-28": "S2B_32VNM_20241028_0_L2A",
+        },
+        "ais": "norwegian",
+        "ais_source": "Norwegian Coastal Administration open AIS (Kystdatahuset)",
+    },
 }
+KYST = "https://kystdatahuset.kystverket.no/ws/api/ais/"
 PIXEL_M = 10.0
 WATER_NIR = 300.0  # reference: darkest near-infrared over the passes below this is water
 OBJECT_SIGMAS = 6.0  # an object pixel is this many robust sigmas above the pass's water level
@@ -254,7 +287,60 @@ def explained(blob_m: np.ndarray, vessels_m: list[tuple[float, float, float]]) -
     return best
 
 
-def scene(day: str, bbox: tuple) -> dict | None:
+def norwegian_tracks(bbox: tuple, t_pass: float, cache: Path) -> dict:
+    """Tracks of every vessel the open Norwegian AIS shows in the box within 15 minutes of
+    the pass, with length and type from the same service's static records."""
+    if cache.exists():
+        return pickle.loads(cache.read_bytes())
+    when = datetime.fromtimestamp(t_pass, UTC)
+    stamp = "%Y%m%d%H%M"
+    r = requests.post(
+        KYST + "positions/within-bbox-time",
+        json={
+            "bbox": ",".join(str(v) for v in bbox),
+            "start": (when - timedelta(seconds=MAX_FIX_GAP_S)).strftime(stamp),
+            "end": (when + timedelta(seconds=MAX_FIX_GAP_S + 60)).strftime(stamp),
+            "minSpeed": 0,
+        },
+        timeout=300,
+    )
+    r.raise_for_status()
+    fixes: dict[str, list] = {}
+    for row in r.json()["data"]:  # mmsi, time, lon, lat, cog, sog, ...
+        t = datetime.fromisoformat(row[1]).replace(tzinfo=UTC).timestamp()
+        speed = np.nan if row[5] is None else float(row[5])
+        fixes.setdefault(str(row[0]), []).append((t, row[3], row[2], speed))
+    static = {}
+    if fixes:
+        r = requests.post(
+            KYST + "statinfo/for-mmsis-time",
+            json={
+                "mmsiIds": [int(m) for m in fixes],
+                "start": f"{when.year - 1}01010000",
+                "end": f"{when.year + 1}01010000",
+            },
+            timeout=300,
+        )
+        if r.ok:
+            static = {str(row["mmsi"]): row for row in r.json().get("data") or []}
+    tracks = {}
+    for mmsi, rows in fixes.items():
+        t, lat, lon, sog = (np.array(c, dtype=float) for c in zip(*sorted(set(rows)), strict=True))
+        info = static.get(mmsi, {})
+        tracks[mmsi] = {
+            "t": t,
+            "lat": lat,
+            "lon": lon,
+            "sog": sog,
+            "length_m": float(info["length"]) if info.get("length") else None,
+            "ship_type": info.get("shiptypelevel5") or "unknown",
+        }
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_bytes(pickle.dumps(tracks))
+    return tracks
+
+
+def scene(day: str, bbox: tuple, scene_id: str | None = None) -> dict | None:
     r = requests.post(
         STAC,
         json={
@@ -267,6 +353,8 @@ def scene(day: str, bbox: tuple) -> dict | None:
     )
     r.raise_for_status()
     features = sorted(r.json()["features"], key=lambda f: f["properties"]["eo:cloud_cover"])
+    if scene_id:
+        features = [f for f in features if f["id"] == scene_id]
     return features[0] if features else None
 
 
@@ -282,7 +370,16 @@ def read(item: dict, bbox: tuple) -> dict:
         crs = src.crs
     with rasterio.open(item["assets"]["visual"]["href"]) as src:
         rgb = src.read([1, 2, 3], window=window)
-    return {"nir": nir, "rgb": rgb, "origin": origin, "crs": crs}
+    with rasterio.open(item["assets"]["scl"]["href"]) as src:  # 20 m scene classification
+        scl = src.read(1, window=from_bounds(xs[0], ys[0], xs[1], ys[1], src.transform))
+    return {
+        "nir": nir,
+        "rgb": rgb,
+        "origin": origin,
+        "crs": crs,
+        "nodata_percent": round(100 * float((nir == 0).mean()), 1),
+        "cloud_percent": round(100 * float(np.isin(scl, (3, 8, 9, 10)).mean()), 1),
+    }
 
 
 def to_pixels(origin, crs, lats: list[float], lons: list[float]) -> list[tuple]:
@@ -293,9 +390,45 @@ def to_pixels(origin, crs, lats: list[float], lons: list[float]) -> list[tuple]:
     return [(int((origin.f - y) // PIXEL_M), int((x - origin.c) // PIXEL_M), x, y) for x, y in zip(xs, ys, strict=True)]  # fmt: skip
 
 
+def thumb(rgb: np.ndarray, row: int, col: int, half: int = 20) -> str:
+    """A 400 m true-colour crop around an object, enlarged, as a JPEG data URI."""
+    r0, c0 = max(0, row - half), max(0, col - half)
+    crop = np.moveaxis(rgb[:, r0 : row + half + 1, c0 : col + half + 1], 0, -1)
+    stretched = np.clip(crop.astype(float) * 2.2, 0, 255).astype(np.uint8)
+    image = Image.fromarray(stretched).resize((164, 164), Image.NEAREST)
+    buffer = io.BytesIO()
+    image.save(buffer, "JPEG", quality=82)
+    return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode()
+
+
+def queue(passes: list[dict], images: dict, keep: int = 12) -> list[dict]:
+    """Inspection queue: open-water objects without an AIS report, largest first."""
+    items = [
+        {"day": p["day"], "pass_utc": p["pass_utc"], **o}
+        for p in passes
+        for o in p["objects"]
+        if o["vessel"] is None
+    ]
+    items.sort(key=lambda o: (-o["pixels"], -o["peak_nir"], o["day"]))
+    out = []
+    for place, o in enumerate(items[:keep], start=1):
+        out.append(
+            {
+                "place": place,
+                "day": o["day"],
+                "pass_utc": o["pass_utc"],
+                "pixels": o["pixels"],
+                "extent_m": o["extent_m"],
+                "peak_nir": o["peak_nir"],
+                "image": thumb(images[o["day"]], o["row"], o["col"]),
+            }
+        )
+    return out
+
+
 def picture(rgb: np.ndarray, vessels: list[dict], objects: list[dict]) -> str:
     """True colour of the region with every vessel and object marked, as a JPEG data URI."""
-    scale = 2
+    scale = 2 if rgb.shape[2] <= 1000 else 1  # keep the embedded picture under ~1 MB
     stretched = np.clip(np.moveaxis(rgb, 0, -1).astype(float) * 2.2, 0, 255).astype(np.uint8)
     image = Image.fromarray(stretched).resize(
         (rgb.shape[2] * scale, rgb.shape[1] * scale), Image.BILINEAR
@@ -314,11 +447,11 @@ def picture(rgb: np.ndarray, vessels: list[dict], objects: list[dict]) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode()
 
 
-def sweep_pass(day: str, t_pass: float, data: dict, masks: dict, tracks: dict) -> dict:
+def sweep_pass(day: str, t_pass: float, data: dict, masks: dict, tracks: dict, bbox: tuple) -> dict:
     nir = data["nir"]
     level, sigma = water_level(nir, masks["open"])
     limit = object_threshold(level, sigma)
-    vessels = vessels_in(tracks, t_pass, REGION["bbox"])
+    vessels = vessels_in(tracks, t_pass, bbox)
     placed = to_pixels(
         data["origin"], data["crs"], [v["lat"] for v in vessels], [v["lon"] for v in vessels]
     )
@@ -390,14 +523,17 @@ def summarise(result: dict) -> dict:
 
 
 def main() -> None:
+    key = sys.argv[1] if len(sys.argv) > 1 else "aarhus"
+    region = REGIONS[key]
+    bbox = region["bbox"]
     loaded = {}
-    for day in REGION["days"]:
-        item = scene(day, REGION["bbox"])
+    for day, scene_id in region["scenes"].items():
+        item = scene(day, bbox, scene_id)
         cache = ROOT / "data" / "slicks" / f"ais-{day}.pkl"
-        if item is None or not cache.exists():
+        if item is None or (region["ais"] == "danish" and not cache.exists()):
             print(f"{day}: skipped (no scene or no AIS cache)")
             continue
-        loaded[day] = (item, read(item, REGION["bbox"]), cache)
+        loaded[day] = (item, read(item, bbox), cache)
     if not loaded:
         raise SystemExit("nothing to sweep: no scenes or no AIS caches")
     darkest = np.min(np.stack([d["nir"] for _, d, _ in loaded.values()]), axis=0)
@@ -407,29 +543,41 @@ def main() -> None:
     for day, (item, data, cache) in loaded.items():
         when = item["properties"]["datetime"]
         t_pass = datetime.fromisoformat(when).timestamp()
-        result = sweep_pass(day, t_pass, data, masks, pickle.loads(cache.read_bytes()))
+        if region["ais"] == "danish":
+            tracks = pickle.loads(cache.read_bytes())
+        else:
+            tracks = norwegian_tracks(
+                bbox, t_pass, ROOT / "data" / "portcall" / f"ais-{key}-{day}.pkl"
+            )
+        result = sweep_pass(day, t_pass, data, masks, tracks, bbox)
         result.update(
             pass_utc=when[:19],
             scene=item["id"],
             tile_cloud_percent=round(item["properties"]["eo:cloud_cover"], 1),
+            box_cloud_percent=data["cloud_percent"],
+            box_nodata_percent=data["nodata_percent"],
             summary=summarise(result),
             image=picture(data["rgb"], result["vessels"], result["objects"]),
         )
         passes.append(result)
-        print(day, result["water_level"], result["object_threshold"], result["summary"],
+        print(day, "box cloud", data["cloud_percent"], "nodata", data["nodata_percent"],
+              result["water_level"], result["object_threshold"], result["summary"],
               "single px", result["single_pixels_ignored"], "streaks", result["streaks"])  # fmt: skip
     controls = empty_position_controls(passes, masks)
     print("empty-position controls", controls)
     for result in passes:
         del result["nir"], result["limit"]
         for v in result["vessels"]:
-            for key in ("lat", "lon", "x", "y"):
-                del v[key]
+            for field in ("lat", "lon", "x", "y"):
+                del v[field]
     out = ROOT / "data" / "portcall"
     out.mkdir(parents=True, exist_ok=True)
     sweep = {
-        "region": REGION["name"],
-        "bbox": REGION["bbox"],
+        "key": key,
+        "region": region["name"],
+        "role": region["role"],
+        "bbox": bbox,
+        "queue": queue(passes, {day: data["rgb"] for day, (_, data, _) in loaded.items()}),
         "open_water_km2": round(float(masks["open"].sum()) * PIXEL_M**2 / 1e6, 1),
         "rule": {
             "water_nir": WATER_NIR,
@@ -447,13 +595,14 @@ def main() -> None:
         "sources": {
             "image": "Copernicus Sentinel-2 L2A, near-infrared and true colour, 10 m "
             "(Element84 Earth Search COGs)",
-            "ais": "Danish Maritime Authority historical AIS",
+            "ais": region["ais_source"],
         },
         "empty_position_controls": controls,
         "passes": passes,
     }
-    (out / "sweep.json").write_text(json.dumps(sweep), encoding="utf-8")
-    print(f"wrote {out / 'sweep.json'}: {len(passes)} passes")
+    name = "sweep.json" if key == "aarhus" else f"sweep-{key}.json"
+    (out / name).write_text(json.dumps(sweep), encoding="utf-8")
+    print(f"wrote {out / name}: {len(passes)} passes")
 
 
 if __name__ == "__main__":

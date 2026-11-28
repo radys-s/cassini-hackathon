@@ -488,13 +488,16 @@ def port_module() -> dict | None:
     return json.loads(card.read_text(encoding="utf-8"))
 
 
-def sweep_module() -> dict | None:
-    """Whole-region sweep (scripts/port_sweep.py)."""
-    path = ROOT / "data" / "portcall" / "sweep.json"
-    if not path.exists():
+def sweep_module() -> list[dict] | None:
+    """Whole-region sweeps (scripts/port_sweep.py): the development region first, then
+    any held-out region."""
+    folder = ROOT / "data" / "portcall"
+    files = [folder / "sweep.json", *sorted(folder.glob("sweep-*.json"))]
+    sweeps = [json.loads(f.read_text(encoding="utf-8")) for f in files if f.exists()]
+    if not sweeps:
         print("port sweep module left out: run scripts/port_sweep.py")
         return None
-    return json.loads(path.read_text(encoding="utf-8"))
+    return sweeps
 
 
 def cases_module() -> dict | None:

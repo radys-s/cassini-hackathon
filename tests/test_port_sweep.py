@@ -116,3 +116,42 @@ def test_known_position_rejects_a_moving_vessel_with_one_distant_fix():
     assert ps.known_position(10.0, 5.0, False)
     assert not ps.known_position(10.0, 400.0, False)
     assert not ps.known_position(float("nan"), 400.0, False)
+
+
+def test_queue_lists_unreported_objects_largest_first_with_a_crop_each():
+    rgb = np.zeros((3, 60, 60), dtype=np.uint8)
+    passes = [
+        {
+            "day": "2024-05-18",
+            "pass_utc": "2024-05-18T10:35:00",
+            "objects": [
+                {
+                    "vessel": None,
+                    "pixels": 4,
+                    "peak_nir": 900,
+                    "extent_m": 30,
+                    "row": 10,
+                    "col": 10,
+                },
+                {
+                    "vessel": "V-1",
+                    "pixels": 50,
+                    "peak_nir": 900,
+                    "extent_m": 120,
+                    "row": 20,
+                    "col": 20,
+                },
+                {"vessel": None, "pixels": 9, "peak_nir": 700, "extent_m": 50, "row": 2, "col": 58},
+            ],
+        }
+    ]
+    out = ps.queue(passes, {"2024-05-18": rgb})
+    assert [q["pixels"] for q in out] == [9, 4] and [q["place"] for q in out] == [1, 2]
+    assert all(q["image"].startswith("data:image/jpeg;base64,") for q in out)
+    assert "vessel" not in out[0]
+
+
+def test_regions_keep_the_same_rules_and_name_their_role():
+    assert ps.REGIONS["aarhus"]["role"] == "development"
+    assert ps.REGIONS["oslo"]["role"] == "held-out"
+    assert all(len(r["scenes"]) == 4 for r in ps.REGIONS.values())
