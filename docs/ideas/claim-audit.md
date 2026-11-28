@@ -98,8 +98,21 @@ Labels:
 
 ## What this means for the hero case
 
-The hero (slick attribution, "is the ship name better than a guess?") survives this audit.
+The hero (slick attribution, "does this ship match beat chance?") survives this audit.
 It survives only with three changes: no "innocent ship", many more controls per slick
 before any per-slick number, and one pre-registered split instead of a search over groups.
 The two open CLAIMs that decide the score are the user and the buyer. Only a conversation
 can turn them into facts.
+
+## 6. Post-blind-run audit (Sat morning, main thread `tomas/slick-stratify`)
+
+Checked directly against `/tmp/cassini-stratify`, git history, systemd, and Cerulean JSON:
+
+| Claim / finding | Status | Detail |
+|---|---|---|
+| Blind 24 June numbers (`16/33 = 48.5 %` vs `50.0 %` of `194`; paired `-0.5 pp`, `p = 0.54`; H1 `-5.7 pp`, H2 `+6.0 pp`, `p = 0.22`) | **MEASURED (exact)** | Reproduced by running `scripts/slick_stratify.py` on cached 19 May + 24 June surveys. |
+| "Permutation p-value, clustered by Sentinel-1 scene" (`docs/slick-stratify.md`) | **WRONG (doc vs code)** | `scripts/slick_stratify.py` (`paired()`) swaps real vs control independently per slick and only prints the scene count (`2` or `3`) as a caveat. Fix doc wording. |
+| `88 passed` in `pytest -q`, `ruff check .` clean, `cassini-ais-record` active, fresh-code git dates (`2026-11-27 20:08 +0100`) | **FACT** | Verified directly on `/tmp/cassini-stratify` and systemd user unit. |
+| `ais_record.py` feeds a fresh blind test | **GAP** | Recorder writes `digitraffic-*.jsonl.gz`, but `cassini.slick` only reads Danish AIS zips (`read_ais()`). |
+| Replay Cerulean's own candidate rankings against controls | **LIMITED** | `cerulean-*.json` has `source_type_1_ids` on 20/37 (19 May) and 19/33 (24 June) slicks, so we can cross-check our hits against Cerulean's list, but Cerulean's proprietary matcher cannot be run on shifted fake controls. |
+| "Name carries no information" / "saves inspections" / leading with 19 May | **WRONG / STALE** | A null result does not prove zero information (say "could not show it beats chance"); inspection savings are unmeasured (frame as "escalate vs. request corroboration"); lead with blind 24 June. |

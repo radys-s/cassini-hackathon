@@ -41,8 +41,8 @@ Notes (about 50 words):
 On slide:
 
 > **Satellite slick alerts often name a suspect ship.
-> Second Look tells the inspector whether that name is better than a guess, before
-> anyone boards.**
+> Second Look tests that match against fake slicks so the inspector knows when to
+> escalate or ask for corroboration.**
 >
 > First user: Denmark's Maritime Assistance Service (Navy, Joint Operations Centre), which
 > receives EMSA CleanSeaNet alerts.
@@ -66,12 +66,12 @@ the corner on every frame: **REPLAY: historical data, 19 May 2024**.
 Notes (about 150 words), spoken over the demo:
 
 > This is a real slick seen by Sentinel-1 on 19 May 2024 in Danish waters, replayed. Here
-> is how an alert arrives today: the slick, and the ship whose track runs along it.
+> is the top ship from our standard track-along-slick match.
 >
 > Second Look runs the same match again, on fake copies of this slick, shifted 12 to 20
 > kilometres to water where no ship laid it. Across that day, the same match appears
-> at 43 percent of the fake slicks. So the name you just saw carries no
-> information. Boarding on this alone would be a guess.
+> at 43 percent of the fake slicks. So we cannot show this match beats chance.
+> Escalating on this alone would be a guess; ask for corroboration.
 >
 > We tested in advance, on a second, blind day, whether low traffic or a moderate wind
 > makes a name count. Neither did. What we test next: the ship seen at the head of the
@@ -81,25 +81,24 @@ Notes (about 150 words), spoken over the demo:
 
 On slide:
 
-> **12 of 37** real slicks "explained" by a ship's drifted track
-> **43 %** of 188 fake slicks "explained" just as well
+> Blind test, 24 June 2024 (written down before the run):
+> **16 of 33** real slicks (48.5 %) matched vs **50 %** of 194 fake slicks
+> Low traffic: 43 % vs 49 % (14 slicks) · Wind 3–10 m/s: 56 % vs 50 % (18 slicks, p = 0.22; gate +25 pp)
 >
-> Same match, same day, same ships. The name carries no information.
+> Earlier sanity check, 19 May 2024: **12 of 37** (32 %) vs **43 %** of 188 fake slicks
 >
-> Blind test, 24 June 2024, written down before the run: no group beat its fakes.
-> All 33 slicks: 16 of 33 vs 50 % of 194 fakes. Low traffic: 43 % vs 49 % (14 slicks).
-> Wind 3-10 m/s: 56 % vs 50 % (18 slicks, p = 0.22; gate was +25 points).
+> Same match, same day, same ships. We could not show the track match beats chance.
 
 Source line, small: Sentinel-1 detections via SkyTruth Cerulean; Danish Maritime
-Authority AIS; 19 May 2024, 12 h look-back, ≥80 % of the slick explained. Per slick:
-33 % vs 41 % (36 slicks). `docs/slick-leads.md`, `docs/slick-stratify.md`.
+Authority AIS; 12 h look-back, ≥80 % of the slick explained. Paired gap: −0.5 pp (24 Jun,
+p = 0.54); −7.2 pp (19 May, 36 slicks). `docs/slick-leads.md`, `docs/slick-stratify.md`.
 
 Notes (about 60 words):
 
-> Here is the number. With a standard track-along-slick match, a ship explains 12 of 37
-> real slicks. It explains 43 percent of the fakes too. That is our matching score, not
-> any provider's. And we wrote the test down before we ran the second day, so we could
-> not bend it. It did not pass, and we say so.
+> Here is the number. On a blind test day, 24 June, our track-along-slick score matched
+> half of the real slicks and half of the fake ones. Neither low traffic nor moderate
+> wind beat the fakes, and we wrote the gate down beforehand so we could not bend it. It
+> did not pass, and we say so.
 
 ## Slide 6: EU space data (15 s)
 
@@ -165,7 +164,7 @@ data, 19 May 2024**.
 | 25-35 s | Card: "Suspect: Vessel A, explains ≥80 % of the slick" | A track-along-slick match names a suspect | "This is how a match names a suspect." |
 | 35-55 s | Shifted fake slicks appear 12-20 km away; several light up as matched | Same match on fake slicks where no ship laid oil | "Now the same match on fake copies of the slick, where no ship laid oil." |
 | 55-65 s | Rate panel: "Fake slicks matched that day: 43 % (188)" | That day: 43 % of fake slicks match | "That day, 43 percent of the fakes match too." |
-| 65-75 s | Verdict banner: "Boarding on this alone would be a guess" | Verdict | "So boarding on this alone would be a guess." |
+| 65-75 s | Verdict banner: "Cannot tell from track alone — request corroboration" | Verdict | "So on a track match alone, we cannot show this beats chance. Request corroboration." |
 | 75-90 s | The pre-registered table for 24 June with "no group passed", then the line "Next: the ship seen at the slick's head in the same image" | Blind test, 24 June 2024: no group passed | "On a second day we tested in advance what would make a name count. Nothing did yet. Next: the ship in the same image." |
 
 End card (2 s, inside the 90 s): "Second Look · Copernicus Sentinel-1, Copernicus Marine,
