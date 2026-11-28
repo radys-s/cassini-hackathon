@@ -141,6 +141,7 @@
     <div class="legend" id="legend"></div>
     <div class="zoom">
       <button id="z-home" title="Back to the globe" aria-label="Back to the globe">&#9675;</button>
+      <button id="z-tilt" title="Tilt the view" aria-label="Tilt the view" style="font-size:12px;font-weight:700">3D</button>
       <button id="z-in" aria-label="Zoom in">+</button>
       <button id="z-out" aria-label="Zoom out">&minus;</button>
     </div>
@@ -320,7 +321,7 @@ function openPort() {
     tip(`<div class="row"><h3>Lead ${i + 1}</h3><span class="pill accent">no AIS report</span></div>
       <p>About ${o.extent_m} m across, ${o.pixels} bright pixels. ${day(q.day)}, ${q.pass_utc.slice(11, 16)} UTC.</p>
       <p style="margin-top:8px">Could be a boat with no AIS duty, a buoy or a wake. Worth a closer look.</p>`);
-    map.flyTo({center: [o.lon, o.lat], zoom: 14.2, pitch: 58, bearing: map.getBearing() + 25, duration: 1600});
+    map.flyTo({center: [o.lon, o.lat], zoom: 14.2, duration: 1600});
     openPort();
   }
   $('list').querySelectorAll('.item').forEach(b => b.onclick = () => choose(+b.dataset.i));
@@ -390,7 +391,7 @@ function openFish() {
     <span class="pill ${e.tagged ? 'accent' : ''}">${e.tagged ? 'tagged' : 'no tag'}</span></button>`).join('')
     || '<p class="note">The open feed holds no fishing event of this vessel in the window.</p>';
   $('list').querySelectorAll('.item').forEach(b => b.onclick = () => { pick = +b.dataset.i; const e = c.events[pick];
-    map.flyTo({center: [e.lon, e.lat], zoom: 10.5, pitch: 50, duration: 1400}); openFish(); });
+    map.flyTo({center: [e.lon, e.lat], zoom: 10.5, duration: 1400}); openFish(); });
   $('note').textContent = c.geometry + ' Vessel not named here.';
   map.getSource('fish').setData(fc(c.events.map((e, i) => pt(e.lon, e.lat, {tagged: e.tagged, on: i === pick}))));
   tip(pick === null ? null : `<div class="row"><h3>Event ${pick + 1}</h3><span class="pill ${c.events[pick].tagged ? 'accent' : ''}">${c.events[pick].tagged ? 'tagged' : 'no tag'}</span></div>
@@ -405,21 +406,21 @@ function open(p) {
   $('where').textContent = p.name; $('back').style.visibility = 'visible';
   if (p.kind === 'port') {
     const b = D.ports[p.i].bbox;
-    map.fitBounds([[b[0], b[1]], [b[2], b[3]]], {pitch: 52, bearing: -18, padding: 40, duration: 2600});
+    map.fitBounds([[b[0], b[1]], [b[2], b[3]]], {pitch: 0, bearing: 0, padding: 30, duration: 2600});
     openPort();
   } else if (p.kind === 'slick') {
     const q = D.slicks.cases[p.i].lines.flat(), xs = q.map(v => v[0]), ys = q.map(v => v[1]);
     const dx = Math.max(Math.max(...xs) - Math.min(...xs), .08) * .7, dy = Math.max(Math.max(...ys) - Math.min(...ys), .04) * .7;
     map.fitBounds([[Math.min(...xs) - dx, Math.min(...ys) - dy], [Math.max(...xs) + dx, Math.max(...ys) + dy]],
-      {pitch: 30, bearing: 0, padding: 70, duration: 2600, maxZoom: 11.5});
+      {pitch: 0, bearing: 0, padding: 70, duration: 2600, maxZoom: 11.5});
     pick = D.slicks.cases[p.i].ships.length ? 0 : null;
     openSlick();
   } else {
     const c = D.fishing.cases[p.i];
     if (c.events.length) {
       const xs = c.events.map(e => e.lon), ys = c.events.map(e => e.lat);
-      map.fitBounds([[Math.min(...xs) - .3, Math.min(...ys) - .2], [Math.max(...xs) + .3, Math.max(...ys) + .2]], {pitch: 40, padding: 60, duration: 2600, maxZoom: 7.2});
-    } else map.flyTo({center: c.where, zoom: 7, pitch: 40, duration: 2600});
+      map.fitBounds([[Math.min(...xs) - .3, Math.min(...ys) - .2], [Math.max(...xs) + .3, Math.max(...ys) + .2]], {pitch: 0, bearing: 0, padding: 60, duration: 2600, maxZoom: 7.2});
+    } else map.flyTo({center: c.where, zoom: 7, pitch: 0, bearing: 0, duration: 2600});
     openFish();
   }
 }
@@ -435,7 +436,7 @@ function setMode(next) {
 map.once('style.load', () => {
   map.setTerrain({source: 'dem', exaggeration: 1.5});
   map.addSource('overlay', {type: 'image', url: 'atlas-img/' + D.ports[0].passes[0].overlay, coordinates: D.ports[0].passes[0].corners});
-  map.addLayer({id: 'overlay', type: 'raster', source: 'overlay', layout: {visibility: 'none'}, paint: {'raster-fade-duration': 300}});
+  map.addLayer({id: 'overlay', type: 'raster', source: 'overlay', layout: {visibility: 'none'}, paint: {'raster-fade-duration': 300, 'raster-saturation': -0.1, 'raster-contrast': 0.28, 'raster-brightness-max': 0.88}});
   for (const id of ['vessels', 'objects', 'slick', 'tracks', 'chosen', 'fish']) map.addSource(id, {type: 'geojson', data: empty});
   map.addLayer({id: 'tracks', type: 'line', source: 'tracks', layout: {'line-cap': 'round', 'line-join': 'round'},
     paint: {'line-color': '#ffffff', 'line-opacity': .7, 'line-width': 1.8, 'line-dasharray': [1.5, 2]}});
@@ -465,6 +466,8 @@ map.once('style.load', () => {
 map.on('mousedown', () => spin = false); map.on('touchstart', () => spin = false); map.on('wheel', () => spin = false);
 $('m-port').onclick = () => setMode('port'); $('m-slick').onclick = () => setMode('slick'); $('m-fish').onclick = () => setMode('fish');
 $('back').onclick = () => setMode(mode);
+$('z-tilt').onclick = () => { const flat = map.getPitch() < 5; map.easeTo({pitch: flat ? 55 : 0, bearing: flat ? -18 : 0, duration: 900});
+  $('z-tilt').textContent = flat ? '2D' : '3D'; };
 $('z-in').onclick = () => map.zoomIn(); $('z-out').onclick = () => map.zoomOut(); $('z-home').onclick = () => setMode(mode);
 $('built').textContent = 'Built ' + D.built;
 overview();

@@ -437,9 +437,15 @@ def queue(passes: list[dict], images: dict, keep: int = 12) -> list[dict]:
 
 def overlay(rgb: np.ndarray, path: Path) -> None:
     """The region's true colour, unmarked, as a JPEG file to drape on a map."""
-    stretched = np.clip(np.moveaxis(rgb, 0, -1).astype(float) * 2.2, 0, 255).astype(np.uint8)
+    # A gentle tone curve (lift the dark water, keep bright quays from clipping), then twice
+    # the size with smooth resampling so 10 m pixels do not show as blocks on the map.
+    scaled = np.moveaxis(rgb, 0, -1).astype(float) / 255
+    toned = np.clip(1.35 * scaled**0.8, 0, 1)
+    toned = np.where(toned > 0.75, 0.75 + (toned - 0.75) * 0.6, toned)
+    image = Image.fromarray((toned * 255).astype(np.uint8))
+    image = image.resize((image.width * 2, image.height * 2), Image.LANCZOS)
     path.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(stretched).save(path, "JPEG", quality=82)
+    image.save(path, "JPEG", quality=85)
 
 
 def picture(rgb: np.ndarray, vessels: list[dict], objects: list[dict]) -> str:
