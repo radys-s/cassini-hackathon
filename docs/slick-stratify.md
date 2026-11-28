@@ -64,9 +64,33 @@ ship match should mean more there.
 The same table for slick length (3-10 km vs over 10 km) and for Cerulean's own
 `machine_confidence` (at or above the median vs below).
 
+## Amendment before the 24 June result (Sat ~08:45, from the review thread)
+
+Recorded before the 24 June survey finished; its results were not seen.
+
+1. **19 May was not blind.** Its survey and per-slick numbers were published (PR 21)
+   before this protocol, so 19 May is a sanity check, not a discovery test. **Only
+   24 June is a blind test.** H2 (b9b3f66) was also added after the 19 May data existed.
+2. **24 June gets the strict gate:** at least 10 slicks in the group, gap at least 25 pp,
+   and real rate at least twice the control rate (trivially true when the control rate is
+   0, so the 25 pp gate is the binding one).
+3. **Fewer than 10 slicks in a group = no verdict**, not a fail. Summer traffic may leave
+   few slicks under the 19 May threshold of 339 ships, and a calm-biased day (chosen by
+   detection count) may leave few in the wind window. Group sizes are reported.
+4. **Paired estimate** next to the pooled one: mean over slicks with at least one control
+   of (real_i - mean of controls_i), so slicks are not weighted by how many controls they
+   keep.
+5. **Permutation p-value, clustered by Sentinel-1 scene**: within each slick, swap the real
+   line with a random one of its controls (10,000 times), and report how often the paired
+   gap is as large as observed. Slicks on the same scene share ships, so the effective n is
+   smaller than the slick count; the p-value is reported per scene cluster as a caveat.
+6. Wind: the survey's forcing cache is fetched with `cell_selection=sea` and
+   `timezone=UTC` (`cassini.drift_data`), so the nearest grid cell is a sea cell and hours
+   are UTC.
+
 ## Result
 
-### Discovery day, 19 May 2024: both hypotheses fail
+### Sanity-check day, 19 May 2024 (not blind): both hypotheses fail
 
 Run: `uv run scripts/slick_survey.py --date 2024-05-19 --lookback-hours 12`, then
 `uv run scripts/slick_stratify.py data/slicks/survey-2024-05-19-12h.json`. The survey
