@@ -56,6 +56,14 @@ CASES = {
             "Cape Takil (Crimea)": "after 2024-12-20",
             "Tuzla Island": "2025-01-10",
         },
+        # Radar scene used for the independent check in scripts/drift_observed.py. It is
+        # the acquisition behind the International Charter activation 937 slick map.
+        "s1": {
+            "item": "S1A_IW_GRDH_1SDV_20241218T034044_20241218T034109_057041_070294_rtc",
+            "bbox": (36.2, 44.7, 37.6, 45.35),
+            # Window around the streak, picked by eye on the full scene.
+            "streak_window": (36.535, 45.05, 36.66, 45.08),
+        },
     },
 }
 
