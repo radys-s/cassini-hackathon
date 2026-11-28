@@ -106,6 +106,14 @@ closure and the applicable licence condition for the historical check.
 [MMO closure notice](https://www.gov.uk/government/news/suspension-of-scallop-fishing-in-parts-of-the-north-sea)
 [ICES rectangle layer](https://services.arcgis.com/JJzESW51TqeY9uat/ArcGIS/rest/services/Offshore_Wind_and_Byelaws__Stage_3__WFL1/FeatureServer/1)
 
+The team's Global Fishing Watch search resolved six historical identities for
+the same MMSI. Querying those identities for June–August 2020 returned seven
+apparent-fishing events, all in the English Channel. It returned zero in the
+Dogger Bank closure cells. The public event feed therefore missed the known
+case in this comparison. This check does not distinguish missing AIS fixes
+from an event-classifier miss or gaps in the available data product.
+[Global Fishing Watch Events API](https://api-doc.globalfishingwatch.org/our-apis/documentation/docs/v3/events)
+
 The evidence card should show the closure and its effective date, a
 timestamped location or track if available, and the evidence for the type of
 activity. Compare the confirmed case against a transit or boundary-ambiguous
