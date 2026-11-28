@@ -443,6 +443,42 @@ def pooled_summary() -> dict | None:
     }
 
 
+def exercise_module() -> dict | None:
+    """SIMULATED exercise cases and the held-out shortlist numbers
+    (scripts/slick_likelihood.py planted <days> --seed 1 --scenes 3)."""
+    files = sorted((ROOT / "data" / "slicks").glob("lik-planted-seed1-*.json"))
+    if not files:
+        print("exercise module left out: no data/slicks/lik-planted-seed1-*.json")
+        return None
+    rows = [r for f in files for r in json.loads(f.read_text(encoding="utf-8"))]
+    young = [r for r in rows if r["age_h"] < 4]
+
+    def within(items: list[dict], k: int) -> int:
+        return sum(r["true_rank"] is not None and r["true_rank"] <= k for r in items)
+
+    cases = [
+        {
+            "day": r["day"],
+            "age_h": r["age_h"],
+            "length_km": r["length_km"],
+            "vessels_nearby": r["vessels_nearby"],
+            "true_rank": r["true_rank"],
+            **r["scene"],
+        }
+        for r in rows
+        if "scene" in r
+    ]
+    return {
+        "planted": len(rows),
+        "days": len(files),
+        "median_nearby": float(np.median([r["vessels_nearby"] for r in rows])),
+        "top": {str(k): within(rows, k) for k in (1, 3, 5, 10, 20)},
+        "young": len(young),
+        "young_top": {str(k): within(young, k) for k in (1, 3, 5, 10, 20)},
+        "cases": cases,
+    }
+
+
 def zone_module() -> dict | None:
     """Area screening near a protected zone. Numbers from scripts/mpa_grid_review.py."""
     picture = ROOT / "docs" / "assets" / "galapagos-boundary-review.png"
@@ -483,6 +519,7 @@ def main() -> None:
         "built": built,
         "days": survey_days(),
         "pooled": pooled_summary(),
+        "exercise": exercise_module(),
         "zone": zone_module(),
     }
     if not look["days"]:

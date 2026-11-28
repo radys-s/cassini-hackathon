@@ -104,6 +104,29 @@
   .pooled h3 { margin: 0 0 6px; font-size: 14px; }
   .pooled p { margin: 0 0 6px; max-width: 110ch; }
   .pooled p:last-child { margin: 0; color: var(--muted); }
+  .sim { border: 1px dashed var(--accent); background: rgba(58,160,255,.08); border-radius: 8px;
+    padding: 10px 16px; margin: 0 0 16px; }
+  .sim b { color: var(--accent); letter-spacing: .05em; text-transform: uppercase; font-size: 12px; }
+  .sim p { margin: 2px 0 0; }
+  .excols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .exmap { border: 1px solid var(--line); border-radius: 8px; background: #0b1117; padding: 6px; }
+  .exmap .trk { fill: none; stroke: #5d7086; stroke-width: 1.3; opacity: .75; }
+  .exmap .trk.on { stroke: var(--accent); stroke-width: 2.6; opacity: 1; }
+  .exmap .trk.src { stroke: #3fb950; stroke-width: 2.8; opacity: 1; }
+  .exmap .slk { fill: none; stroke: var(--real); stroke-width: 3.2; stroke-linecap: round; }
+  .rank tr { cursor: pointer; }
+  .rank tr.on td { background: var(--raise); }
+  .rank tr.src td { color: #3fb950; font-weight: 600; }
+  .rank .barw { display: inline-block; height: 8px; background: var(--accent); border-radius: 2px;
+    vertical-align: middle; margin-right: 6px; }
+  .reveal { margin: 4px 0 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .reveal button, .cases button { background: var(--raise); color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  .reveal button:hover, .cases button:hover { border-color: var(--accent); }
+  .cases { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
+  .cases button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #04121f;
+    font-weight: 600; }
+  @media (max-width: 900px) { .excols { grid-template-columns: 1fr; } }
   .armnote { color: var(--warn); font-size: 12.5px; }
   details.log { margin-top: 14px; color: var(--muted); font-size: 12.5px; }
   details.log textarea { width: 100%; height: 120px; background: var(--bg); color: var(--text);
@@ -123,6 +146,7 @@
 </header>
 <nav class="tabs" aria-label="Modules">
   <button class="chip" id="tab-slick" aria-pressed="true">Slick to ship</button>
+  <button class="chip ctl" id="tab-exercise" aria-pressed="false">Exercise (simulated)</button>
   <button class="chip ctl" id="tab-zone" aria-pressed="false">Fishing near a zone</button>
   <span class="spacer"></span>
   <a class="chip" href="other.html">Other leads (coast, land) &rarr;</a>
@@ -158,6 +182,28 @@
     proof of an offence.</p>
   <details class="log"><summary>Rehearsal log (decisions made in this browser, this view)</summary>
     <textarea id="log" readonly></textarea></details>
+</main>
+
+<main id="exercise" hidden>
+  <h2>Exercise: a slick with a known source</h2>
+  <div class="sim"><b>Simulated exercise</b>
+    <p>The slick on this screen is planted: a stretch of one real ship's track, carried to the image time with
+      the current field plus a drift error. The other tracks are the real traffic of that day, without
+      identities. Nothing here is a real detection or a finding about any vessel.</p></div>
+  <p class="lede">The tool ranks every ship of the previous 12 hours by how well its drifted track predicts the
+    line. Pick an exercise, look at the ranking, then reveal which ship the slick was planted behind.</p>
+  <div class="cases" id="ex-cases"></div>
+  <div class="excols">
+    <div class="exmap" id="ex-map"></div>
+    <aside class="detail" style="position:static">
+      <h3 id="ex-title"></h3>
+      <p class="id" id="ex-sub"></p>
+      <div class="reveal"><button id="ex-reveal">Reveal the planted ship</button><span id="ex-answer"></span></div>
+      <table class="rank" style="max-width:none;width:100%"><thead><tr><th>Rank</th><th>Ship</th><th>Type</th>
+        <th>Passed (h before image)</th><th>Score</th></tr></thead><tbody id="ex-rank"></tbody></table>
+    </aside>
+  </div>
+  <div class="pooled" style="margin-top:20px" id="ex-stats"></div>
 </main>
 
 <main id="zone" hidden>
@@ -399,13 +445,70 @@ function renderZone() {
     <tr><td>Only its part north of 0.70&deg; N (sensitivity check)</td><td>${z.north_overlap}</td><td>${z.north_inside}</td></tr></tbody>`;
 }
 
+let exCase = 0, exShip = 0, exShown = false;
+function renderExercise() {
+  const X = D.exercise;
+  if (!X || !X.cases.length) { $('tab-exercise').hidden = true; return; }
+  const c = X.cases[exCase];
+  $('ex-cases').innerHTML = X.cases.map((_, i) =>
+    `<button data-i="${i}" aria-pressed="${i === exCase}">Exercise ${i + 1}</button>`).join('');
+  $('ex-cases').querySelectorAll('button').forEach(b => b.onclick = () => {
+    exCase = +b.dataset.i; exShip = 0; exShown = false; renderExercise(); });
+  const [w, s, e, n] = c.box, k = Math.cos((s + n) / 2 * Math.PI / 180);
+  const W = 640, H = Math.max(260, Math.min(620, Math.round(W * (n - s) / ((e - w) * k))));
+  const pt = q => `${((q[0] - w) / (e - w) * W).toFixed(1)},${((n - q[1]) / (n - s) * H).toFixed(1)}`;
+  const path = pts => pts.length ? 'M' + pts.map(pt).join('L') : '';
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Planted slick and the drifted tracks of the ten best-ranked ships">`;
+  c.ships.forEach((v, i) => {
+    const cls = 'trk' + (exShown && v.is_source ? ' src' : i === exShip ? ' on' : '');
+    svg += `<path class="${cls}" d="${path(v.track)}"/>`;
+  });
+  svg += `<path class="slk" d="${path(c.line)}"/>`;
+  const km = 5 / (111.32 * k) / (e - w) * W;
+  svg += `<line x1="14" y1="${H - 14}" x2="${14 + km}" y2="${H - 14}" stroke="#93a3b3" stroke-width="2"/>
+    <text x="14" y="${H - 20}" fill="#93a3b3" font-size="11">5 km</text></svg>`;
+  $('ex-map').innerHTML = svg + `<div class="legend" style="margin:6px 4px 2px">
+    <span><i class="r"></i>planted slick</span><span><i style="background:#5d7086"></i>drifted ship tracks (top 10)</span>
+    <span><i style="background:var(--accent)"></i>selected</span>
+    ${exShown ? '<span><i style="background:#3fb950"></i>planted ship</span>' : ''}</div>`;
+  $('ex-title').textContent = `Exercise ${exCase + 1}: ${c.length_km} km slick`;
+  $('ex-sub').textContent = `${niceDay(c.day)} traffic · ${c.vessels_nearby} ships within reach in the 12 h before the image`;
+  const max = Math.max(...c.ships.map(v => v.score), 0.01);
+  $('ex-rank').innerHTML = c.ships.map((v, i) =>
+    `<tr data-i="${i}" class="${i === exShip ? 'on' : ''}${exShown && v.is_source ? ' src' : ''}">
+      <td>${i + 1}</td><td>Ship ${v.label}</td><td>${v.type}</td>
+      <td>${v.passed_h_before[0]} to ${v.passed_h_before[1]}</td>
+      <td><span class="barw" style="width:${Math.round(70 * v.score / max)}px"></span>${v.score.toFixed(2)}</td></tr>`).join('');
+  $('ex-rank').querySelectorAll('tr').forEach(r => r.onclick = () => { exShip = +r.dataset.i; renderExercise(); });
+  $('ex-reveal').textContent = exShown ? 'Hide the answer' : 'Reveal the planted ship';
+  $('ex-reveal').onclick = () => { exShown = !exShown; renderExercise(); };
+  $('ex-answer').textContent = !exShown ? '' : c.true_rank && c.true_rank <= c.ships.length
+    ? `Planted behind Ship ${c.ships[c.true_rank - 1].label}, ranked ${c.true_rank} of ${c.vessels_nearby}. The newest end was ${c.age_h} h old.`
+    : `The planted ship is not in the first ${c.ships.length}: it ranked ${c.true_rank || 'unranked'} of ${c.vessels_nearby}. The newest end was ${c.age_h} h old.`;
+  const pc = (a, b) => b ? Math.round(100 * a / b) + ' %' : 'n/a';
+  $('ex-stats').innerHTML = `<h3>How often the shortlist holds the planted ship (simulated, held-out draw)</h3>
+    <p>${X.planted} planted slicks on ${X.days} days of real traffic, a median of ${Math.round(X.median_nearby)} ships
+      within reach. The planted ship is ranked first in <b>${X.top['1']}</b> (${pc(X.top['1'], X.planted)}), in the first
+      five in <b>${X.top['5']}</b> (${pc(X.top['5'], X.planted)}), in the first ten in <b>${X.top['10']}</b>
+      (${pc(X.top['10'], X.planted)}), in the first twenty in ${X.top['20']} (${pc(X.top['20'], X.planted)}).</p>
+    <p>For the ${X.young} slicks under four hours old: first ${X.young_top['1']}, first five ${X.young_top['5']},
+      first ten <b>${X.young_top['10']}</b> (${pc(X.young_top['10'], X.young)}).</p>
+    <p>The exercises shown are the first three planted slicks of each day, whatever their outcome. Optimistic
+      conditions: the ship has AIS on, the line is straight and fresh, and the drift error is the size we measured.
+      A shortlist is a list of ships worth a closer look, not a finding. Real detections are on the first tab.</p>`;
+}
+
 function show(which) {
   $('slick').hidden = which !== 'slick'; $('zone').hidden = which !== 'zone';
+  $('exercise').hidden = which !== 'exercise';
+  $('tab-exercise').setAttribute('aria-pressed', which === 'exercise');
   $('tab-slick').setAttribute('aria-pressed', which === 'slick');
   $('tab-zone').setAttribute('aria-pressed', which === 'zone');
 }
 $('tab-slick').onclick = () => show('slick');
 $('tab-zone').onclick = () => show('zone');
+$('tab-exercise').onclick = () => show('exercise');
+renderExercise();
 $('built').textContent = 'Built ' + D.built;
 if (ARM === 'baseline') $('armnote').textContent = 'Baseline view for a rehearsal: controls, day totals and the verdict are hidden.';
 renderZone();

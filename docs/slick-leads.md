@@ -412,3 +412,26 @@ Reported: how often the true ship is in the top 1, 3, 5, 10 and 20, overall and 
 under four hours old, with the median number of ships nearby. Labelled simulated,
 optimistic (AIS on, straight line, error model correct). The first three planted slicks of
 each day, whatever their outcome, are exported as exercise cases for the demo page.
+
+## SIMULATION, held-out: how often the shortlist holds the planted ship (seed 1)
+
+Run after the score was frozen (commit `7988348`). 200 new planted slicks on the same five
+days, a median of 272 ships within reach. Files: `data/slicks/lik-planted-seed1-<day>.json`.
+
+| Planted ship is within the first | All 200 | The 78 under four hours old |
+|---|---|---|
+| 1 | 47 (23.5 %) | 30 (38 %) |
+| 3 | 96 (48 %) | 50 (64 %) |
+| 5 | 119 (59.5 %) | 58 (74 %) |
+| 10 | 152 (76 %) | 69 (88 %) |
+| 20 | 186 (93 %) | 76 (97 %) |
+
+The development draw (seed 0) gave 47, 97, 125, 158 and 185 of 200, so the numbers hold on
+a new draw. Reading: under these optimistic simulated conditions the ranking turns a
+median of about 270 ships into a list of ten that holds the source three times in four,
+and about nine times in ten for slicks under four hours old. It does not name one ship.
+Same days and traffic as the development draw, so this is a new draw, not new days.
+
+The demo page shows 15 exercise cases (the first three planted slicks of each day,
+whatever their outcome: true ship ranked 1, 1, 1, 1, 1, 2, 2, 3, 3, 3, 4, 7, 13, 18, 20)
+under a "Simulated exercise" banner. Screenshot: `docs/assets/second-look-exercise.jpg`.
