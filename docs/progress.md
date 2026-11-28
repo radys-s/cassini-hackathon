@@ -106,6 +106,53 @@ worked and what didn't, next step.
 - [Research, inputs and limitations](ideas/nysa-alert-footprint.md). Next:
   validate the one-draft rehearsal with a crisis operator if the team picks it.
 
+## 2026-11-28 Sat: challenge 3 change-triage core (Samko)
+
+- Humans selected challenge 3. Implemented the cassini.triage.rank_changes
+  function and scripts/border_triage.py entry point. The core compares aligned
+  single-band rasters, removes invalid pixels, groups 8-connected threshold
+  exceedances, ranks coherent regions, and emits provenance with an explicit
+  unverified status.
+- Added three tests covering coherent-region ranking, invalid pixels and alignment
+  errors. The full suite passes (34 tests). Ruff is clean after one nested-condition
+  fix.
+- This is an analyst queue, not an automated accusation. Missing AIS and an image
+  change are discrepancies requiring corroboration and human review.
+- Each lead now includes a pixel bounding box. Geographic bounds remain a deliberate
+  next integration step because they must be calculated from the raster transform.
+- Added docs/ideas/border-triage.md with the product customer, competitor boundary,
+  MVP pipeline, model limitations and demo narrative.
+- After integrating the Sentinel pair loader from PR 17, checked that numeric
+  NoData is masked and different CRSs are rejected by the CLI. The ranking uses
+  measured pixel count and mean change. It has no calibrated probability.
+- Ran the Turów pair through the NDVI and triage CLIs using the archive supplied
+  by Honza. Paired valid coverage was 99.29%. At threshold 0.30, there were
+  50 leads, and the largest covered 14.53 ha. The patch was visible in the
+  comparison. [Replay evidence](ideas/border-triage.md#verified-historical-replay).
+- Ranked the five directions and documented three maritime concepts in the
+  [challenge 3 shortlist](ideas/challenge-3-shortlist.md). Verified 1,769 public
+  hourly observations across 13 historical Iberian drifter tracks. A 24-hour
+  holdout gave median errors of 5.99 km for persistence and 9.25 km for
+  six-hour linear extrapolation.
+- Verified the authors' CC BY 4.0 Galápagos boundaries and Sentinel-1 grid
+  through the new protected-area review CLI. Of 108 positive cells
+  intersecting the archive's Conservation Zone, 80 straddled the boundary.
+  [Replay inputs and limits](ideas/maritime-monitoring.md#verified-galápagos-aggregate-replay).
+- Independently tested Honza's Kerch branch and queried its actual current
+  and wind inputs. All 25 targeted tests passed. In an open-water comparison
+  of 2,000 paired trajectories, changing only the wind grid selection moved
+  the median endpoint 4.86 km at 48 hours.
+  [Forcing sensitivity review](ideas/kerch-forcing-review.md).
+- Ran a 96-hour Kerch coastal sensitivity check using both Natural Earth and
+  ESA WorldCover on the same 0.2° forcing grid. Blagoveshchenskaya moved
+  from third to first at the 6 km match radius when using WorldCover.
+  The 3 km WorldCover rank also changed with wind selection. Recorded the
+  offshore data access path and the miss at reported Anapa.
+- Re-ran the updated eight-variant branch with sea-selected winds and
+  WorldCover. On the independent grid, Anapa met the 6 km threshold in
+  eight variants with the added current-error term and three without it.
+  All 27 targeted tests passed.
+
 ## 2026-11-28 Sat night: sea drift replay, directions B and C (Herz1c agent)
 
 - Built a particle drift model on open Copernicus Marine currents and ECMWF wind (no

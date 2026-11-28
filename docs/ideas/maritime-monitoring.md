@@ -1,0 +1,104 @@
+# Historical maritime monitoring
+
+The decision is where a marine protection analyst should spend their next review
+hour. Compare protected areas using historical radar detections, known satellite
+coverage and the protection rules in force on each acquisition date. The review
+should explain how much evidence exists behind each apparent hotspot.
+
+## Existing capability
+
+Global Fishing Watch already publishes Sentinel-1 vessel detections with AIS
+matching and an inferred fishing class. Its map can filter to unmatched detections.
+Paolo et al. describe the detection, matching and classification methods and the
+2017–2021 study coverage. The combination of radar detections and missing AIS
+records is therefore an input. Potential differentiation is an export for a
+specific protected-area review that includes applicable rules, inference limits,
+survey coverage and a sensitivity analysis across matching assumptions.
+[Global Fishing Watch product](https://globalfishingwatch.org/platform-update/2024-may-data-download-portal-new-dataset-released-featuring-vessel-detections-from-sentinel-1-sar/)
+[Paolo et al., Nature](https://doi.org/10.1038/s41586-023-06825-8)
+
+## Data access and a candidate replay
+
+### Verified Galápagos aggregate replay
+
+Downloaded and checked the published MD5 hashes for the study's 10.58 MB
+activity grid and 1.14 MB Galápagos boundary archive. Both are distributed
+with the version 4 analysis package under CC BY 4.0. The grid contains 139,189
+cells globally and summarizes Sentinel-1 observations from 2017–2021. Its 0.2°
+cells are derived analysis units. The archive's boundary labels are the study's
+references, and jurisdiction decisions require a regulation and boundary in
+force at the observation time.
+[Analysis archive and licence](https://doi.org/10.6084/m9.figshare.24309475.v4)
+[Grid file](https://ndownloader.figshare.com/files/42699010)
+[Galápagos boundary file](https://ndownloader.figshare.com/files/44031636)
+
+Save the files as `raster_5th_degree.feather` and `galapagos_mpa_boundaries.csv.zip`
+in one directory. Run `uv run --with pyarrow scripts/mpa_grid_review.py data/gfw-study`.
+On the tested Windows environment, `uv --system-certs` was needed to install
+PyArrow. Both inputs can be cached for offline replay.
+
+| Archive zone | Grid cells intersecting the zone with overpasses | Positive cells entirely inside | Positive cells crossing the boundary |
+|---|---:|---:|---:|
+| Sustainable Use Zone | 191 | 61 | 108 |
+| Galápagos | 109 | 27 | 78 |
+| Conservation Zone | 114 | 28 | 80 |
+
+Positive means that the study's AIS-unmatched, model-weighted fishing metric
+is above zero. The cells are cumulative over the study window. Do not sum
+zones because their spatial records may overlap. In the Conservation Zone,
+80 of 108 positive intersecting cells cross the boundary. A cell with a
+positive metric can contain activity on either side. A positive cell inside
+the zone still leaves fishing behaviour, vessel identity and authorization
+unresolved. The demo can switch between all intersecting cells and wholly
+contained cells to show exactly which evidence would be retained for review.
+Raw detections with acquisition times are required for an incident-level
+case. The 710,989-byte archive named
+`no_take_mpas_dark_detections_top15.csv.zip` contains 15 boundary records.
+The full record-level study ZIP is 1.73 GB and was not downloaded.
+
+![The same radar grid evaluated under two spatial rules. The count drops from 108 positive overlapping cells to 28 wholly inside the archived zone.](../assets/galapagos-boundary-review.png)
+
+For a 30-second demo, ask the audience whether to request the source scenes
+for all 108 cells. Reveal the 80 crossing the boundary. Keep those open for
+spatial verification and request timestamped observations for the 28 wholly
+inside. The decision an analyst makes on screen is which evidence needs a
+better location before any case review.
+
+Add `--figure docs/assets/galapagos-boundary-review.png` to regenerate the
+two-panel comparison offline from the same files.
+
+### Point Lobos candidate
+
+Monterey Bay is a candidate because the NOAA boundary inventory returned a
+successful anonymous ArcGIS REST response and NOAA publishes a historical 2019
+AIS archive. The inventory service-level count response reported 20 features.
+That check does not establish which layer contains the target polygon. A
+separate California Department of Fish and Wildlife layer dated January 1,
+2019 returned a GeoJSON feature for the state marine reserve (1,424.76 ha,
+Section 632(b)(81)) and a second for the conservation area (2,192.91 ha,
+Section 632(b)(82)). These areas are the provider's polygon attributes. The
+full contemporaneous regulations, in-scene AIS and radar detection records
+still need to be retrieved before selecting a replay date. An AIS licence and
+redistribution check is required before packaging a fixture. The corresponding
+Global Fishing Watch record-level extract was not tested in this session.
+[NOAA boundary service](https://services3.arcgis.com/5aaQCuq3e4GRvkFG/ArcGIS/rest/services/Marine_Protected_Areas_National/FeatureServer)
+[California January 2019 layer](https://services.arcgis.com/DCPX1PuggGH4Tici/ArcGIS/rest/services/CA_oil_spills_and_protected_areas_web_map_WW_WFL1/FeatureServer/420)
+[Exact Point Lobos GeoJSON query](https://services.arcgis.com/DCPX1PuggGH4Tici/ArcGIS/rest/services/CA_oil_spills_and_protected_areas_web_map_WW_WFL1/FeatureServer/420/query?where=NAME%20LIKE%20%27%25Lobos%25%27&outFields=NAME,FULLNAME,Type,CCR,Hectares&returnGeometry=true&outSR=4326&f=geojson)
+[NOAA 2019 AIS metadata and download](https://www.fisheries.noaa.gov/inport/item/62733)
+
+For a first replay use preprocessed detections, dated boundaries and acquisition
+footprints. Report area observed, counts and matching status at the acquisition
+time. A coverage-adjusted density needs an observed area denominator for each
+scene. Review how counts change with boundary buffers and matching tolerances.
+One snapshot says little about fishing behaviour. Missing AIS could reflect
+reception, a vessel without a carriage obligation, matching uncertainty or
+non-transmission.
+
+## Weekend recommendation
+
+Keep this below the oil-spill replay until a small, redistributable radar records
+extract and an independent case reference are in hand. The challenge fit is strong
+and the proposed user is identifiable. The buyer and willingness to pay are
+hypotheses. An inspection or field-sample location from a compatible GNSS receiver
+could support the review later. Browser geolocation cannot attribute a fix to
+Galileo, and public AIS records usually cannot do that either.
