@@ -35,6 +35,8 @@ def slick_wind(items: list[dict], wind: list[dict]) -> dict[int, float]:
         hours = [t[:13] for t in wind[k]["hourly"]["time"]]
         stamp = item["slick_timestamp"]
         hour = stamp[:13] if int(stamp[14:16]) < 30 else _next_hour(stamp[:13])
+        if hour not in hours:  # image after the last cached hour: use the last one
+            hour = hours[-1]
         out[item["id"]] = float(wind[k]["hourly"]["wind_speed_10m"][hours.index(hour)])
     return out
 
@@ -64,6 +66,41 @@ def rates(rows: list[dict]) -> dict:
         "control_rate": round(ctrl_rate, 3),
         "gap_pp": round(100 * (real_rate - ctrl_rate), 1),
     }
+
+
+def paired(rows: list[dict], n_perm: int = 10000, seed: int = 0) -> dict:
+    """Paired gap over slicks with at least one control: mean of (real_i - mean controls_i),
+    each as a strong-match indicator, plus a permutation p-value: under the null the real
+    line is exchangeable with its own controls, so each permutation picks one of the
+    slick's lines at random as "real"."""
+    usable = [r for r in rows if r["controls_with_drift"]]
+    if not usable:
+        return {"slicks": 0, "scenes": 0, "gap_pp": 0.0, "p_value": None}
+    lines = [np.array([r["best_with_drift"], *r["controls_with_drift"]]) >= STRONG for r in usable]
+
+    def gap(pick: list[int]) -> float:
+        return float(
+            np.mean([ln[k] - np.mean(np.delete(ln, k)) for ln, k in zip(lines, pick, strict=True)])
+        )
+
+    observed = gap([0] * len(lines))
+    rng = np.random.default_rng(seed)
+    perms = [gap([int(rng.integers(ln.size)) for ln in lines]) for _ in range(n_perm)]
+    p_value = (1 + sum(v >= observed - 1e-12 for v in perms)) / (n_perm + 1)
+    return {
+        "slicks": len(usable),
+        "scenes": len({r["time"][:16] for r in usable}),
+        "gap_pp": round(100 * observed, 1),
+        "p_value": round(p_value, 4),
+    }
+
+
+def verdict(r: dict) -> str:
+    """Strict gate (used for the blind day): pass, fail, or no verdict when too small."""
+    if r["slicks"] < 10 or r["controls"] == 0:
+        return "no verdict"
+    ok = r["gap_pp"] >= 25 and r["real_rate"] >= 2 * r["control_rate"]
+    return "pass" if ok else "fail"
 
 
 def discovery_passes(r: dict) -> bool:
@@ -97,6 +134,7 @@ def evaluate(discovery: list[dict], held_out: list[dict] | None) -> dict:
         "discovery": {"all": rates(discovery), "low": rates(low), "high": rates(high)},
     }
     result["discovery_pass"] = discovery_passes(result["discovery"]["low"])
+    result["discovery_paired"] = {"all": paired(discovery), "low": paired(low)}
     if held_out is not None:
         h_low, h_high = split(held_out, "vessels_nearby", threshold)
         result["held_out"] = {
@@ -105,12 +143,16 @@ def evaluate(discovery: list[dict], held_out: list[dict] | None) -> dict:
             "high": rates(h_high),
         }
         result["held_out_pass"] = held_out_passes(result["held_out"]["low"])
+        result["held_out_verdict_strict"] = verdict(result["held_out"]["low"])
+        result["held_out_paired"] = {"all": paired(held_out), "low": paired(h_low)}
     if all("wind_ms" in r for r in discovery):
         result["wind"] = {"window_ms": list(WIND_WINDOW), "discovery": rates(in_wind(discovery))}
         result["wind_discovery_pass"] = discovery_passes(result["wind"]["discovery"])
         if held_out is not None and all("wind_ms" in r for r in held_out):
             result["wind"]["held_out"] = rates(in_wind(held_out))
             result["wind_held_out_pass"] = held_out_passes(result["wind"]["held_out"])
+            result["wind_held_out_verdict_strict"] = verdict(result["wind"]["held_out"])
+            result["wind"]["held_out_paired"] = paired(in_wind(held_out))
     exploratory = {}
     for name, key, cut in (
         ("length_km", "length_km", 10.0),

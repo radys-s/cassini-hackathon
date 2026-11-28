@@ -15,6 +15,7 @@ def row(vessels, best, controls, length=5.0, conf=0.5):
         "controls_with_drift": controls,
         "length_km": length,
         "machine_confidence": conf,
+        "time": "2024-05-19T10:00:00",
     }
 
 
@@ -89,3 +90,32 @@ def test_wind_window_group_and_sampling():
         },
     }
     assert st.slick_wind([item], wind) == {1: 6.0}
+
+
+def test_paired_gap_and_permutation():
+    signal = [dict(row(1, 0.9, [0.0] * 5), time=f"2024-05-19T10:{i:02d}") for i in range(12)]
+    res = st.paired(signal, n_perm=2000)
+    assert res["slicks"] == 12 and res["gap_pp"] == 100.0
+    assert res["p_value"] < 0.01
+    null = [dict(row(1, 0.9, [0.9] * 5), time="2024-05-19T10:00") for _ in range(12)]
+    res = st.paired(null, n_perm=500)
+    assert res["gap_pp"] == 0.0 and res["p_value"] == 1.0 and res["scenes"] == 1
+
+
+def test_strict_verdict_no_verdict_when_small():
+    assert (
+        st.verdict({"slicks": 9, "controls": 20, "gap_pp": 90, "real_rate": 1, "control_rate": 0})
+        == "no verdict"
+    )
+    assert (
+        st.verdict(
+            {"slicks": 10, "controls": 20, "gap_pp": 20, "real_rate": 0.4, "control_rate": 0.2}
+        )
+        == "fail"
+    )
+    assert (
+        st.verdict(
+            {"slicks": 10, "controls": 20, "gap_pp": 30, "real_rate": 0.5, "control_rate": 0.2}
+        )
+        == "pass"
+    )
