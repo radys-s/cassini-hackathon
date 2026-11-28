@@ -1,9 +1,25 @@
 # Challenge 3 concept shortlist
 
-For the submission, lead with **historical maritime environmental compliance
-triage** if an aggregate evidence-review decision meets the team's pitch
-scope. The Galápagos grid replay is verified. Individual case review still
-requires a licensed extract with acquisition timestamps.
+The team selected **Second Look** as its challenge 3 proposal. This shortlist
+preserves the alternatives and the verification work that informed that
+choice. The held-out replay on 24 June 2024 found a strong match for 16 of
+33 original detections and 97 of 194 shifted controls. It supports a
+workflow that asks for corroboration before acting on a track match.
+[Pitch and held-out evaluation in PR #25](https://github.com/radys-s/cassini-hackathon/pull/25)
+
+The Royal Danish Navy Command identifies itself as Denmark's CleanSeaNet
+competent authority. Its Maritime Assistance Service receives reports about
+the marine environment. This identifies a prospective pilot workflow.
+Procurement interest is unverified. For challenge relevance, describe the
+task as reviewing suspected unlawful discharges. EU sources specify
+exceptions and a harm condition for relevant criminal offences.
+[Danish Navy and CleanSeaNet](https://www.forsvaret.dk/da/organisation/soevaernet/civile-opgaver/havmiljoe/havmiljoe-opgaven/)
+[Danish marine-environment reporting and evidence roles](https://www.forsvaret.dk/da/organisation/soevaernet/civile-opgaver/havmiljoe/CIS/)
+[Directive (EU) 2024/1203, Article 3(2)(i)](https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=CELEX%3A32024L1203)
+
+The Galápagos grid replay is verified as a separate historical screening
+example. Individual case review still requires a licensed extract with
+acquisition timestamps.
 Keep **Turów land-change review** as the verified engineering demo. Oil spill
 response is the strongest adjacent prototype, but a replay of an accidental
 spill has a weaker connection to the official crime brief. The jury would
@@ -97,12 +113,21 @@ Danish jurisdiction count. The provider publishes historical Danish AIS
 as ZIP-compressed CSV. The year-prefixed HTTPS storage endpoint returned
 206 for a 16 KiB range of the 931,461,281-byte 19 May archive. Decompressing
 that range verified the embedded CSV's 26-column header and first timestamp
-of 19 May at 00:00. The 18 May archive also returned a valid byte range.
-A full local download and end-to-end AIS replay remain separate checks.
+of 19 May at 00:00. A full local download later matched the team's SHA-256
+`0df413d84d2517c884395597db15cd3cb1203ebcf584baf96c8912b326bd3e51`.
+The 18 May archive also returned a valid byte range. The complete survey
+and held-out replay were reported in PR #25. This audit independently verified
+the May 19 archive, region and control geometry.
 [Exact public Cerulean query](https://api.cerulean.skytruth.org/collections/public.slick_plus/items?f=json&bbox=8,54.5,13,58&datetime=2024-05-19T00%3A00%3A00Z%2F2024-05-19T23%3A59%3A59Z&limit=100)
 [Danish historical AIS and access terms](https://www.brs.dk/da/om-os/organisation/sikre-farvande/ais-data/)
 [19 May HTTPS archive](https://s3.eu-central-1.amazonaws.com/aisdata.ais.dk/2024/aisdk-2024-05-19.zip)
 [18 May HTTPS archive](https://s3.eu-central-1.amazonaws.com/aisdata.ais.dk/2024/aisdk-2024-05-18.zip)
+
+SkyTruth's published terms restrict service use to environmental conservation.
+Their default is CC BY-SA 4.0 for data and derivative products and Apache 2.0
+for code. Retain the attribution, mark modifications, and check the terms of
+third-party material before distributing an export.
+[SkyTruth terms](https://skytruth.org/terms-of-service)
 
 Use the same candidate pool and time window for simple track proximity and
 drift-aware scoring. Run both on the original polygon and on predeclared
