@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import zlib
 from datetime import datetime
 from pathlib import Path
 
@@ -37,7 +38,13 @@ BLOCK = 1024
 BANDS = ("blue", "green", "red", "nir")
 NEG_PER_POS = 2
 NEG_MAX_PER_BLOCK = 20
-GDAL_ENV = {"GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR", "GDAL_HTTP_MAX_RETRY": "3"}
+GDAL_ENV = {
+    "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
+    "GDAL_HTTP_MAX_RETRY": "5",
+    "GDAL_HTTP_RETRY_DELAY": "2",
+    "GDAL_HTTP_TIMEOUT": "30",  # without it a stalled connection hangs the run forever
+}
+CACHE = ROOT / "data" / "ml" / "tiles"
 
 
 def tiles(day: str) -> list[dict]:
@@ -136,13 +143,37 @@ def tile_chips(item: dict, tracks: dict, rng: np.random.Generator) -> dict:
     return out
 
 
+def cached_tile(item: dict, tracks: dict, rng: np.random.Generator) -> dict:
+    """tile_chips, saved per tile so an interrupted build resumes where it stopped."""
+    path = CACHE / f"{item['id']}.npz"
+    if path.exists():
+        z = np.load(path, allow_pickle=False)
+        got = {k: list(z[k]) for k in ("x", "y", "length_m", "sog", "gap_s", "cls")}
+        got.update(
+            {
+                k: int(z[k])
+                for k in ("vessels_reported", "vessels_positive_candidates", "blocks_read")
+            }
+        )
+        return got
+    got = tile_chips(item, tracks, rng)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(
+        path,
+        x=np.asarray(got["x"], dtype=np.uint16).reshape(-1, 4, ch.CHIP, ch.CHIP),
+        **{k: np.asarray(got[k], dtype=float) for k in ("y", "length_m", "sog", "gap_s")},
+        cls=np.asarray(got["cls"], dtype=str),
+        **{k: got[k] for k in ("vessels_reported", "vessels_positive_candidates", "blocks_read")},
+    )
+    return got
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--ais-dir", type=Path, default=ROOT / "data" / "ais")
     ap.add_argument("--max-tiles", type=int, default=None, help="per day, for a quick test")
     ap.add_argument("--seed", type=int, default=1)
     args = ap.parse_args()
-    rng = np.random.default_rng(args.seed)
 
     cols: dict[str, list] = {
         k: [] for k in ("x", "y", "length_m", "sog", "gap_s", "cls", "day", "tile")
@@ -160,7 +191,8 @@ def main() -> None:
             times = [when(i) for i in items]
             tracks = ch.read_ais_window(zip_path, min(times) - 900, max(times) + 900)
             for item in items:
-                got = tile_chips(item, tracks, rng)
+                tile_rng = np.random.default_rng([args.seed, zlib.crc32(item["id"].encode())])
+                got = cached_tile(item, tracks, tile_rng)
                 n = len(got["y"])
                 for key in ("x", "y", "length_m", "sog", "gap_s", "cls"):
                     cols[key].extend(got[key])
