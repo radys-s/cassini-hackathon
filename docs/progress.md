@@ -105,3 +105,23 @@ worked and what didn't, next step.
   windows. The later Rapid Mapping update was unavailable at decision time.
 - [Research, inputs and limitations](ideas/nysa-alert-footprint.md). Next:
   validate the one-draft rehearsal with a crisis operator if the team picks it.
+
+## 2026-11-28 Sat: challenge 3 change-triage core (Samko)
+
+- Humans selected challenge 3. Implemented the cassini.triage.rank_changes
+  function and scripts/border_triage.py entry point. The core compares aligned
+  single-band rasters, removes invalid pixels, groups 8-connected threshold
+  exceedances, ranks coherent regions, and emits provenance with an explicit
+  unverified status.
+- Added three tests covering coherent-region ranking, invalid pixels and alignment
+  errors. The full suite passes (34 tests). Ruff is clean after one nested-condition
+  fix.
+- This is an analyst queue, not an automated accusation. Missing AIS and an image
+  change are discrepancies requiring corroboration and human review.
+- Each lead now includes a pixel bounding box. Geographic bounds remain a deliberate
+  next integration step because they must be calculated from the raster transform.
+- Added docs/ideas/border-triage.md with the product customer, competitor boundary,
+  MVP pipeline, model limitations and demo narrative.
+- After integrating the Sentinel pair loader from PR 17, checked that numeric
+  NoData is masked and different CRSs are rejected by the CLI. The ranking uses
+  measured pixel count and mean change. It has no calibrated probability.

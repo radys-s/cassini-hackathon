@@ -1,5 +1,12 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
 import numpy as np
 import pytest
+import rasterio
+from rasterio.transform import from_origin
 
 from cassini.triage import rank_changes
 
@@ -30,15 +37,18 @@ def test_ranks_connected_change_and_preserves_provenance():
 def test_invalid_pixels_are_ignored():
     before = np.ones((2, 2))
     after = np.full((2, 2), np.nan)
-    assert rank_changes(
-        before,
-        after,
-        before_timestamp="a",
-        after_timestamp="b",
-        source="test",
-        spatial_resolution_m=10,
-        threshold=0.1,
-    ) == []
+    assert (
+        rank_changes(
+            before,
+            after,
+            before_timestamp="a",
+            after_timestamp="b",
+            source="test",
+            spatial_resolution_m=10,
+            threshold=0.1,
+        )
+        == []
+    )
 
 
 def test_requires_aligned_2d_arrays():
@@ -52,3 +62,55 @@ def test_requires_aligned_2d_arrays():
             spatial_resolution_m=10,
             threshold=1,
         )
+
+
+def test_cli_masks_numeric_nodata_and_rejects_mismatched_crs(tmp_path):
+    before = tmp_path / "before.tif"
+    after = tmp_path / "after.tif"
+    output = tmp_path / "leads.json"
+    profile = {
+        "driver": "GTiff",
+        "width": 2,
+        "height": 2,
+        "count": 1,
+        "dtype": "int16",
+        "nodata": -9999,
+        "transform": from_origin(400000, 5600000, 10, 10),
+    }
+    with rasterio.open(before, "w", crs="EPSG:32633", **profile) as dataset:
+        dataset.write(np.full((2, 2), 100, dtype=np.int16), 1)
+
+    script = Path(__file__).resolve().parents[1] / "scripts" / "border_triage.py"
+    command = [
+        sys.executable,
+        str(script),
+        str(before),
+        str(after),
+        "--source",
+        "synthetic test",
+        "--before-date",
+        "2021-07-24",
+        "--after-date",
+        "2024-07-23",
+        "--resolution",
+        "10",
+        "--threshold",
+        "20",
+        "--min-pixels",
+        "1",
+        "--output",
+        str(output),
+    ]
+    pixels = np.array([[140, -9999], [100, 100]], dtype=np.int16)
+    with rasterio.open(after, "w", crs="EPSG:32633", **profile) as dataset:
+        dataset.write(pixels, 1)
+    subprocess.run(command, check=True, capture_output=True, text=True)
+    leads = json.loads(output.read_text(encoding="utf-8"))
+    assert len(leads) == 1
+    assert leads[0]["pixel_bounds"] == [0, 0, 1, 1]
+
+    with rasterio.open(after, "w", crs="EPSG:32634", **profile) as dataset:
+        dataset.write(pixels, 1)
+    invalid = subprocess.run(command, check=False, capture_output=True, text=True)
+    assert invalid.returncode == 2
+    assert "identical shape and georeferencing" in invalid.stderr

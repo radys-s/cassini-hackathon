@@ -3,19 +3,18 @@
 > The current state, rewritten (not appended) whenever it changes. History lives in
 > `docs/progress.md`. Pull before you edit, push right after, and touch only your rows.
 
-**Last update:** 2026-11-27 Fri ~21:00 · **Time left:** until Sun 29 Nov 15:00 (submission)
+**Last update:** 2026-11-28 Sat · **Time left:** until Sun 29 Nov 15:00 (submission)
 
 ## Decided
 - Environment: uv + Python 3.12, `src/cassini`, scripts for Sentinel, Maxar and FlyPix.
 - Git flow: `<name>/<topic>` branches → PR → `main` (`docs/workflow.md`).
 
-## To decide now (team, Friday evening)
-1. **Challenge + idea.** Recommendation: **A, damage-aware routing for responders and
-   hospitals (challenge 2)**, see `docs/challenges.md`.
-2. **Roles** (at least 1 business + 1 technical, which the rules require) and the
-   **team coordinator** for TAIKAI.
-3. Frontend: a static web map (MapLibre) or Streamlit? Recommendation: Streamlit if
-   nobody does frontend; MapLibre if someone does.
+## Product decision
+1. **Challenge + idea.** Challenge **3**, with an analyst-facing EO change-triage
+   prototype for historical border and infrastructure leads. Leads are unverified
+   observations for human review, never a crime determination.
+2. **Frontend:** pending team choice. The current CLI emits an analyst queue that a
+   map can consume.
 
 ## Must do (owners)
 | # | Task | Owner | State |

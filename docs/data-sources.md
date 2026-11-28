@@ -83,7 +83,6 @@ Sentinel cheat sheet:
 | Polish National Register of Boundaries (PRG) | [GUGiK national register](https://www.geoportal.gov.pl/en/data/national-register-of-boundaries/) | Official public geodata, credit GUGiK / PRG | Nysa municipality (1607053) and county (1607) warning-footprint comparison | Samko |
 | GHS-POP R2023A 100 m | [European Commission JRC population grid](https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php) | European Union, reuse with source acknowledgment | R4_C20, 2020 and 2025 residential-population sensitivity checks | Samko |
 | Copernicus Global Flood Monitoring | [EODC GFM STAC](https://stac.eodc.eu/api/v1/collections/GFM) | [Copernicus terms](https://global-flood.emergency.copernicus.eu/terms-of-service/) | 20 m Sentinel-1 flood and NoData checks for Nysa, 15–18 September 2024 | Samko |
-
 ## Sentinel-2 before/after pairs (`scripts/s2_pair.py`)
 
 - **What:** Sentinel-2 L2A surface reflectance, bands red (B04), green (B03), blue (B02),

@@ -80,7 +80,9 @@ def rank_changes(
         or threshold <= 0
         or min_pixels < 1
     ):
-        raise ValueError("resolution and threshold must be finite and positive, min_pixels positive")
+        raise ValueError(
+            "resolution and threshold must be finite and positive, min_pixels positive"
+        )
     valid = np.isfinite(before) & np.isfinite(after)
     change = np.abs(after.astype(float) - before.astype(float))
     mask = valid & (change >= threshold)

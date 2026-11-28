@@ -26,7 +26,9 @@ parser.add_argument("--source", required=True)
 parser.add_argument("--before-date", required=True)
 parser.add_argument("--after-date", required=True)
 parser.add_argument("--resolution", type=float, required=True, help="pixel size in metres")
-parser.add_argument("--threshold", type=float, required=True, help="absolute change in raster units")
+parser.add_argument(
+    "--threshold", type=float, required=True, help="absolute change in raster units"
+)
 parser.add_argument("--min-pixels", type=int, default=4)
 parser.add_argument("--output", type=Path, default=Path("data/change-leads.json"))
 args = parser.parse_args()
