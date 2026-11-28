@@ -99,6 +99,47 @@ def evaluate(prepared, s_lat, s_lon, s_axis, is_land, source: str | None = None)
     return row
 
 
+def scene(prepared, s_lat, s_lon, s_axis, line, source: str, keep: int = 10) -> dict:
+    """What an exercise screen needs for one planted slick: the line and, for the best
+    `keep` ships, the part of the drifted track near the slick. Ships are labelled A, B, ...
+    in ranked order; no identity is written."""
+    near = {v["mmsi"]: v for v in pl.near_box(prepared, s_lat, s_lon)}
+    ranked = rank(list(near.values()), s_lat, s_lon, s_axis)
+    lo_lat, hi_lat = s_lat.min() - 0.12, s_lat.max() + 0.12
+    lo_lon, hi_lon = s_lon.min() - 0.2, s_lon.max() + 0.2
+    ships = []
+    for place, (mmsi, value) in enumerate(ranked[:keep]):
+        v = near[mmsi]
+        inside = (
+            (v["drifted_lat"] >= lo_lat)
+            & (v["drifted_lat"] <= hi_lat)
+            & (v["drifted_lon"] >= lo_lon)
+            & (v["drifted_lon"] <= hi_lon)
+            & (v["age_s"] >= 0)
+        )
+        idx = np.flatnonzero(inside)
+        idx = idx[:: max(1, idx.size // 60)]
+        ages = v["age_s"][inside] / 3600 if inside.any() else np.array([0.0])
+        ships.append(
+            {
+                "label": chr(ord("A") + place),
+                "score": round(value, 2),
+                "is_source": mmsi == source,
+                "type": v["ship_type"],
+                "passed_h_before": [round(float(ages.min()), 1), round(float(ages.max()), 1)],
+                "track": [
+                    [round(float(v["drifted_lon"][i]), 4), round(float(v["drifted_lat"][i]), 4)]
+                    for i in idx
+                ],
+            }
+        )
+    return {
+        "line": [[round(x, 4), round(y, 4)] for x, y in line],
+        "box": [round(float(b), 3) for b in (lo_lon, lo_lat, hi_lon, hi_lat)],
+        "ships": ships,
+    }
+
+
 def setup(date: str, t_image: float):
     out = ROOT / "data" / "slicks"
     tracks, _ = survey.load_tracks(date, out)
@@ -121,11 +162,13 @@ def image_times(date: str) -> list[str]:
     return sorted({i["slick_timestamp"] for i in items if (i["length"] or 0) >= pl.MIN_LENGTH_M})
 
 
-def planted_day(date: str) -> list[dict]:
-    """The same planted slicks as scripts/slick_planted.py (same seed and draw order)."""
+def planted_day(date: str, seed: int = pl.SEED, scenes: int = 0) -> list[dict]:
+    """Planted slicks drawn as in scripts/slick_planted.py (same draw order; with the
+    default seed, the same slicks). The first `scenes` slicks also carry what an exercise
+    screen needs to draw them."""
     t_image = datetime.fromisoformat(image_times(date)[-1]).replace(tzinfo=UTC).timestamp()
     window, prepared, forcing, is_land, t_from = setup(date, t_image)
-    rng = np.random.default_rng([pl.SEED, int(date.replace("-", ""))])
+    rng = np.random.default_rng([seed, int(date.replace("-", ""))])
     keys = sorted(window)
     rows, tries = [], 0
     while len(rows) < pl.PER_DAY and tries < pl.PER_DAY * 400:
@@ -150,14 +193,15 @@ def planted_day(date: str) -> list[dict]:
         ).all()
         if not inside or is_land(s_lat, s_lon).any():
             continue
-        rows.append(
-            {
-                "day": date,
-                "age_h": round(age_h, 2),
-                "length_km": round(length_m / 1000, 1),
-                **evaluate(prepared, s_lat, s_lon, s_axis, is_land, source),
-            }
-        )
+        row = {
+            "day": date,
+            "age_h": round(age_h, 2),
+            "length_km": round(length_m / 1000, 1),
+            **evaluate(prepared, s_lat, s_lon, s_axis, is_land, source),
+        }
+        if len(rows) < scenes:
+            row["scene"] = scene(prepared, s_lat, s_lon, s_axis, line, source)
+        rows.append(row)
     return rows
 
 
@@ -187,13 +231,19 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("mode", choices=("planted", "real"))
     ap.add_argument("dates", nargs="+")
+    ap.add_argument("--seed", type=int, default=pl.SEED, help="planted mode: random seed")
+    ap.add_argument("--scenes", type=int, default=0, help="planted mode: slicks to export")
     args = ap.parse_args()
+    tag = args.mode if args.seed == pl.SEED else f"{args.mode}-seed{args.seed}"
     for date in args.dates:
-        path = ROOT / "data" / "slicks" / f"lik-{args.mode}-{date}.json"
+        path = ROOT / "data" / "slicks" / f"lik-{tag}-{date}.json"
         if path.exists():
             print(f"{path.name} exists, skipped")
             continue
-        rows = planted_day(date) if args.mode == "planted" else real_day(date)
+        if args.mode == "planted":
+            rows = planted_day(date, args.seed, args.scenes)
+        else:
+            rows = real_day(date)
         path.write_text(json.dumps(rows, indent=1), encoding="utf-8")
         print(f"wrote {path.name}: {len(rows)} slicks")
 

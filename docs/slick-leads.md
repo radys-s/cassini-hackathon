@@ -398,3 +398,17 @@ another score, other waters or a better current product could do better. Evidenc
 does not depend on drift is not tested by it: a ship at the head of the slick in the same
 image, or a second observation. The planted test is optimistic (AIS on, error model
 correct) and validates no real detection.
+
+## Held-out simulation of the shortlist (protocol, written before the run, Sat 28 Nov ~12:55)
+
+The sharper ranking score cannot name one ship, but a ranked **shortlist** may still be
+useful: how often is the true ship among the first few? On the development slicks (seed 0)
+it was in the first 10 of a median 291 ships in 158 of 200 cases, and in 70 of 76 for
+slicks under four hours old. No parameter was tuned on them, but they were seen.
+
+Held-out check: the same five days, **seed 1** (new ships, ages, lengths and errors),
+`scripts/slick_likelihood.py planted <days> --seed 1`, score frozen at commit of this note.
+Reported: how often the true ship is in the top 1, 3, 5, 10 and 20, overall and for slicks
+under four hours old, with the median number of ships nearby. Labelled simulated,
+optimistic (AIS on, straight line, error model correct). The first three planted slicks of
+each day, whatever their outcome, are exported as exercise cases for the demo page.
