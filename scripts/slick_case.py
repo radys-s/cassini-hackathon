@@ -9,7 +9,9 @@ Cases: SkyTruth Cerulean detections in the box -2,56,32,72 from 2023 to 2025 who
 label contains "Vessel" (coincident, recent, old) and that carry a source vessel. One of
 them, 3474746 (Sentinel-1, 2024-01-23 17:20:18 UTC, Norwegian Sea), was reported publicly
 (SkyTruth blog, 6 October 2025). The reference answer is SkyTruth's attribution (their AIS
-matcher plus an analyst), not a court finding and not ground truth.
+matcher plus an analyst), not a court finding and not ground truth. Cerulean lists several
+candidate vessels per slick; the reference used here is its best-ranked vessel candidate
+only.
 
 The replay ranks every vessel the open Norwegian AIS shows near the slick in the 12 hours
 before the image with the two scorers frozen at commit 7988348 (coverage score and the
@@ -37,6 +39,7 @@ from cassini import drift_data, slick
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "slicks"
+SOURCES = "https://api.cerulean.skytruth.org/collections/public.source_plus/items"
 KYST = "https://kystdatahuset.kystverket.no/ws/api/ais/positions/within-bbox-time"
 CASES_BOX = "-2,56,32,72"
 CASES_PERIOD = "2023-01-01T00:00:00Z/2025-12-31T23:59:59Z"
@@ -154,6 +157,22 @@ def undrifted(tracks: dict[str, dict], t_image: float) -> list[dict]:
     return prepared
 
 
+def top_candidate(case_id: int) -> tuple[str | None, int]:
+    """SkyTruth's best-ranked vessel candidate for a slick, and how many vessel candidates
+    it lists. A slick's `source_type_1_ids` is a list of candidates, not one named ship;
+    the ranking of those candidates is in Cerulean's source collection."""
+    cache = OUT / f"case-{case_id}-sources.json"
+    if not cache.exists():
+        r = requests.get(SOURCES, params={"slick_id": case_id, "limit": 50}, timeout=120)
+        r.raise_for_status()
+        rows = [f["properties"] for f in r.json()["features"]]
+        keep = ("mmsi_or_structure_id", "source_type", "source_rank", "source_collated_score")
+        cache.write_text(json.dumps([{k: row.get(k) for k in keep} for row in rows]))
+    rows = [r for r in json.loads(cache.read_text()) if r["source_type"] == "VESSEL"]
+    rows.sort(key=lambda r: r["source_rank"])
+    return (str(rows[0]["mmsi_or_structure_id"]) if rows else None), len(rows)
+
+
 def run_case(item: dict, lik, survey, drift_on: bool = True) -> dict:
     case_id = item["id"]
     saved = OUT / (f"case-{case_id}.json" if drift_on else f"case-{case_id}-nodrift.json")
@@ -205,8 +224,9 @@ def run_case(item: dict, lik, survey, drift_on: bool = True) -> dict:
                 }
             )
 
-    # Only now: what SkyTruth's analysts recorded as the source.
-    reported = [str(v) for v in (item.get("source_type_1_ids") or [])]
+    # Only now: SkyTruth's best-ranked vessel candidate for this slick.
+    best, listed = top_candidate(case_id)
+    reported = [best] if best else []
     lik_order = [m for m, v in by_likelihood if v > 0]
     cov_order = [v["mmsi"] for v in by_coverage if v["coverage"] > 0]
     ranks_lik = [r for r in (place_of(lik_order, m) for m in reported) if r]
@@ -234,12 +254,24 @@ def run_case(item: dict, lik, survey, drift_on: bool = True) -> dict:
             for v in by_coverage[:10]
         ],
         "coverage_strong": sum(v["coverage"] >= STRONG for v in by_coverage),
-        "reported_sources": len(reported),
+        "skytruth_vessel_candidates": listed,
         "reported_in_ais": any(m in tracks for m in reported),
         "reported_rank_likelihood": min(ranks_lik) if ranks_lik else None,
         "reported_rank_coverage": min(ranks_cov) if ranks_cov else None,
         "controls": controls,
     }
+    if near and reported:
+        # What the page draws: the slick and the ten best-ranked drifted tracks, labelled
+        # A, B, ... in ranked order. Built after the ranking; no identity is written.
+        flat = [point for line in lines for point in line]
+        picture = lik.scene(prepared, s_lat, s_lon, s_axis, flat, reported[0])
+        for ship in picture["ships"]:
+            ship["is_source"] = False
+        for place, (mmsi, _) in enumerate(by_likelihood[: len(picture["ships"])]):
+            picture["ships"][place]["is_source"] = mmsi in reported
+        picture["lines"] = [[[round(x, 4), round(y, 4)] for x, y in line] for line in lines]
+        del picture["line"]
+        result["scene"] = picture
     saved.write_text(json.dumps(result, indent=1), encoding="utf-8")
     return result
 

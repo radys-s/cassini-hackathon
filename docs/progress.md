@@ -287,3 +287,10 @@ worked and what didn't, next step.
   the ground; the rules (100 m shore buffer, 500 m streak rule, three-pixel position
   test) were set after looking at these four images, so the numbers are descriptive, not
   a held-out test; one region. Screenshot: `docs/assets/port-sweep.jpg`.
+- **Real cases** tab and `scripts/slick_case.py` (3 tests): blind replay of the 55
+  analyst-labelled vessel slicks around Norway with open Norwegian AIS. 19 could be
+  ranked; SkyTruth's best-ranked vessel candidate is in the open AIS in 14, ranked first
+  by us in 11 and in the first three in 13 (run without the drift step; the with-drift run
+  is owed). An earlier count ("14 of 17") scored against any listed candidate and was
+  withdrawn. Details and limits: `docs/slick-leads.md`, last section. New data source
+  recorded below in `docs/data-sources.md`. Screenshot: `docs/assets/real-cases.jpg`.

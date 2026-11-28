@@ -497,6 +497,70 @@ def sweep_module() -> dict | None:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def cases_module() -> dict | None:
+    """Blind replay of slicks whose source SkyTruth's analysts named
+    (scripts/slick_case.py). Uses the registered with-drift results when every case has
+    one, otherwise the declared no-drift run."""
+    folder = ROOT / "data" / "slicks"
+    plain = {f.stem: f for f in folder.glob("case-*.json") if f.stem.count("-") == 1}
+    nodrift = {f.stem[: -len("-nodrift")]: f for f in folder.glob("case-*-nodrift.json")}
+    if not nodrift and not plain:
+        print("real cases module left out: run scripts/slick_case.py")
+        return None
+    drift_on = bool(plain) and set(nodrift) <= set(plain)
+    files = plain if drift_on else nodrift
+    rows = [json.loads(f.read_text(encoding="utf-8")) for _, f in sorted(files.items())]
+    rows.sort(key=lambda r: r["image_utc"])
+    ranked = [r for r in rows if r["vessels_within_reach"] > 0]
+
+    def first(items: list[dict], k: int) -> int:
+        return sum((r["reported_rank_likelihood"] or 99) <= k for r in items)
+
+    crowded = [r for r in ranked if r["vessels_within_reach"] >= 10]
+    controls = [c for r in ranked for c in r["controls"]]
+    return {
+        "drift_applied": drift_on,
+        "total": len(rows),
+        "no_ais": sum(r["vessels_in_fetch"] == 0 for r in rows),
+        "none_in_reach": sum(
+            r["vessels_in_fetch"] > 0 and r["vessels_within_reach"] == 0 for r in rows
+        ),
+        "ranked": len(ranked),
+        "named_in_ais": sum(r["reported_in_ais"] for r in ranked),
+        "top1": first(ranked, 1),
+        "top3": first(ranked, 3),
+        "crowded": len(crowded),
+        "crowded_top1": first(crowded, 1),
+        "crowded_median": float(np.median([r["vessels_within_reach"] for r in crowded]))
+        if crowded
+        else 0,
+        "most_vessels": max((r["vessels_within_reach"] for r in ranked), default=0),
+        "coincident": sum(r["skytruth_label"] == "Vessel, coincident" for r in ranked),
+        "controls": len(controls),
+        "controls_strong": sum(c["best_coverage"] >= 0.8 for c in controls),
+        "real_strong": sum(r["coverage_strong"] > 0 for r in ranked),
+        "beats_controls": sum(
+            bool(r["likelihood_top"])
+            and r["likelihood_top"][0]["score"] > max(c["top"] for c in r["controls"])
+            for r in ranked
+        ),
+        "cases": [
+            {
+                "id": r["case"],
+                "image_utc": r["image_utc"],
+                "length_km": r["length_km"],
+                "label": r["skytruth_label"],
+                "vessels": r["vessels_within_reach"],
+                "named_in_ais": r["reported_in_ais"],
+                "rank": r["reported_rank_likelihood"],
+                **r["scene"],
+            }
+            for r in ranked
+            if "scene" in r
+        ],
+    }
+
+
 def zone_module() -> dict | None:
     """Area screening near a protected zone. Numbers from scripts/mpa_grid_review.py."""
     picture = ROOT / "docs" / "assets" / "galapagos-boundary-review.png"
@@ -539,6 +603,7 @@ def main() -> None:
         "pooled": pooled_summary(),
         "exercise": exercise_module(),
         "port": port_module(),
+        "cases": cases_module(),
         "sweep": sweep_module(),
         "zone": zone_module(),
     }

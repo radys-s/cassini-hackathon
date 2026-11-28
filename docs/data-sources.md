@@ -164,3 +164,15 @@ Sentinel cheat sheet:
   data (2024).
 - Ship positions: Danish Maritime Authority historical AIS (see above), vessels shown as
   pseudonyms with length and type only.
+
+## Norwegian open AIS (Kystdatahuset)
+
+- **What:** historical AIS positions in Norwegian waters from 2016, Norwegian Coastal
+  Administration (Kystverket), open API without login:
+  `https://kystdatahuset.kystverket.no/ws/api/ais/positions/within-bbox-time`.
+- **Licence:** Norwegian Licence for Open Government Data (NLOD); credit Kystverket.
+  Check the terms on kystdatahuset.no before any reuse beyond the hackathon.
+- **Used by:** `scripts/slick_case.py`. Vessel identities stay in `data/` (git-ignored).
+- **Also used there:** Cerulean's source collection
+  (`https://api.cerulean.skytruth.org/collections/public.source_plus/items`) for the rank
+  of each candidate vessel; candidates are never written to outputs.
