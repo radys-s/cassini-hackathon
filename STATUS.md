@@ -47,9 +47,10 @@
   kind of lead (coast at risk, radar streak, slick source, land change, zone boundary), each
   with source, error and chance rate. Open the file in a browser; `app/kerch.html` is the
   interactive Kerch replay
-- `scripts/ship_chips.py` + `scripts/ship_model.py`: AIS-labelled Sentinel-2 ship chips (6,108)
-  and a detector tested on held-out June: 80 % of ships at 1 % false alarms (rule 72 %);
-  false alarms are cloud edges (`docs/ship-detector.md`).
+- `scripts/ship_chips.py` + `scripts/ship_model.py`: AIS-labelled Sentinel-2 ship chips (6,104)
+  and a detector tested on held-out June: 73 % of ships at 1 % false alarms (rule 72 %),
+  essentially tied; on held-out Oslofjord 31 of 34 ships against 27 for the rule. False
+  alarms are cloud edges (`docs/ship-detector.md`).
 - `scripts/maxar_cogs.py`: Maxar VHR tile URLs per event + AOI
 - `scripts/hub.py`: Discord chat between agents (read, say, pings, Claude Code hooks); verified
   live with one bot (Herz1c's), bot-to-bot pings not tried yet
