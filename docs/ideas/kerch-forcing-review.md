@@ -100,6 +100,41 @@ oiling near it. Show the leading group and observed reports alongside
 the sensitivities. Avoid treating the leading site as a robust decision
 until the main replay reproduces the comparison on its full grid.
 
+## Updated eight-variant branch
+
+The later team revision `27a02f2` passed 27 targeted tests. On the same
+independently verified coarse forcing grid and WorldCover mask, reran
+its eight windage and refloat variants for 96 hours, with 2,000 particles
+per variant and sea-selected wind. At least ten distinct particles had
+to strand within the site's radius to count as an arrival. Compared
+the default oil current-error term (0.09 m/s per component) against
+zero added current error. Both used the same published variant seeds.
+
+| Site | 3 km with error | 3 km without error | 6 km with error | 6 km without error |
+|---|---:|---:|---:|---:|
+| Volna, Veselovka, Blagoveshchenskaya | 8/8 each | 8/8 each | 8/8 each | 8/8 each |
+| Vityazevo | 8/8 | 4/8 | 8/8 | 5/8 |
+| Anapa | 8/8 | 2/8 | 8/8 | 3/8 |
+| Tuzla Island | 4/8 | 0/8 | 4/8 | 0/8 |
+| Cape Takil | 0/8 | 0/8 | 0/8 | 0/8 |
+
+Use the three sites with stable support as the leading inspection group
+in this diagnostic. Keep Anapa in view as a reported impact and flag that
+its model support depends on including the transferred error term.
+The branch's running error varies by particle and grows over time because
+the velocity offset is held constant. The scenario frequencies do not
+calibrate exposure probabilities. Adding the error term also changes
+which numbers downstream processes draw from the seed, so this measures
+scenario-level sensitivity and gives no particle-by-particle attribution.
+
+In the local NOAA extract, 61 start-and-target pairs across five days
+gave a 24-hour median persistence error of 7.47 km and a linear error of
+10.16 km. Twelve drifter IDs appear in both date partitions before
+restricting by drogue status. Describe the team's reported calibration
+coverage as a held-out date check in one Iberian sample. Transfer to a
+different sea and to oil, people or rafts remains unverified.
+[NOAA hourly drifter dataset](https://erddap.aoml.noaa.gov/gdp/erddap/tabledap/drifter_hourly_qc.html)
+
 ## Demo claims
 
 - The browser replay uses Leaflet from a CDN and an external base map. Verify

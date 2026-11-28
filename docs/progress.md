@@ -148,3 +148,7 @@ worked and what didn't, next step.
   from third to first at the 6 km match radius when using WorldCover.
   The 3 km WorldCover rank also changed with wind selection. Recorded the
   offshore data access path and the miss at reported Anapa.
+- Re-ran the updated eight-variant branch with sea-selected winds and
+  WorldCover. On the independent grid, Anapa met the 6 km threshold in
+  eight variants with the added current-error term and three without it.
+  All 27 targeted tests passed.
