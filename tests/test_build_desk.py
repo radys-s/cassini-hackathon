@@ -108,6 +108,7 @@ def test_with_variants_joins_by_key_after_pairing_the_sailed_tracks(tmp_path, mo
         "top_keys": [],
     }
     assert out["variants"]["current"]["gap_km"] == "0.4"
+    assert out["forcing"] == "smoc"
 
 
 def test_with_variants_leaves_a_case_without_a_file_alone(tmp_path, monkeypatch):

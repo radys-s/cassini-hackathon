@@ -91,6 +91,13 @@ Sentinel cheat sheet:
   credit Open-Meteo and "Generated using E.U. Copernicus Marine Service Information".
 - **Wind at 10 m:** ECMWF reanalysis through the Open-Meteo Archive API
   (`https://archive-api.open-meteo.com/v1/archive`, `cell_selection=sea`). No key. CC BY 4.0.
+- **Second source, used where the Open-Meteo daily quota ran out** (`cassini.forcing_open`,
+  `scripts/slick_drift_variants.py --open`): surface current from HYCOM, the US Navy global
+  ocean model (GOFS 3.1 GLBy0.08 expt_93.0 to 4 Sep 2024, ESPC-D-V02 after), through
+  `https://ncss.hycom.org/thredds/ncss`; 10 m wind from NOAA NCEP GFS 0.5 degree through
+  NOAA CoastWatch ERDDAP (`NCEP_Global_Best`). No key. US government work, public domain;
+  credit HYCOM Consortium and NOAA/NCEP. Not EU data: each case on the page names which
+  forcing it used.
 - **Coastline:** ESA WorldCover 2021 v200 (10 m, from Sentinel-1 and Sentinel-2) via the
   Microsoft Planetary Computer collection `esa-worldcover`. CC BY 4.0, credit
   "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021)".

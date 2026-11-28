@@ -742,7 +742,8 @@ def with_variants(case: dict) -> dict:
     f = ROOT / "data" / "slicks" / "drift-variants" / f"case-{case['id']}.json"
     if not f.exists():
         return case
-    variants = json.loads(f.read_text(encoding="utf-8"))["variants"]
+    doc = json.loads(f.read_text(encoding="utf-8"))
+    variants = doc["variants"]
     if "none" not in variants:
         return case
     base = variants["none"]["ships"]
@@ -775,7 +776,9 @@ def with_variants(case: dict) -> dict:
                 "reference_rank": _span([v.get("reference_rank") for v in have]),
                 "top_keys": sorted({v["top_key"] for v in have if v.get("top_key")}),
             }
-    return {**case, "ships": ships, "variants": shown}
+    # Which current and wind data the modelled lines used; the page names it.
+    forcing = "hycom" if "HYCOM" in doc.get("forcing", "") else "smoc"
+    return {**case, "ships": ships, "variants": shown, "forcing": forcing}
 
 
 def atlas(look: dict) -> dict | None:

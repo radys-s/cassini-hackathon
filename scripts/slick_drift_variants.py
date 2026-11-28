@@ -3,6 +3,7 @@
     uv run scripts/slick_drift_variants.py            # every slick the map view shows
     uv run scripts/slick_drift_variants.py 3474746    # one detection
     uv run scripts/slick_drift_variants.py --cached   # only cases whose forcing is cached
+    uv run scripts/slick_drift_variants.py --open     # forcing from HYCOM and NOAA GFS
 
 For each slick the same ships are prepared six ways, all fixed in advance:
   none     the track as sailed
@@ -19,7 +20,9 @@ depend on the drift assumption. The numbers on the page stay those of the "none"
 
 Forcing: surface current (Copernicus Marine SMOC) and 10 m wind via Open-Meteo, cached
 per case in data/slicks/case-<id>-forcing.json; a case without cached forcing is fetched
-(quota permitting) or skipped. Output: data/slicks/drift-variants/case-<id>.json.
+(quota permitting) or skipped. With --open the forcing is HYCOM surface current and NOAA
+GFS wind instead (cassini.forcing_open; no quota), cached as forcing-open-<id>.npz next to
+the output. Each output file names the forcing it used. Output: data/slicks/drift-variants/case-<id>.json.
 No vessel identity is written.
 """
 
@@ -34,7 +37,7 @@ from pathlib import Path
 import numpy as np
 import requests
 
-from cassini import drift, drift_data, slick
+from cassini import drift, drift_data, forcing_open, slick
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "slicks"
@@ -127,6 +130,7 @@ def main() -> None:
     case, lik = _load("slick_case"), _load("slick_likelihood")
     only = {a for a in sys.argv[1:] if a.isdigit()}
     cached_only = "--cached" in sys.argv
+    open_sources = "--open" in sys.argv
     TARGET.mkdir(parents=True, exist_ok=True)
     for path in sorted(displayed()):
         result = json.loads(path.read_text(encoding="utf-8"))
@@ -149,20 +153,26 @@ def main() -> None:
             continue
         day = datetime.fromisoformat(result["image_utc"]).date()
         try:
-            forcing = drift_data.fetch_forcing(
-                tuple(result["box"]),
-                (day - timedelta(days=1)).isoformat(),
-                day.isoformat(),
-                step_deg=0.2,
-                cache=cache,
-                wind_url=drift_data.RECENT_WIND_URL if fresh else drift_data.ARCHIVE_URL,
+            forcing = (
+                forcing_open.fetch_forcing(
+                    tuple(result["box"]), day, cache=TARGET / f"forcing-open-{case_id}.npz"
+                )
+                if open_sources
+                else drift_data.fetch_forcing(
+                    tuple(result["box"]),
+                    (day - timedelta(days=1)).isoformat(),
+                    day.isoformat(),
+                    step_deg=0.2,
+                    cache=cache,
+                    wind_url=drift_data.RECENT_WIND_URL if fresh else drift_data.ARCHIVE_URL,
+                )
             )
         except (requests.RequestException, ValueError, KeyError) as error:
             print(f"{case_id}: no forcing ({type(error).__name__}), skipped", flush=True)
             continue
         reference = None if fresh else case.top_candidate(case_id)[0]
         found = variants(result, tracks, forcing, reference, case, lik)
-        doc = {"case": case_id, "forcing": drift_data.SOURCE, "variants": found}
+        doc = {"case": case_id, "forcing": forcing.source, "variants": found}
         target.write_text(json.dumps(doc), encoding="utf-8")
         print(case_id, {k: (v["reference_rank"], v["top_key"], v["mean_gap_km"]) for k, v in found.items()},
               flush=True)  # fmt: skip
