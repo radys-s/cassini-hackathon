@@ -62,8 +62,8 @@
   /* markers */
   .mk { width: 34px; height: 34px; border-radius: 50%; background: rgba(40,42,45,.78); backdrop-filter: blur(6px);
     border: 1.5px solid rgba(255,255,255,.55); display: grid; place-items: center; color: #fff; cursor: pointer;
-    transition: transform .15s, background .15s; position: relative; }
-  .mk:hover, .mk.on { transform: scale(1.12); background: #fff; color: var(--ink); }
+    transition: background .15s; position: absolute; }
+  .mk:hover, .mk.on { background: #fff; color: var(--ink); }
   .mk svg { width: 16px; height: 16px; }
   .mk b { position: absolute; right: -6px; top: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px;
     background: var(--accent); color: var(--accent-ink); font-size: 10.5px; font-weight: 700; display: grid; place-items: center; }
