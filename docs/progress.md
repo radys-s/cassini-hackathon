@@ -319,3 +319,15 @@ worked and what didn't, next step.
 - **Inspection queue** on the Port sweep tab: objects without an AIS report, largest
   first, each with a 400 m crop. Ranked by size only. Screenshots:
   `docs/assets/port-queue.jpg`, `docs/assets/port-sweep-oslo.jpg`.
+- **Fishing cases** (`scripts/gfw_cases.py`, 5 tests, tab on `app/index.html`): six
+  adjudicated cases against Global Fishing Watch's open event feed. Windows and one
+  expected GFW tag per case were posted before querying for A to D (E Rockall and F Dogger
+  Bank had been seen). Tagged events in 4 of 6 (3 of the 4 blind ones): B The Canyons
+  (4 of 18 events, 16 to 26 Jan 2024), C Offshore Brighton (3 of 3, 1 to 2 Apr 2024),
+  D Irish 12 nm (3 of 41, all on 28 May 2021, the date in the charge, found independently
+  by a teammate), E Rockall (10 of 10). Misses: A Wester Ross (no events), F Dogger Bank
+  (events elsewhere). Base rate in the same period and area: the same tag is carried by
+  27 of 49 vessels (B), 29 of 103 (C), 11 of 61 (D; 8 of the 11 are Irish-flagged) and
+  10 of 10 (E), so the generic tag does not single the vessel out. The boxes for B, C, D
+  were drawn after the replay (descriptive). Identities are in a git-ignored local file;
+  outputs carry none. Screenshot: `docs/assets/fishing-cases.jpg`.

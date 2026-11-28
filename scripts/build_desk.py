@@ -574,6 +574,15 @@ def cases_module() -> dict | None:
     }
 
 
+def fishing_cases_module() -> dict | None:
+    """Adjudicated fishing cases against GFW's event feed (scripts/gfw_cases.py)."""
+    path = ROOT / "data" / "gfw" / "cases.json"
+    if not path.exists():
+        print("fishing cases module left out: run scripts/gfw_cases.py")
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def zone_module() -> dict | None:
     """Area screening near a protected zone. Numbers from scripts/mpa_grid_review.py."""
     picture = ROOT / "docs" / "assets" / "galapagos-boundary-review.png"
@@ -616,6 +625,7 @@ def main() -> None:
         "pooled": pooled_summary(),
         "exercise": exercise_module(),
         "port": port_module(),
+        "fishing": fishing_cases_module(),
         "cases": cases_module(),
         "sweep": sweep_module(),
         "zone": zone_module(),

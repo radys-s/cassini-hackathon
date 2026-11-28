@@ -180,6 +180,7 @@
   <button class="chip ctl" id="tab-exercise" aria-pressed="false">Exercise (simulated)</button>
   <button class="chip ctl" id="tab-sweep" aria-pressed="false">Port sweep</button>
   <button class="chip ctl" id="tab-port" aria-pressed="false">Port call check</button>
+  <button class="chip ctl" id="tab-fcases" aria-pressed="false">Fishing cases</button>
   <button class="chip ctl" id="tab-zone" aria-pressed="false">Fishing near a zone</button>
   <span class="spacer"></span>
   <a class="chip ctl" href="rockall.html">Fishing case review &rarr;</a>
@@ -288,6 +289,17 @@
     whether something is there. Real data, one berth, every clear pass on the days we hold AIS for.</p>
   <div class="passes" id="port-passes"></div>
   <div class="pooled" id="port-notes"></div>
+</main>
+
+<main id="fcases" hidden>
+  <h2>Fishing cases: does the open feed hold a dated record of what a court later found?</h2>
+  <p class="lede">Six cases decided by a court or closed with a guilty plea. For each one we asked Global Fishing
+    Watch's open event feed for that vessel in the stated period, and checked one tag that we wrote down
+    before querying. Then the same tag for every other vessel fishing nearby, to see whether it singles anyone out.</p>
+  <table class="rank" style="max-width:none;width:100%"><thead><tr><th>Case</th><th>Period</th>
+    <th>Outcome (public record)</th><th>Open feed</th><th>Tag checked</th><th>Same tag nearby</th></tr></thead>
+    <tbody id="fc-rows"></tbody></table>
+  <div class="pooled" style="margin-top:20px" id="fc-notes"></div>
 </main>
 
 <main id="zone" hidden>
@@ -735,6 +747,41 @@ function renderCases() {
       Kystdatahuset open data.</p>`;
 }
 
+function renderFishing() {
+  const F = D.fishing;
+  if (!F || !F.cases.length) { $('tab-fcases').hidden = true; return; }
+  const tagName = {mpa: 'GFW marine-protected-area tag', eez12Nm: 'GFW 12 nm tag',
+    authorisation: 'GFW "no matching public authorisation"', 'closure cells': 'position inside the closed cells'};
+  const cls = r => r === 'tagged events' ? 'ok' : r === 'no events' ? 'none' : 'unk';
+  $('fc-rows').innerHTML = F.cases.map(c => {
+    const s = F.screens[c.key];
+    const span = c.events.filter(e => e.tagged).map(e => e.start.slice(0, 10));
+    const when = span.length ? ` (${niceDay(span[0])}${span[span.length - 1] !== span[0] ? ' to ' + niceDay(span[span.length - 1]) : ''})` : '';
+    return `<tr><td><b>${c.key}</b> ${c.title}${c.seen_before ? ' <span class="id">(seen before the protocol)</span>' : ''}</td>
+      <td>${c.period}</td><td>${c.outcome} <a href="${c.source}" target="_blank" rel="noopener">source</a></td>
+      <td><span class="pass"><span class="v ${cls(c.result)}">${c.result}</span></span><br>
+        ${c.events.length} events, ${c.events_tagged} tagged${when}</td>
+      <td>${tagName[c.expect]}</td>
+      <td>${s ? `${s.vessels_tagged} of ${s.vessels} vessels` : 'not screened'}</td></tr>`; }).join('');
+  const hit = F.cases.filter(c => c.result === 'tagged events').length;
+  const fresh = F.cases.filter(c => !c.seen_before);
+  const freshHit = fresh.filter(c => c.result === 'tagged events').length;
+  $('fc-notes').innerHTML = `<h3>${hit} of ${F.cases.length} cases have tagged events in the open feed
+      (${freshHit} of the ${fresh.length} tested blind)</h3>
+    <p>What that shows: for those cases a free, public feed already held a dated position record of the vessel
+      fishing at the place and time the authority later proved. In case D the three tagged events all fall on
+      28 May 2021, the date named in the charge, found independently of our query.</p>
+    <p>What it does not show: the tag does not single the vessel out. In the same period and area the same tag is
+      carried by the share of vessels in the last column, in one case by every vessel. A protected-area tag is not
+      a closure, and a missing public authorisation is often a gap in the public register. The feed retrieves the
+      record; the specific rule (the byelaw's polygon, the gear, the flag) has to do the rest, and two cases
+      (${F.cases.filter(c => c.result !== 'tagged events').map(c => c.key).join(', ')}) are not in the feed at all or not at the place.</p>
+    <p>The base-rate areas for B, C and D were drawn around the tagged positions after the replay, so those shares
+      are descriptive. Tags are Global Fishing Watch's own classification from an event's mean position, not our
+      boundary test and not a legal finding. Vessels are not named here; each source link is the authority's own
+      release. Powered by Global Fishing Watch.</p>`;
+}
+
 function show(which) {
   $('slick').hidden = which !== 'slick'; $('zone').hidden = which !== 'zone';
   $('exercise').hidden = which !== 'exercise';
@@ -747,9 +794,13 @@ function show(which) {
   $('tab-exercise').setAttribute('aria-pressed', which === 'exercise');
   $('tab-slick').setAttribute('aria-pressed', which === 'slick');
   $('tab-zone').setAttribute('aria-pressed', which === 'zone');
+  $('fcases').hidden = which !== 'fcases';
+  $('tab-fcases').setAttribute('aria-pressed', which === 'fcases');
 }
 $('tab-slick').onclick = () => show('slick');
 $('tab-zone').onclick = () => show('zone');
+$('tab-fcases').onclick = () => show('fcases');
+renderFishing();
 $('tab-exercise').onclick = () => show('exercise');
 $('tab-port').onclick = () => show('port');
 $('tab-cases').onclick = () => show('cases');

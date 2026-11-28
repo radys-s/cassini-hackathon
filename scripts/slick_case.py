@@ -4,6 +4,7 @@ rank the same ship?
     uv run scripts/slick_case.py            # every analyst-labelled vessel slick
     uv run scripts/slick_case.py 3474746    # one detection
     uv run scripts/slick_case.py --no-drift # same, tracks left where the ships sailed
+    uv run scripts/slick_case.py --us --no-drift  # 2023 cases in US waters, NOAA AIS
 
 Cases: SkyTruth Cerulean detections in the box -2,56,32,72 from 2023 to 2025 whose analyst
 label contains "Vessel" (coincident, recent, old) and that carry a source vessel. One of
@@ -26,9 +27,12 @@ vessels.
 
 from __future__ import annotations
 
+import csv
 import importlib.util
+import io
 import json
 import sys
+import zipfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -43,6 +47,8 @@ SOURCES = "https://api.cerulean.skytruth.org/collections/public.source_plus/item
 KYST = "https://kystdatahuset.kystverket.no/ws/api/ais/positions/within-bbox-time"
 CASES_BOX = "-2,56,32,72"
 CASES_PERIOD = "2023-01-01T00:00:00Z/2025-12-31T23:59:59Z"
+NOAA = "https://coast.noaa.gov/htdata/CMSP/AISDataHandler"
+US_BOXES = ((-98.0, 18.0, -65.0, 46.0), (-130.0, 30.0, -116.0, 49.0))
 REFERENCE = "cerulean best-ranked vessel candidate"  # what a hit is scored against
 VESSEL_CLASSES = (5, 6, 7, 8)  # Vessel; Vessel, old; Vessel, recent; Vessel, coincident
 LOOKBACK_H = 12.0
@@ -107,6 +113,75 @@ def fetch_ais(box: tuple, t_from: float, t_to: float, cache: Path) -> list[list]
         start = stop
     cache.write_text(json.dumps(rows), encoding="utf-8")
     return rows
+
+
+def fetch_noaa(box: tuple, t_from: float, t_to: float, cache: Path) -> list[list]:
+    """The same rows as fetch_ais, from NOAA MarineCadastre's daily file for US waters
+    (one file per UTC day; the look-back must not cross midnight)."""
+    if cache.exists():
+        return json.loads(cache.read_text(encoding="utf-8"))
+    day = datetime.fromtimestamp(t_to, UTC)
+    if datetime.fromtimestamp(t_from, UTC).date() != day.date():
+        raise ValueError("look-back crosses midnight: two NOAA files would be needed")
+    name = f"AIS_{day:%Y_%m_%d}.zip"
+    local = ROOT / "data" / "ais" / "noaa" / name
+    if not local.exists():
+        local.parent.mkdir(parents=True, exist_ok=True)
+        with requests.get(f"{NOAA}/{day:%Y}/{name}", stream=True, timeout=600) as r:
+            r.raise_for_status()
+            part = local.with_suffix(".part")
+            with part.open("wb") as out:
+                for chunk in r.iter_content(1 << 20):
+                    out.write(chunk)
+            part.replace(local)
+    start, stop = (
+        datetime.fromtimestamp(t, UTC).strftime("%Y-%m-%dT%H:%M:%S") for t in (t_from, t_to)
+    )
+    rows = []
+    with zipfile.ZipFile(local) as archive, archive.open(archive.namelist()[0]) as raw:
+        for row in csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8", errors="replace")):
+            if not start <= row["BaseDateTime"] <= stop:
+                continue
+            lat, lon = float(row["LAT"]), float(row["LON"])
+            if box[0] <= lon <= box[2] and box[1] <= lat <= box[3]:
+                speed = float(row["SOG"]) if row["SOG"] else None
+                rows.append([row["MMSI"], row["BaseDateTime"], lon, lat, None, speed])
+    cache.write_text(json.dumps(rows), encoding="utf-8")
+    return rows
+
+
+def us_cases() -> list[dict]:
+    """Analyst-labelled vessel slicks of 2023 in US waters whose image is at 13:00 UTC or
+    later, so that one NOAA daily file covers the look-back."""
+    cache = OUT / "cerulean-world-hitl-vessel.json"
+    if not cache.exists():
+        found = []
+        for cls in VESSEL_CLASSES:
+            r = requests.get(
+                slick.CERULEAN,
+                params={
+                    "datetime": "2023-01-01T00:00:00Z/2023-12-31T23:59:59Z",
+                    "limit": 9000,
+                    "hitl_cls": cls,
+                },
+                timeout=600,
+            )
+            r.raise_for_status()
+            found += r.json()["features"]
+        cache.write_text(json.dumps(found), encoding="utf-8")
+    items = []
+    for feature in json.loads(cache.read_text(encoding="utf-8")):
+        item = feature["properties"]
+        ring = feature["geometry"]["coordinates"]
+        while isinstance(ring[0][0], list):
+            ring = ring[0]
+        lon = sum(q[0] for q in ring) / len(ring)
+        lat = sum(q[1] for q in ring) / len(ring)
+        inside = any(w <= lon <= e and s <= lat <= n for w, s, e, n in US_BOXES)
+        late = int(item["slick_timestamp"][11:13]) >= 13
+        if inside and late and item["slick_timestamp"].startswith("2023"):
+            items.append(item)
+    return sorted(items, key=lambda i: (i["slick_timestamp"], i["id"]))
 
 
 def place_of(ranked: list, key: str) -> int | None:
@@ -174,7 +249,7 @@ def top_candidate(case_id: int) -> tuple[str | None, int]:
     return (str(rows[0]["mmsi_or_structure_id"]) if rows else None), len(rows)
 
 
-def run_case(item: dict, lik, survey, drift_on: bool = True) -> dict:
+def run_case(item: dict, lik, survey, drift_on: bool = True, fetch=fetch_ais) -> dict:
     case_id = item["id"]
     saved = OUT / (f"case-{case_id}.json" if drift_on else f"case-{case_id}-nodrift.json")
     if saved.exists():
@@ -194,7 +269,7 @@ def run_case(item: dict, lik, survey, drift_on: bool = True) -> dict:
         round(float(s_lon.max()) + MARGIN_DEG[0], 2),
         round(float(s_lat.max()) + MARGIN_DEG[1], 2),
     )
-    rows = fetch_ais(box, t_from, t_image, OUT / f"case-{case_id}-ais.json")
+    rows = fetch(box, t_from, t_image, OUT / f"case-{case_id}-ais.json")
     tracks = {m: t for m, t in to_tracks(rows).items() if t["t"].size >= 5}
     day = datetime.fromtimestamp(t_image, UTC).date()
     prepared = []
@@ -319,12 +394,13 @@ def main() -> None:
     lik = _load("slick_likelihood")
     survey = _load("slick_survey")
     drift_on = "--no-drift" not in sys.argv
+    us = "--us" in sys.argv
     wanted = {int(a) for a in sys.argv[1:] if a.isdigit()}
-    items = [i for i in cases() if not wanted or i["id"] in wanted]
+    items = [i for i in (us_cases() if us else cases()) if not wanted or i["id"] in wanted]
     results = []
     for item in items:
         try:
-            result = run_case(item, lik, survey, drift_on)
+            result = run_case(item, lik, survey, drift_on, fetch_noaa if us else fetch_ais)
         except (requests.RequestException, ValueError, KeyError) as error:
             print(f"{item['id']}: failed ({type(error).__name__}: {error})")
             continue
@@ -344,6 +420,8 @@ def main() -> None:
         **summarise(results),
     }
     name = "cases-summary.json" if drift_on else "cases-summary-nodrift.json"
+    if us:
+        name = name.replace("cases-summary", "cases-summary-us")
     if not wanted:
         (OUT / name).write_text(json.dumps(summary, indent=1), encoding="utf-8")
     print(json.dumps(summary, indent=1))
