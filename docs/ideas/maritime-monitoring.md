@@ -45,7 +45,8 @@ PyArrow. Both inputs can be cached for offline replay.
 
 Positive means that the study's AIS-unmatched, model-weighted fishing metric
 is above zero. The cells are cumulative over the study window. Do not sum
-zones because their spatial records may overlap. In the Conservation Zone,
+zones. The two no-take archive records share 97 positive cells. Their union
+has 116 positive cells. In the Conservation Zone,
 80 of 108 positive intersecting cells cross the boundary. A cell with a
 positive metric can contain activity on either side. A positive cell inside
 the zone still leaves fishing behaviour, vessel identity and authorization
@@ -55,6 +56,15 @@ Raw detections with acquisition times are required for an incident-level
 case. The 710,989-byte archive named
 `no_take_mpas_dark_detections_top15.csv.zip` contains 15 boundary records.
 The full record-level study ZIP is 1.73 GB and was not downloaded.
+
+Ecuador's 2016 Agreement No. 026-A describes the Darwin–Wolf sanctuary as
+the part of the Galápagos Marine Reserve north of 0.70°N. The study's
+Conservation Zone record also contains polygons farther
+south. Clipping that archive record at 0.70°N leaves 45 positive intersecting
+cells, including 21 wholly inside and 24 crossing the clipped boundary.
+The clip is a sensitivity check. A legal review needs the official
+boundary geometry and the rule in effect at each acquisition time.
+[Ecuador's 2016 agreement, Articles 1–3](https://faolex.fao.org/docs/pdf/ecu166180.pdf)
 
 ![The same radar grid evaluated under two spatial rules. The count drops from 108 positive overlapping cells to 28 wholly inside the archived zone.](../assets/galapagos-boundary-review.png)
 
