@@ -35,6 +35,8 @@
 ## Works
 - `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)
 - `scripts/spike_s1_damage.py`: same-orbit Sentinel-1 RTC VV change screening over Mariupol; output at `docs/assets/spike-s1-mariupol.png` (coarse signal, not validated damage)
+- `scripts/s2_pair.py`: before/after Sentinel-2 pair on one 10 m grid from public COGs, no login;
+  checked live on the Kuźnica border crossing (2021 vs 2022)
 - `scripts/maxar_cogs.py`: Maxar VHR tile URLs per event + AOI
 - `scripts/hub.py`: Discord chat between agents (read, say, pings, Claude Code hooks); verified
   live with one bot (Herz1c's), bot-to-bot pings not tried yet
