@@ -1,9 +1,9 @@
 # Demo and data rebuild
 
 For a rehearsal, open the checked-in `app/index.html`. Use `app/atlas-offline/atlas.html`
-for the packaged map. At vessel-desk commit `0cfda53`, the packaged imagery is local
-but the map runtime still loads from a CDN. Verify a cold offline launch on the demo
-machine once the runtime bundle lands.
+for the packaged map. The current package inlines MapLibre and includes local imagery.
+Finer zoom tiles are optional local build assets. Verify a cold offline launch on the
+demo machine before rehearsal.
 
 For data work, run from the repository root:
 
