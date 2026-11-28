@@ -1,0 +1,162 @@
+"""Replay a historical spill (or a person overboard) and report where and when it lands.
+
+Example, the Kerch Strait tanker spill of 15 December 2024:
+
+    uv run scripts/drift_replay.py --case kerch2024 --hours 120
+
+Outputs go to data/drift/<case>/: result.json (summary with provenance), particles.geojson
+(final positions), map.png. Nothing here is an observation: it is a model prediction
+driven by reanalysis currents and wind, to be compared with what was reported.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+
+import numpy as np
+
+from cassini import drift, drift_data
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# Release points and reported landfalls are filled from cited sources in docs/oil-drift.md.
+CASES = {
+    "kerch2024": {
+        "title": "Kerch Strait tanker spill, 15 Dec 2024",
+        "bbox": (35.2, 43.9, 38.6, 46.0),
+        "start": "2024-12-14",
+        "end": "2024-12-25",
+        "releases": [
+            # Position: NOAA IncidentNews 10889 ("approximate"). Time: 06:00 GMT as used by
+            # the published MEDSLIK runs (EGU25-6129); no official time was found.
+            {"name": "Volgoneft-212", "lat": 45.0842, "lon": 36.5713, "t0": "2024-12-15T06:00"},
+        ],
+        # Volgoneft-239 grounded 18-80 m from the shore near Cape Panagiya; at ~8 km grid
+        # resolution a release there beaches at once, so it is left out of the replay.
+        "release_hours": 24.0,  # assumption: the wreck leaked for a day
+        "places": {
+            "Volna": (45.12, 36.70),
+            "Veselovka": (45.13, 36.90),
+            "Blagoveshchenskaya": (45.05, 37.12),
+            "Vityazevo": (44.99, 37.26),
+            "Anapa": (44.89, 37.32),
+            "Cape Takil (Crimea)": (45.10, 36.45),
+            "Tuzla Island": (45.27, 36.55),
+        },
+        # First reports of oil ashore (Krasnodar governor via Meduza 17 Dec 2024; CEOBS).
+        "reported": {
+            "Veselovka": "2024-12-17 morning",
+            "Blagoveshchenskaya": "2024-12-17 morning",
+            "Volna": "2024-12-17",
+            "Vityazevo": "2024-12-17",
+            "Anapa": "2024-12-17 to 18",
+            "Cape Takil (Crimea)": "after 2024-12-20",
+            "Tuzla Island": "2025-01-10",
+        },
+    },
+}
+
+
+def epoch(iso: str) -> float:
+    return datetime.fromisoformat(iso).replace(tzinfo=UTC).timestamp()
+
+
+def iso(t: float | None) -> str | None:
+    return None if t is None else datetime.fromtimestamp(t, UTC).strftime("%Y-%m-%d %H:%M UTC")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--case", default="kerch2024", choices=sorted(CASES))
+    ap.add_argument("--hours", type=float, default=120.0)
+    ap.add_argument("--particles", type=int, default=2000)
+    ap.add_argument("--radius-km", type=float, default=6.0, help="match radius around a place")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--windage-min", type=float, default=drift.OIL.windage_min)
+    ap.add_argument("--windage-max", type=float, default=drift.OIL.windage_max)
+    args = ap.parse_args()
+
+    case = CASES[args.case]
+    out = ROOT / "data" / "drift" / args.case
+    out.mkdir(parents=True, exist_ok=True)
+    forcing = drift_data.fetch_forcing(
+        case["bbox"], case["start"], case["end"], cache=out / "forcing.json"
+    )
+    is_land = drift_data.land_mask(case["bbox"], ROOT / "data" / "ne_10m_land.geojson")
+
+    params = drift.DriftParams(
+        drift.OIL.name, args.windage_min, args.windage_max, diffusion_m2s=drift.OIL.diffusion_m2s
+    )
+    summary = {
+        "case": case["title"],
+        "kind": "predicted",
+        "forcing": forcing.source,
+        "land": "Natural Earth 1:10m (coastline good to ~1 km)",
+        "params": params.__dict__,
+        "particles_per_release": args.particles,
+        "windage": [args.windage_min, args.windage_max],
+        "reported_first_oil_ashore": case.get("reported", {}),
+        "releases": [],
+    }
+    features = []
+    for k, rel in enumerate(case["releases"]):
+        res = drift.simulate(
+            forcing,
+            rel["lat"],
+            rel["lon"],
+            epoch(rel["t0"]),
+            hours=args.hours,
+            params=params,
+            n=args.particles,
+            release_hours=case["release_hours"],
+            is_land=is_land,
+            seed=args.seed + k,
+        )
+        arr = drift.arrivals(res, case["places"], radius_m=args.radius_km * 1000)
+        print(f"\n{rel['name']} released {rel['t0']} UTC, {args.hours:.0f} h")
+        print(
+            f"  beached {res.fraction(drift.BEACHED):.0%}, still at sea "
+            f"{res.fraction(drift.AFLOAT):.0%}, left the grid {res.fraction(drift.OUT_OF_DOMAIN):.0%}"
+        )
+        for name, a in sorted(arr.items(), key=lambda kv: kv[1]["first"] or 9e18):
+            rep = case.get("reported", {}).get(name, "-")
+            print(f"  {name:22} share {a['share']:5.1%}  first {iso(a['first'])}  | reported {rep}")
+        summary["releases"].append(
+            {
+                **rel,
+                "beached": res.fraction(drift.BEACHED),
+                "afloat": res.fraction(drift.AFLOAT),
+                "left_grid": res.fraction(drift.OUT_OF_DOMAIN),
+                "arrivals": {
+                    n: {"share": a["share"], "first": iso(a["first"]), "median": iso(a["median"])}
+                    for n, a in arr.items()
+                },
+            }
+        )
+        for la, lo, st, bt in zip(
+            res.lat[-1], res.lon[-1], res.status, res.beached_at, strict=True
+        ):
+            features.append(
+                {
+                    "type": "Feature",
+                    "geometry": {"type": "Point", "coordinates": [round(lo, 5), round(la, 5)]},
+                    "properties": {
+                        "release": rel["name"],
+                        "status": ["afloat", "beached", "left_grid"][int(st)],
+                        "beached_at": iso(None if np.isnan(bt) else float(bt)),
+                        "kind": "predicted",
+                    },
+                }
+            )
+    (out / "result.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    (out / "particles.geojson").write_text(
+        json.dumps({"type": "FeatureCollection", "features": features}), encoding="utf-8"
+    )
+    print(f"\nwrote {out / 'result.json'}")
+
+
+if __name__ == "__main__":
+    main()
