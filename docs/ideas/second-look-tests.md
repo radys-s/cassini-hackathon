@@ -83,6 +83,33 @@ Pass (both days): at least 10 paired slicks, at least 5 real hits, real rate at 
   the control comparison are the only defence, and they are partial.
 - One region, two days, our own score.
 
+## Results (independent check, Sat 28 Nov 12:10, standalone script)
+
+Both tests were run once, outside the repo, on the cached AIS and Cerulean files in
+`/tmp/cassini-stratify`, so the team does not spend the afternoon on a dead end. Exact
+settings as above. The script is `/tmp/second_look_check.py` (dark gap) and
+`/tmp/second_look_endpoint.py` (endpoint); a repo implementation may differ in small ways,
+so re-run before quoting.
+
+| Test | Day | Real positive | Controls positive | Paired gap | Gate | Verdict |
+|---|---|---:|---:|---:|---|---|
+| Dark gap | 19 May | 22/37 = 59.5 % | 101/188 = 53.7 % | +6.6 pp | 25 pp | **fail** |
+| Dark gap | 24 June | 17/33 = 51.5 % | 107/194 = 55.2 % | −0.8 pp | 15 pp | **fail** |
+| Endpoint | 19 May | 1/37 = 2.7 % | 3/188 = 1.6 % | — | 5 hits, 5× | **fail** |
+| Endpoint | 24 June | 2/33 = 6.1 % | 2/194 = 1.0 % | — | 5 hits, 5× | **fail** (2 hits) |
+
+Reading:
+
+- **Dark gap: no.** AIS silence next to a slick is as common next to a shifted line, and
+  the direction flips between the two days. The 30 min threshold also catches ordinary
+  sparse reporting, which inflates both sides.
+- **Endpoint: the direction is right on both days** (2.7 against 1.6 %, 6.1 against 1.0 %)
+  and it is the only rule tested that points that way. But there are 3 real hits in 70
+  slicks, far below the pre-registered 5 per day, so this is not evidence. At most it says
+  a same-pass lead is rare (about 4 % of detections), not that it is reliable.
+- **Decision, as pre-registered: the audit framing stands.** Do not build a demo around
+  either test. The endpoint result is one Q&A sentence, never a headline.
+
 ## Run
 
 ```bash
