@@ -95,3 +95,29 @@ and the same table at `S >= 0.75`.
   SkyTruth's feed.
 - Two days, one region, few image scenes. 19 May was used for earlier tests of other
   scores; for this score both days are unseen.
+
+## Results (Sat 28 Nov ~13:40, run once, standalone script)
+
+Script: a standalone re-implementation run on the cached files in `/tmp/cassini-stratify`
+(not yet in the repo); outputs `data/slicks/cerulean-null-<date>.json` there.
+
+| | 19 May 2024 | 24 June 2024 |
+|---|---:|---:|
+| Slicks / with controls | 37 / 36 | 33 / 32 |
+| Real slicks with a confident suspect (`S >= 0.897`) | 3 | 2 |
+| Controls with a confident suspect | 15 / 188 (8 %) | 23 / 194 (12 %) |
+| Mean paired gap | +1.2 pp | −5.5 pp |
+| Mean `S`, real vs controls | 0.602 vs 0.591 | 0.614 vs 0.652 |
+
+- **Gate 1 fails: this is not Cerulean.** On the 39 real slicks where the API lists a
+  vessel candidate, our top vessel equals the API's top-ranked vessel in **8 (21 %)**,
+  against the 50 % required. (Interpretation fixed before the run: compare with the
+  highest-ranked `VESSEL` entry, since rank 1 is sometimes a `DARK` detection.) The API
+  lists no vessel at all for 31 of the 70 slicks. Possible causes: SkyTruth's own AIS
+  feed, the code version, Bezier interpolation, the unknown head/tail.
+- **Gate 2 fails.** The paired gap is +1.2 and −5.5 points (15 required on each day);
+  pooled −2.0 points, within-slick permutation p = 0.71.
+- **What may be said:** "a re-implementation of SkyTruth's published scoring, run on
+  Danish AIS, is as confident on fake slicks as on real ones." **Not**: "Cerulean does
+  not beat chance." The API's own candidates cannot be put through fake slicks.
+- As pre-registered, nothing else is tried after this result.
