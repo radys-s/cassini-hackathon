@@ -87,6 +87,33 @@ better location before any case review.
 Add `--figure docs/assets/galapagos-boundary-review.png` to regenerate the
 two-panel comparison offline from the same files.
 
+### Dogger Bank scallop closure case
+
+The UK Marine Management Organisation published a confirmed case from July
+2020. Its surveillance flight photographed scallop dredging, vessel monitoring
+system records placed the dredger in the closed area on two occasions, and the
+master admitted dredging. The public case summary gives the month. Exact event
+times, track points and the surveillance image still need to be recovered for
+an independent replay. The two occurrences share a case and vessel, so they
+should stay together in any evaluation split.
+[MMO court case](https://www.gov.uk/government/news/court-action-for-illegal-scallop-fishing)
+
+The initial king scallop closure ran from 12 July to 8 August 2020 and
+covered ICES rectangles 39F1, 39F2, 39F3, 38F1, 38F2, 38F3, 37F1 and 37F2.
+The spatial layer gives the union as 1–3°E at 54–54.5°N and 1–4°E at
+54.5–55.5°N. Rectangle 37F3 falls outside the union. Use the eight-cell
+closure and the applicable licence condition for the historical check.
+[MMO closure notice](https://www.gov.uk/government/news/suspension-of-scallop-fishing-in-parts-of-the-north-sea)
+[ICES rectangle layer](https://services.arcgis.com/JJzESW51TqeY9uat/ArcGIS/rest/services/Offshore_Wind_and_Byelaws__Stage_3__WFL1/FeatureServer/1)
+
+The evidence card should show the closure and its effective date, a
+timestamped location or track if available, and the evidence for the type of
+activity. Compare the confirmed case against a transit or boundary-ambiguous
+example. Measure whether the review distinguishes a lead worth corroborating
+from presence alone. The court case supplies the outcome for the positive
+example. One positive illustrates the workflow, while estimating accuracy
+requires a larger set of independently resolved cases.
+
 ### Point Lobos candidate
 
 Monterey Bay is a candidate because the NOAA boundary inventory returned a
