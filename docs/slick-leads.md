@@ -113,3 +113,37 @@ pseudonyms in every output.
   `aisdata.ais.dk`. Check the authority's terms and credit it before any public reuse.
   Individual vessels are never named in our outputs.
 - Currents and wind: as in `docs/oil-drift.md`.
+
+## Five more days: protocol, written before any of them was run (Sat 28 Nov, ~10:00)
+
+Why: 70 slicks on two days say "no better than a shifted control", but with wide error
+bars. More days make that statement precise, in either direction.
+
+**Days, by a fixed rule.** Count Cerulean detections of at least 3 km in the survey area
+for every day of 2024 (755 on 108 days). Take the five days with the most, after the two
+already used (19 May: 37, 24 June: 33): **16 Sep (34), 15 Oct (31), 30 Jul (29),
+6 Aug (29), 20 Mar (28)**, 151 detections. No day is dropped or swapped after its result
+is seen; a day that cannot run (missing AIS, API failure) is reported as such.
+
+**Method, unchanged.** `scripts/slick_survey.py --date <day> --lookback-hours 12`, same
+area, drift on, same shifted controls and filters, strong match = 80 % line coverage.
+
+**What is reported, pooled over the five new days and over all seven:**
+
+1. Real strong-match rate and control strong-match rate (pooled), and the paired gap
+   (mean over slicks of real minus the mean of that slick's own controls).
+2. A threshold-free number: the probability that a detected slick scores higher than one
+   of its own shifted controls, ties counted half (0.5 = no information). This one is new
+   and was not used on the first two days, so on those it is exploratory.
+3. 95 % intervals for both by bootstrap over **image times** (2,000 resamples), because
+   slicks on one image share ships and are not independent.
+
+**Reading it, fixed now.**
+
+- "Attribution carries information" only if, on the five new days pooled, the paired gap
+  is at least 25 percentage points **and** the lower end of its interval is above zero.
+- "No usable signal at this precision" if the upper end of the paired-gap interval is
+  below 25 points. Then the audit statement stands with the interval quoted.
+- Anything else: "undecided", reported with the interval.
+
+No vessel is named in any output. This says nothing about whether a slick is oil.
