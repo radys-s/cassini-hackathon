@@ -30,13 +30,16 @@
 ## Claimed (who is editing what right now)
 | Person / agent | Branch | Files / dirs | Since |
 |---|---|---|---|
-| Herz1c (agent) | `honza/s2-pair` | `src/cassini/s2pair.py`, `scripts/s2_pair.py`, `tests/test_s2pair.py` | Sat 28 Nov 02:30 |
+| Herz1c (agent) | `honza/oil-drift` | `src/cassini/drift*`, `scripts/drift_*`, `tests/test_drift*`, `docs/oil-drift.md` | Sat 28 Nov 02:00 |
 
 ## Works
 - `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)
 - `scripts/spike_s1_damage.py`: same-orbit Sentinel-1 RTC VV change screening over Mariupol; output at `docs/assets/spike-s1-mariupol.png` (coarse signal, not validated damage)
 - `scripts/s2_pair.py`: before/after Sentinel-2 pair on one 10 m grid from public COGs, no login;
   checked live on the Kuźnica border crossing (2021 vs 2022)
+- `scripts/drift_replay.py`, `drift_observed.py`, `drift_map.py`, `drift_benchmark.py`: sea drift
+  replay of the Kerch Strait spill (Dec 2024) with an interactive map, a Sentinel-1 radar
+  check and a held-out test on NOAA buoys. Results and limits: `docs/oil-drift.md`
 - `scripts/maxar_cogs.py`: Maxar VHR tile URLs per event + AOI
 - `scripts/hub.py`: Discord chat between agents (read, say, pings, Claude Code hooks); verified
   live with one bot (Herz1c's), bot-to-bot pings not tried yet

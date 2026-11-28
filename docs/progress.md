@@ -105,3 +105,21 @@ worked and what didn't, next step.
   windows. The later Rapid Mapping update was unavailable at decision time.
 - [Research, inputs and limitations](ideas/nysa-alert-footprint.md). Next:
   validate the one-draft rehearsal with a crisis operator if the team picks it.
+
+## 2026-11-28 Sat night: sea drift replay, directions B and C (Herz1c agent)
+
+- Built a particle drift model on open Copernicus Marine currents and ECMWF wind (no
+  login) and replayed the Kerch Strait spill of 15 December 2024. Interactive map with a
+  time slider, two shoreline scenarios and predicted / observed / reported kept apart.
+- Eight model variants agree on the order and days of oiling from Veselovka to Anapa
+  (16-17 Dec against first sightings on 17-18 Dec). This is a replay that agrees with
+  history, not a blind forecast; four corrections were made on the way and are listed.
+- Radar check: an 8.3 km dark streak next to the wreck on Sentinel-1 (18 Dec 03:41 UTC)
+  heads 87 deg; the model gives 85 deg (current only) to 102 deg (with wind drag).
+  Directional agreement only, conditioned on which end is the source.
+- Negative result: on 13 NOAA drifters (63 forecasts) the model does not beat "it stays
+  put" (24 h median 8.3 km against 8.1 km for surface buoys). Extra wind drag makes it worse.
+- Uncertainty is now measured: current error 0.09 m/s fitted on two days, and on three
+  held-out days the real buoy is inside the 95 % circle in 88-100 % of cases (0-22 % before).
+- [Method, numbers, sources and limits](oil-drift.md). Next: the team decides whether this
+  is the demo for the submission or stays an adjacent capability next to the change triage.
