@@ -59,3 +59,9 @@ At `f33d878` the checked-in online and packaged pages both initialized a map
 canvas and opened the first case in all three modules in fresh Chromium profiles.
 The packaged smoke check blocked external browser requests and used no regenerated
 zoom tiles. This verifies the click paths and runtime on the test machine.
+
+The packaged atlas rebuilt successfully from the clean `f33d878` checkout (72 MB)
+and passed the same blocked-network smoke. Repeating the checked-in online and
+packaged checks at `6fd2802` passed all three modules after the WebP change.
+The rebuilt package check applies to `f33d878`. Rehearse the exact revision
+selected for the stage on the actual demo machine.
