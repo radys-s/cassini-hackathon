@@ -179,7 +179,7 @@ def run_day(date: str) -> tuple[list[dict], set]:
         lines = [f["geometry"]["coordinates"] for f in item["centerlines"]["features"]]
         s_lat, s_lon, _ = survey.slick.line_points(lines)
         found = hits(line_ends(lines), state)
-        vessels |= {(date, v) for v in found}
+        vessels |= set(found)  # the vessel key alone, so a ship on two days counts once
         controls = []
         for km in survey.SHIFTS_KM:
             for east, north in ((km, 0), (-km, 0), (0, km), (0, -km)):
