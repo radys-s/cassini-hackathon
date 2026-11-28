@@ -1,7 +1,9 @@
 # Challenge 3 concept shortlist
 
 For the submission, lead with **historical maritime environmental compliance
-triage** if the team can obtain a small licensed sample of vessel detections.
+triage** if an aggregate evidence-review decision meets the team's pitch
+scope. The Galápagos grid replay is verified. Individual case review still
+requires a licensed extract with acquisition timestamps.
 Keep **Turów land-change review** as the verified engineering demo. Oil spill
 response is the strongest adjacent prototype, but a replay of an accidental
 spill has a weaker connection to the official crime brief. The jury would
@@ -43,7 +45,11 @@ feature is a review packet with provenance and uncertainty that an analyst can
 reproduce. Global Fishing Watch already has matched and unmatched radar layers
 and vessel classes, so these are upstream inputs.
 
-**Case.** Monterey Bay, with a primary focus on the Point Lobos no-take
+**Case.** Use the verified Galápagos historical grid replay for the regional
+screening demo. Switching from all overlapping cells to wholly contained
+cells leaves 28 of 108 positive cells in the archive's Conservation Zone.
+This demonstrates spatial attribution uncertainty using real Copernicus
+observations. For a later case-level replay, use Monterey Bay and the Point Lobos no-take
 reserve and a neighbouring comparison area. The NOAA boundary API responded
 anonymously and the AIS archive publishes historical US data. A dated
 California layer returned two Point Lobos polygons and separate regulatory

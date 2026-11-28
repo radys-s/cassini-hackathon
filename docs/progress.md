@@ -134,3 +134,7 @@ worked and what didn't, next step.
   hourly observations across 13 historical Iberian drifter tracks. A 24-hour
   holdout gave median errors of 5.99 km for persistence and 9.25 km for
   six-hour linear extrapolation.
+- Verified the authors' CC BY 4.0 Galápagos boundaries and Sentinel-1 grid
+  through the new protected-area review CLI. Of 108 positive cells
+  intersecting the archive's Conservation Zone, 80 straddled the boundary.
+  [Replay inputs and limits](ideas/maritime-monitoring.md#verified-galápagos-aggregate-replay).

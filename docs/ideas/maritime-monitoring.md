@@ -19,6 +19,45 @@ survey coverage and a sensitivity analysis across matching assumptions.
 
 ## Data access and a candidate replay
 
+### Verified Galápagos aggregate replay
+
+Downloaded and checked the published MD5 hashes for the study's 10.58 MB
+activity grid and 1.14 MB Galápagos boundary archive. Both are distributed
+with the version 4 analysis package under CC BY 4.0. The grid contains 139,189
+cells globally and summarizes Sentinel-1 observations from 2017–2021. Its 0.2°
+cells are derived analysis units. The archive's boundary labels are the study's
+references, and jurisdiction decisions require a regulation and boundary in
+force at the observation time.
+[Analysis archive and licence](https://doi.org/10.6084/m9.figshare.24309475.v4)
+[Grid file](https://ndownloader.figshare.com/files/42699010)
+[Galápagos boundary file](https://ndownloader.figshare.com/files/44031636)
+
+Save the files as `raster_5th_degree.feather` and `galapagos_mpa_boundaries.csv.zip`
+in one directory. Run `uv run --with pyarrow scripts/mpa_grid_review.py data/gfw-study`.
+On the tested Windows environment, `uv --system-certs` was needed to install
+PyArrow. Both inputs can be cached for offline replay.
+
+| Archive zone | Grid cells intersecting the zone with overpasses | Positive cells entirely inside | Positive cells crossing the boundary |
+|---|---:|---:|---:|
+| Sustainable Use Zone | 191 | 61 | 108 |
+| Galápagos | 109 | 27 | 78 |
+| Conservation Zone | 114 | 28 | 80 |
+
+Positive means that the study's AIS-unmatched, model-weighted fishing metric
+is above zero. The cells are cumulative over the study window. Do not sum
+zones because their spatial records may overlap. In the Conservation Zone,
+80 of 108 positive intersecting cells cross the boundary. A cell with a
+positive metric can contain activity on either side. A positive cell inside
+the zone still leaves fishing behaviour, vessel identity and authorization
+unresolved. The demo can switch between all intersecting cells and wholly
+contained cells to show exactly which evidence would be retained for review.
+Raw detections with acquisition times are required for an incident-level
+case. The 710,989-byte archive named
+`no_take_mpas_dark_detections_top15.csv.zip` contains 15 boundary records.
+The full record-level study ZIP is 1.73 GB and was not downloaded.
+
+### Point Lobos candidate
+
 Monterey Bay is a candidate because the NOAA boundary inventory returned a
 successful anonymous ArcGIS REST response and NOAA publishes a historical 2019
 AIS archive. The inventory service-level count response reported 20 features.
