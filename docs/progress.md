@@ -393,3 +393,68 @@ worked and what didn't, next step.
 - The regression exercises same-request reuse and refetches on a changed date,
   changed grid, or inconsistent location timestamps. Published output impact
   has not been established.
+## Sat 28 Nov, 16:20: slicks only, plus fresh leads (Honza's agent)
+
+- Honza's call: ports (one usable image every few days) and fishing (GFW already holds the
+  events) are not the product. The map view shows slicks only; their tabs stay on index.html.
+- `uv run scripts/slick_case.py --fresh 7`: Cerulean detections of the last 7 days in Norwegian
+  AIS coverage (confidence >= 0.9 and >= 10 km, or with a Cerulean vessel candidate), ranked
+  with the frozen scorer, no drift. Written to `data/slicks/fresh-<id>-nodrift.json`, apart
+  from `case-*`. They are LEADS: unreviewed model detections, no reference answer, never
+  counted in the 20 of 31. The atlas lists them first, marked "fresh lead, not reviewed".
+- Ship badges show the raw fit score, not a percentage of the best ship (Samko's audit).
+- **Next port of call** (`scripts/slick_ports.py`, tests in `tests/test_slick_ports.py`): for the
+  three best-ranked ships of each Norwegian case and fresh lead, the voyage under way at
+  the image time (or the next one) from the Norwegian Coastal Administration's open voyage
+  register: destination, notified ETA, ship type. 76 cases looked up, 48 with at least one
+  notified voyage. A filed destination, not a confirmed arrival; ships stay pseudonymous.
+- **Fit rule for fresh leads** (`LEAD_FIT = 1.0` in build_desk.py), added after Honza saw
+  "best" ships whose track missed the slick by kilometres: a fresh detection is shown as a
+  lead only if the best ship scores 1.0 or more (12 of 118 on 28 Nov). Chosen after looking
+  at the data; a display rule, not a validated threshold. Cases under it say "No match".
+- Markers on the far side of the globe are hidden (they piled up along its edge).
+
+
+## 2026-11-28 17:15 (Honza's agent): modelled drift drawn in the map view
+
+- The slick view now draws, for the selected ship, a dotted blue line next to its sailed
+  track: where a discharge from that ship would have drifted to by image time (wind and
+  current, modelled). It has its own legend entry and tip text and is never shown as the
+  observed path. Source: the with-drift replay of the historical Norwegian cases
+  (teammate's export in `data/slicks/from-tomas-drift/`, git-ignored). Ships are paired
+  between the two runs by their passed-hours pair, only when unique; 16 ships in 11 cases
+  got a modelled track. The ranking and scores on the page are still the no-drift run.
+- Honest result: drift does not close the gap everywhere. Mean slick-to-track distance,
+  sailed vs drifted, for ship A: 0.42 to 0.11 km (3932075), 0.25 to 0.09 km (3611593),
+  but 2.68 to 2.64 km for the demo case 3514980 and slightly worse in two cases.
+- Fresh leads have no modelled drift yet: the Open-Meteo marine quota is exhausted on this
+  machine until midnight UTC. `scripts/slick_case.py --fresh 7 --drift <ids>` is ready;
+  for recent days the wind comes from the weather-model API because the reanalysis
+  archive lags about five days (`drift_data.RECENT_WIND_URL`).
+- Screenshot: `docs/assets/atlas-drift.jpg`.
+
+## 2026-11-28 17:45 (Honza's agent): drift pairing fixed, 13 cases
+
+- Correction to the entry above: pairing the two runs by the passed-hours pair was wrong
+  (the with-drift run measures those hours on the drifted track, so equal pairs were
+  partly chance). Ships are now paired by track shape (`with_drift` in
+  `scripts/build_desk.py`: mutual nearest track, within 8 km, runner-up 1.5 times
+  farther, else no modelled track). 52 ships in 17 of the 19 Norwegian cases have one;
+  ship A has one in 13.
+- Mean slick-to-track distance for ship A, sailed vs modelled: closer in 8 of 13, e.g.
+  0.42 to 0.11 km (3932075), 0.25 to 0.09 km (3611593); farther in 5, e.g. 0.87 to
+  1.50 km (4156858), 0.38 to 0.72 km (3509559). The model is not a consistent gain.
+- Still without modelled drift: 12 US cases and 12 fresh leads (Open-Meteo quota).
+
+## 2026-11-28 18:10 (Honza's agent): two honesty fixes after Samko's question on 3163202
+
+- The modelled drift is the ocean current only: `slick.drift_tracks` runs with windage 0,
+  so wind drag on the slick is not in it. The page said "wind and current"; it now says
+  current only, no wind, can be off by kilometres. This is why the modelled track barely
+  moves and is closer to the slick in only 8 of 13 cases.
+- The reference is not equally strong everywhere. Cerulean gives each candidate a
+  `source_collated_score`; its best candidate scores 0.1 to 0.5 in 25 of our cases and
+  below zero in 6 (3163202: -3.34, 4288553: -1.01, 3697473: -0.87, 4156858: -0.72,
+  3224076: -0.57, 3669175: -0.07). The revealed answer now shows this score and marks
+  those six as a weak reference. Observation made after the fact, not a filter: the
+  20-of-31 figure is unchanged, and we agree with two of the six weak ones anyway.

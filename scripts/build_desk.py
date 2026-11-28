@@ -23,6 +23,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import math
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -646,6 +647,64 @@ FISHING_PLACES = {
 }
 
 
+# A fresh detection is shown as a lead only if the best ship's fit score reaches this.
+# Chosen on 28 Nov AFTER looking at the data: below about 1.0 the best track typically
+# lies kilometres from the slick, while 23 of the 24 checked cases where our first ship
+# agrees with SkyTruth score 1.29 or more. A display rule, not a validated threshold.
+LEAD_FIT = 1.0
+
+
+def modelled_drift(case_id: int, fresh: bool) -> list[dict]:
+    """Ships of the with-drift run of a case, if one exists: each track there is where a
+    discharge from that ship would have drifted to by image time (wind and current,
+    modelled). Looked for in our own results first, then in a teammate's export of the
+    same run (data/slicks/from-tomas-drift/, git-ignored)."""
+    folder = ROOT / "data" / "slicks"
+    name = f"{'fresh' if fresh else 'case'}-{case_id}.json"
+    for f in (folder / name, folder / "from-tomas-drift" / name):
+        if f.exists():
+            r = json.loads(f.read_text(encoding="utf-8"))
+            if r.get("drift_applied") and "scene" in r:
+                return r["scene"]["ships"]
+    return []
+
+
+def track_gap_km(a: list, b: list) -> float:
+    """Mean distance from the points of track `a` to the nearest point of track `b`."""
+    k = math.cos(math.radians(a[0][1]))
+    return sum(
+        min(math.hypot((p[0] - q[0]) * 111.2 * k, (p[1] - q[1]) * 111.2) for q in b) for p in a
+    ) / len(a)
+
+
+def with_drift(ships: list[dict], drifted: list[dict]) -> list[dict]:
+    """Attach the modelled track to the same ship of the displayed (no-drift) ranking.
+
+    Ships carry no identity and their letters are local to each run, so the two runs are
+    paired by shape: a modelled track is its sailed track moved by a few kilometres. A
+    pair is accepted only if each is the other's nearest track, they lie within 8 km, and
+    the next-nearest track is at least 1.5 times farther. Otherwise no modelled track.
+    """
+    usable = [d for d in drifted if len(d["track"]) > 1]
+    gap = {
+        (i, j): track_gap_km(d["track"], s["track"])
+        for i, s in enumerate(ships)
+        if len(s["track"]) > 1
+        for j, d in enumerate(usable)
+    }
+    out = []
+    for i, s in enumerate(ships):
+        mine = sorted((g, j) for (a, j), g in gap.items() if a == i)
+        if not mine or mine[0][0] > 8 or (len(mine) > 1 and mine[1][0] < 1.5 * mine[0][0]):
+            out.append(s)
+            continue
+        j = mine[0][1]
+        theirs = sorted((g, a) for (a, b), g in gap.items() if b == j)
+        clear = len(theirs) == 1 or theirs[1][0] >= 1.5 * theirs[0][0]
+        out.append({**s, "drift": usable[j]["track"]} if theirs[0][1] == i and clear else s)
+    return out
+
+
 def atlas(look: dict) -> dict | None:
     """Data for the map-first page (app/atlas.html): the same results as the desk, with
     coordinates instead of embedded pictures. Copies the unmarked Sentinel-2 overlays next
@@ -703,7 +762,71 @@ def atlas(look: dict) -> dict | None:
         },
         "cases": [{**c, "where": FISHING_PLACES[c["key"]]} for c in look["fishing"]["cases"]],
     }
-    return {"built": look["built"], "ports": ports, "slicks": look["cases"], "fishing": fishing}
+    # Fresh detections ranked as leads (scripts/slick_case.py --fresh N): no reference answer,
+    # so they are listed apart from the checked cases and never counted in any score.
+    fresh, scan = [], None
+    manifest = ROOT / "data" / "slicks" / "fresh-list.json"
+    if manifest.exists():  # only the ids of the latest scan, never older files left on disk
+        scan = json.loads(manifest.read_text(encoding="utf-8"))
+        if isinstance(scan, list):  # written by the first version of the scan
+            stamp = datetime.fromtimestamp(manifest.stat().st_mtime, UTC)
+            scan = {"scanned_utc": f"{stamp:%Y-%m-%d %H:%M}", "days": 7, "ids": scan}
+    for case_id in scan["ids"] if scan else []:
+        f = ROOT / "data" / "slicks" / f"fresh-{case_id}-nodrift.json"
+        if not f.exists():
+            continue
+        r = json.loads(f.read_text(encoding="utf-8"))
+        if "scene" in r and r["scene"]["ships"] and r["likelihood_top"][0]["score"] >= LEAD_FIT:
+            fresh.append(
+                {
+                    "id": r["case"],
+                    "image_utc": r["image_utc"],
+                    "length_km": r["length_km"],
+                    "label": "not reviewed",
+                    "vessels": r["vessels_within_reach"],
+                    "named_in_ais": False,
+                    "rank": None,
+                    "fresh": True,
+                    "top_score": r["likelihood_top"][0]["score"],
+                    **r["scene"],
+                }
+            )
+    fresh.sort(key=lambda c: c["image_utc"], reverse=True)
+    for c in fresh:
+        for ship in c["ships"]:
+            ship["is_source"] = False  # Cerulean's own guess is not shown as an answer
+    cases = fresh + [dict(c) for c in look["cases"]["cases"]]
+    for c in cases:  # next port of call of the best-ranked ships (scripts/slick_ports.py)
+        port_file = ROOT / "data" / "slicks" / f"ports-{c['id']}.json"
+        if not port_file.exists():
+            continue
+        by_label = {
+            r["label"]: r["port"] for r in json.loads(port_file.read_text(encoding="utf-8"))
+        }
+        c["ships"] = [{**s, "port": by_label.get(s["label"])} for s in c["ships"]]
+        stamp = datetime.fromtimestamp(port_file.stat().st_mtime, UTC)
+        c["ports_checked"] = f"{stamp:%Y-%m-%d %H:%M}"  # when the register was read
+    for c in cases:  # how sure SkyTruth itself is of its best candidate (score only)
+        listed = ROOT / "data" / "slicks" / f"case-{c['id']}-sources.json"
+        if c.get("fresh") or not listed.exists():
+            continue
+        rows = [r for r in json.loads(listed.read_text()) if r["source_type"] == "VESSEL"]
+        if rows:
+            best = min(rows, key=lambda r: r["source_rank"])
+            c["ref_score"] = round(best["source_collated_score"], 2)
+            c["ref_listed"] = len(rows)
+    for c in cases:
+        c["ships"] = with_drift(c["ships"], modelled_drift(c["id"], bool(c.get("fresh"))))
+    slicks = {
+        **look["cases"],
+        "cases": cases,
+        "drift_cases": sum(any("drift" in s for s in c["ships"]) for c in cases),
+        "fresh": len(fresh),
+        "fresh_scan": {k: scan[k] for k in ("scanned_utc", "days")} if scan else None,
+        "fresh_scanned": len(scan["ids"]) if scan else 0,
+        "fit_min": LEAD_FIT,
+    }
+    return {"built": look["built"], "ports": ports, "slicks": slicks, "fishing": fishing}
 
 
 def main() -> None:

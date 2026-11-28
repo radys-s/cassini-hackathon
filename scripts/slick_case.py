@@ -5,6 +5,8 @@ rank the same ship?
     uv run scripts/slick_case.py 3474746    # one detection
     uv run scripts/slick_case.py --no-drift # same, tracks left where the ships sailed
     uv run scripts/slick_case.py --us --no-drift  # 2023 cases in US waters, NOAA AIS
+    uv run scripts/slick_case.py --fresh 30       # detections of the last 30 days, as leads
+    uv run scripts/slick_case.py --fresh 7 --drift 5733933  # chosen leads again, with drift
 
 Cases: SkyTruth Cerulean detections in the box -2,56,32,72 from 2023 to 2025 whose analyst
 label contains "Vessel" (coincident, recent, old) and that carry a source vessel. One of
@@ -212,6 +214,54 @@ def cases() -> list[dict]:
     return sorted(items, key=lambda i: (i["slick_timestamp"], i["id"]))
 
 
+def fresh_cases(days: int) -> list[dict]:
+    """Recent Cerulean detections in Norwegian waters that no analyst has ruled out:
+    model confidence at least 0.9 and at least 10 km long, or with a vessel candidate
+    listed by Cerulean itself; newest first. These have no
+    reference answer; a ranking for them is a lead, never a score."""
+    end = datetime.now(UTC)
+    start = end - timedelta(days=days)
+    found, offset = [], 0
+    while True:
+        r = requests.get(
+            slick.CERULEAN,
+            params={
+                "bbox": CASES_BOX,
+                "datetime": f"{start:%Y-%m-%dT%H:%M:%SZ}/{end:%Y-%m-%dT%H:%M:%SZ}",
+                "limit": 500,
+                "offset": offset,
+            },
+            timeout=300,
+        )
+        r.raise_for_status()
+        page = r.json()["features"]
+        found += page
+        offset += len(page)
+        if len(page) < 500:
+            break
+    items = [f["properties"] for f in found]
+    items = [
+        i
+        for i in items
+        if (i.get("hitl_cls") is None or i["hitl_cls"] in VESSEL_CLASSES)
+        and (
+            ((i.get("machine_confidence") or 0) >= 0.9 and (i.get("length") or 0) >= 10000)
+            or i.get("source_type_1_ids")  # Cerulean itself lists a vessel candidate
+        )
+    ]
+    kept = []
+    for item in items:  # only where the open Norwegian AIS reaches (not the Baltic)
+        lines = item["centerlines"]
+        lines = json.loads(lines) if isinstance(lines, str) else lines
+        points = lines["features"][0]["geometry"]["coordinates"]
+        while isinstance(points[0][0], list):
+            points = points[0]
+        lon, lat = points[len(points) // 2][:2]
+        if (lon <= 12.5 and lat >= 57.5) or lat >= 66.5:
+            kept.append(item)
+    return sorted(kept, key=lambda i: (i["slick_timestamp"], i["id"]), reverse=True)
+
+
 def undrifted(tracks: dict[str, dict], t_image: float) -> list[dict]:
     """Tracks prepared as slick.drift_tracks does, but left where the ship sailed."""
     prepared = []
@@ -249,9 +299,11 @@ def top_candidate(case_id: int) -> tuple[str | None, int]:
     return (str(rows[0]["mmsi_or_structure_id"]) if rows else None), len(rows)
 
 
-def run_case(item: dict, lik, survey, drift_on: bool = True, fetch=fetch_ais) -> dict:
+def run_case(
+    item: dict, lik, survey, drift_on: bool = True, fetch=fetch_ais, prefix: str = "case"
+) -> dict:
     case_id = item["id"]
-    saved = OUT / (f"case-{case_id}.json" if drift_on else f"case-{case_id}-nodrift.json")
+    saved = OUT / (f"{prefix}-{case_id}.json" if drift_on else f"{prefix}-{case_id}-nodrift.json")
     if saved.exists():
         earlier = json.loads(saved.read_text(encoding="utf-8"))
         if earlier.get("reference") == REFERENCE:  # never reuse a result scored another way
@@ -282,6 +334,8 @@ def run_case(item: dict, lik, survey, drift_on: bool = True, fetch=fetch_ais) ->
             day.isoformat(),
             step_deg=0.2,
             cache=OUT / f"case-{case_id}-forcing.json",
+            # a fresh detection is newer than the reanalysis archive reaches
+            wind_url=drift_data.RECENT_WIND_URL if prefix == "fresh" else drift_data.ARCHIVE_URL,
         )
         prepared = slick.drift_tracks(tracks, forcing, t_image)
     near = lik.pl.near_box(prepared, s_lat, s_lon)
@@ -339,11 +393,11 @@ def run_case(item: dict, lik, survey, drift_on: bool = True, fetch=fetch_ais) ->
         "reported_rank_coverage": min(ranks_cov) if ranks_cov else None,
         "controls": controls,
     }
-    if near and reported:
+    if near and (reported or prefix != "case"):
         # What the page draws: the slick and the ten best-ranked drifted tracks, labelled
         # A, B, ... in ranked order. Built after the ranking; no identity is written.
         flat = [point for line in lines for point in line]
-        picture = lik.scene(prepared, s_lat, s_lon, s_axis, flat, reported[0])
+        picture = lik.scene(prepared, s_lat, s_lon, s_axis, flat, reported[0] if reported else None)
         for ship in picture["ships"]:
             ship["is_source"] = False
         for place, (mmsi, _) in enumerate(by_likelihood[: len(picture["ships"])]):
@@ -395,6 +449,34 @@ def main() -> None:
     survey = _load("slick_survey")
     drift_on = "--no-drift" not in sys.argv
     us = "--us" in sys.argv
+    if "--fresh" in sys.argv:  # recent detections as leads: ranked, never scored
+        days = int(sys.argv[sys.argv.index("--fresh") + 1])
+        with_drift = "--drift" in sys.argv  # off by default: a scan is many requests
+        only = {int(a) for a in sys.argv[1:] if a.isdigit() and int(a) != days}
+        done = []
+        for item in fresh_cases(days):
+            if only and item["id"] not in only:
+                continue
+            try:
+                result = run_case(item, lik, survey, with_drift, fetch_ais, prefix="fresh")
+            except (requests.RequestException, ValueError, KeyError) as error:
+                print(f"{item['id']}: failed ({type(error).__name__}: {error})", flush=True)
+                continue
+            done.append(result["case"])
+            if with_drift:  # an extra run of chosen detections: the scan's manifest stays
+                print(result["case"], "with drift, scene", "scene" in result, flush=True)
+                continue
+            # The manifest of THIS scan, rewritten as it goes: the page shows only these ids.
+            manifest = {
+                "scanned_utc": f"{datetime.now(UTC):%Y-%m-%d %H:%M}",
+                "days": days,
+                "ids": done,
+            }
+            (OUT / "fresh-list.json").write_text(json.dumps(manifest), encoding="utf-8")
+            print(result["case"], result["image_utc"][:16], f"{result['length_km']} km",
+                  "ais", result["vessels_in_fetch"], "in reach", result["vessels_within_reach"],
+                  "scene", "scene" in result, flush=True)  # fmt: skip
+        return
     wanted = {int(a) for a in sys.argv[1:] if a.isdigit()}
     items = [i for i in (us_cases() if us else cases()) if not wanted or i["id"] in wanted]
     results = []

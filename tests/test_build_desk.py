@@ -56,3 +56,21 @@ def test_survey_days_shows_only_listed_days_in_order(tmp_path):
     days = bd.survey_days(tmp_path, only=("2024-06-24", "2024-05-19", "2024-01-01"))
 
     assert [d["date"] for d in days] == ["2024-06-24", "2024-05-19"]
+
+
+def _track(lat: float, lon0: float = 5.0) -> list:
+    return [[lon0 + 0.02 * i, lat] for i in range(20)]
+
+
+def test_with_drift_pairs_by_shape_not_by_letter():
+    ships = [{"label": "A", "track": _track(60.0)}, {"label": "B", "track": _track(60.5)}]
+    drifted = [{"label": "A", "track": _track(60.51)}, {"label": "B", "track": _track(60.01)}]
+    out = bd.with_drift(ships, drifted)
+    assert out[0]["drift"] == drifted[1]["track"]
+    assert out[1]["drift"] == drifted[0]["track"]
+
+
+def test_with_drift_refuses_an_ambiguous_pair():
+    ships = [{"label": "A", "track": _track(60.0)}, {"label": "B", "track": _track(60.004)}]
+    out = bd.with_drift(ships, [{"label": "A", "track": _track(60.002)}])
+    assert all("drift" not in s for s in out)
