@@ -83,3 +83,117 @@ Sentinel cheat sheet:
 | Polish National Register of Boundaries (PRG) | [GUGiK national register](https://www.geoportal.gov.pl/en/data/national-register-of-boundaries/) | Official public geodata, credit GUGiK / PRG | Nysa municipality (1607053) and county (1607) warning-footprint comparison | Samko |
 | GHS-POP R2023A 100 m | [European Commission JRC population grid](https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php) | European Union, reuse with source acknowledgment | R4_C20, 2020 and 2025 residential-population sensitivity checks | Samko |
 | Copernicus Global Flood Monitoring | [EODC GFM STAC](https://stac.eodc.eu/api/v1/collections/GFM) | [Copernicus terms](https://global-flood.emergency.copernicus.eu/terms-of-service/) | 20 m Sentinel-1 flood and NoData checks for Nysa, 15–18 September 2024 | Samko |
+
+## Sea drift replay (`scripts/drift_*.py`, details in `docs/oil-drift.md`)
+
+- **Surface current:** Copernicus Marine SMOC through the Open-Meteo Marine API
+  (`https://marine-api.open-meteo.com/v1/marine`), hourly, about 8 km. No key. CC BY 4.0,
+  credit Open-Meteo and "Generated using E.U. Copernicus Marine Service Information".
+- **Wind at 10 m:** ECMWF reanalysis through the Open-Meteo Archive API
+  (`https://archive-api.open-meteo.com/v1/archive`, `cell_selection=sea`). No key. CC BY 4.0.
+- **Coastline:** ESA WorldCover 2021 v200 (10 m, from Sentinel-1 and Sentinel-2) via the
+  Microsoft Planetary Computer collection `esa-worldcover`. CC BY 4.0, credit
+  "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021)".
+- **Radar scene:** Sentinel-1 RTC item
+  `S1A_IW_GRDH_1SDV_20241218T034044_20241218T034109_057041_070294_rtc` (2024-12-18 03:41 UTC)
+  via the Planetary Computer collection `sentinel-1-rtc`. Copernicus Sentinel data.
+- **Buoy tracks:** NOAA Global Drifter Program hourly positions from the AOML ERDDAP
+  server (13 buoys, 35-48 N, 15-7 W, 2022-08-31 to 2022-09-07). Public domain, credit NOAA
+  AOML Global Drifter Program.
+- **Coarse fallback coastline:** Natural Earth 1:10m land (public domain); off by several
+  km near Kerch, kept only as `--coast naturalearth`.
+- **Base map in the demo:** OpenStreetMap tiles, ODbL, credit © OpenStreetMap contributors.
+- **Incident facts:** NOAA IncidentNews 10889 (wreck position), EGU25-6129 (release time),
+  Meduza 17 Dec 2024 and CEOBS (first sightings). Quoted, not redistributed.
+
+## Slick-to-ship survey (`scripts/slick_*.py`, details in `docs/slick-leads.md`)
+
+- **Slick detections:** SkyTruth Cerulean API, collection `public.slick_plus`
+  (`https://api.cerulean.skytruth.org`), machine detections on Copernicus Sentinel-1.
+  No key. No licence found (the API page says "free access"); credit "Slick detections:
+  SkyTruth Cerulean (built on Copernicus Sentinel-1)", quote counts and derived results,
+  do not republish raw geometries, and email SkyTruth before the repo goes public.
+- **AIS:** Danish Maritime Authority historical AIS, daily zip files, e.g.
+  `https://s3.eu-central-1.amazonaws.com/aisdata.ais.dk/2024/aisdk-2024-05-19.zip`
+  (931,461,281 bytes, SHA-256 `0df413d8...26bd3e51`, full hashes in `docs/slick-leads.md`).
+  Vessel identities are pseudonymised in every output. Licence: Danish public data
+  (PSI Act no. 596 of 24 Jun 2005), attribution "Contains AIS data from the Danish
+  Maritime Authority, used under the conditions for the use of Danish public data."
+  (terms page not readable by script; checked via dma.dk/safety-at-sea/navigational-information/ais-data).
+- **Live AIS (Finnish waters):** Fintraffic Digitraffic marine API
+  `https://meri.digitraffic.fi/api/ais/v1/locations`, no key, CC BY 4.0, recorded by
+  `scripts/ais_record.py` from Sat 28 Nov.
+
+## Sentinel-2 before/after pairs (`scripts/s2_pair.py`)
+
+- **What:** Sentinel-2 L2A surface reflectance, bands red (B04), green (B03), blue (B02),
+  nir (B08) at 10 m, plus the scene classification (SCL, 20 m) for the cloud mask.
+- **Where:** public cloud-optimised GeoTIFFs on AWS, found through the Element84 Earth
+  Search STAC catalogue (`https://earth-search.aws.element84.com/v1`, collection
+  `sentinel-2-l2a`). No account, no key.
+- **Licence:** Copernicus Sentinel data, free, full and open; credit "contains modified
+  Copernicus Sentinel data [year]".
+- **Reproducibility:** every run writes `meta.json` with the STAC item ids, the asset URLs
+  read, acquisition times, tile cloud cover, cloud fraction inside the window, the cloud
+  filter used and whether a scene had to be reprojected.
+- **Checked on:** Kuźnica crossing, Poland–Belarus, bbox `23.58,53.48,23.72,53.56`:
+  `S2B_34UFE_20210608_0_L2A` and `S2B_34UFE_20220812_0_L2A`, same tile, no reprojection.
+- **Turów NDVI replay:** same-tile Sentinel-2 L2A scenes `S2B_33UVS_20210724_1_L2A`
+  and `S2B_33UVS_20240721_0_L2A`. Red, near infrared and scene classification
+  assets were used on a 10 m grid. [Replay evidence](ideas/border-triage.md#verified-historical-replay).
+
+## Global Fishing Watch Events API (apparent-fishing events)
+
+- Endpoint: `https://gateway.api.globalfishingwatch.org/v3/events`, dataset
+  `public-global-fishing-events:latest` (resolved to v5.0 on 2026-11-28).
+- Access: free token (`GFW_API_TOKEN` in `.env`), **non-commercial terms**, attribution to
+  Global Fishing Watch required. Raw responses hold vessel names and stay in the
+  git-ignored `data/gfw/`; outputs use pseudonyms.
+- Used by `scripts/gfw_zone_events.py`. Tested on 2026-11-28: record-level events work;
+  the 4Wings report for `public-global-sar-presence` answered 404 "temporarily
+  unavailable", so radar detections were not obtained from the API.
+- Caveats from the provider: region tags of fishing events are computed from track points;
+  the public authorisation indicator covers listed high-seas/RFMO registries only
+  (https://api-doc.globalfishingwatch.org/our-apis/documentation/docs/v3/general-api-doc/data-caveats).
+
+## Sentinel-2 true colour over Danish ports (port call check)
+
+- Copernicus Sentinel-2 L2A `visual` COGs, 10 m, via Element84 Earth Search
+  (`https://earth-search.aws.element84.com/v1`), no login. Scenes used: tile 32VNH on
+  2024-05-18, 2024-07-30, 2024-08-06, 2024-10-15. Contains modified Copernicus Sentinel
+  data (2024).
+- Ship positions: Danish Maritime Authority historical AIS (see above), vessels shown as
+  pseudonyms with length and type only.
+
+## Norwegian open AIS (Kystdatahuset)
+
+- **What:** historical AIS positions in Norwegian waters from 2016, Norwegian Coastal
+  Administration (Kystverket), open API without login:
+  `https://kystdatahuset.kystverket.no/ws/api/ais/positions/within-bbox-time`.
+- **Licence:** Norwegian Licence for Open Government Data (NLOD); credit Kystverket.
+  Check the terms on kystdatahuset.no before any reuse beyond the hackathon.
+- **Used by:** `scripts/slick_case.py`. Vessel identities stay in `data/` (git-ignored).
+- **Also used there:** Cerulean's source collection
+  (`https://api.cerulean.skytruth.org/collections/public.source_plus/items`) for the rank
+  of each candidate vessel; candidates are never written to outputs.
+
+## NOAA MarineCadastre AIS (US waters)
+
+- **What:** daily AIS files for US waters, `https://coast.noaa.gov/htdata/CMSP/AISDataHandler/2023/AIS_2023_MM_DD.zip`
+  (about 340 MB each; 2024 and 2025 are not at this address).
+- **Licence:** US government open data (NOAA Office for Coastal Management / BOEM); credit
+  "MarineCadastre.gov".
+- **Used by:** `scripts/slick_case.py --us`. Files stay in `data/ais/noaa/` (git-ignored).
+
+## Basemap of the map view (app/atlas.html)
+
+- **Sentinel-2 cloudless 2020 by EOX** (WMTS tiles, `tiles.maps.eox.at`): CC BY-NC-SA 4.0,
+  attribution "Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus
+  Sentinel data 2020)". Non-commercial: fine for the hackathon demo, replace for a product.
+- **Terrain tiles** (Mapzen terrarium on AWS open data, `elevation-tiles-prod`): open data,
+  attribution "Mapzen / AWS"; sources listed at github.com/tilezen/joerd.
+- **MapLibre GL JS 5.3.0** (BSD-3-Clause), loaded from unpkg; font Manrope (OFL) from Google Fonts.
+- **Voyage register, Norway** (Kystdatahuset `api/voyage/for-ships/by-mmsi`, SafeSeaNet Norway
+  notifications, Norwegian Coastal Administration, NLOD licence): origin, destination, ETD,
+  ETA and ship type per notified voyage. Used for the next port of call of ranked ships.
+

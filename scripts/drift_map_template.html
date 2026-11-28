@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drift replay</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --bg: #10161d; --panel: #18212b; --line: #2a3644; --text: #e8eef4; --muted: #93a3b3;
+    --predicted: #3aa0ff; --ashore: #ff8f2b; --observed: #ff3d9a; --reported: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: 380px 1fr; height: 100%; }
+  #panel { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto;
+    padding: 18px 18px 24px; }
+  #map { height: 100%; background: #0b1016; }
+  h1 { font-size: 18px; margin: 0 0 2px; line-height: 1.25; }
+  .sub { color: var(--muted); font-size: 12.5px; margin-bottom: 14px; }
+  h2 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+    margin: 20px 0 8px; font-weight: 600; }
+  #clock { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  #since { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .row { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+  input[type=range] { flex: 1; accent-color: var(--predicted); }
+  button { background: #223040; color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  button:hover { background: #2b3d51; }
+  button.primary { background: var(--predicted); border-color: var(--predicted); color: #04121f;
+    font-weight: 600; min-width: 70px; }
+  label.opt { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; cursor: pointer; }
+  label.opt small { display: block; color: var(--muted); font-size: 12px; }
+  .legend div { display: flex; align-items: center; gap: 8px; margin: 5px 0; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .bar { width: 18px; height: 3px; flex: none; }
+  .tag { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; font-weight: 700;
+    padding: 1px 6px; border-radius: 3px; }
+  .tag.p { background: rgba(58,160,255,.18); color: var(--predicted); }
+  .tag.o { background: rgba(255,61,154,.18); color: var(--observed); }
+  .tag.r { background: rgba(255,255,255,.14); color: var(--reported); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px 4px 6px 0;
+    border-bottom: 1px solid var(--line); vertical-align: bottom; }
+  td { padding: 5px 4px 5px 0; border-bottom: 1px solid var(--line);
+    font-variant-numeric: tabular-nums; vertical-align: top; }
+  tr.hit td:first-child { color: var(--ashore); font-weight: 600; }
+  tr.hit td:nth-child(2) { color: var(--ashore); }
+  td.none { color: var(--muted); }
+  .ens { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+  tr.hit .ens { color: var(--muted); }
+  .box { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-top: 8px;
+    font-size: 12.5px; }
+  .box b { font-variant-numeric: tabular-nums; }
+  .fine { color: var(--muted); font-size: 11.5px; margin-top: 16px; }
+  .fine p { margin: 6px 0; }
+  .place-label { background: rgba(16,22,29,.85); color: #fff; border: 0; border-radius: 4px;
+    padding: 1px 6px; font-size: 11.5px; box-shadow: none; }
+  .place-label::before { display: none; }
+  @media (max-width: 800px) {
+    #app { grid-template-columns: 1fr; grid-template-rows: 55% 45%; }
+    #panel { order: 2; border-right: 0; border-top: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <h1 id="title"></h1>
+    <div class="sub">Historical replay. Where does the oil go, and when does it reach the coast?</div>
+
+    <div id="clock"></div>
+    <div id="since"></div>
+    <div class="row">
+      <button class="primary" id="play">Play</button>
+      <input type="range" id="slider" min="0" value="0" step="1">
+    </div>
+
+    <h2>Scenario <span class="tag p">predicted</span></h2>
+    <div id="scenarios"></div>
+
+    <h2>Layers</h2>
+    <label class="opt"><input type="checkbox" id="lyr-radar">
+      <span>Sentinel-1 radar image <span class="tag o">observed</span>
+      <small id="radar-when"></small></span></label>
+    <label class="opt"><input type="checkbox" id="lyr-check">
+      <span>Radar check: streak and modelled leak
+      <small>Traced streak against a model run that never saw the image</small></span></label>
+    <div class="row" style="margin-top:4px"><button id="jump">Go to the radar pass</button></div>
+    <div class="box" id="checkbox" hidden></div>
+
+    <h2>Legend</h2>
+    <div class="legend">
+      <div><span class="dot" style="background:var(--predicted)"></span>Model particle at sea <span class="tag p">predicted</span></div>
+      <div><span class="dot" style="background:var(--ashore)"></span>Model particle ashore <span class="tag p">predicted</span></div>
+      <div><span class="bar" style="background:var(--observed)"></span>Dark streak on radar <span class="tag o">observed</span></div>
+      <div><span class="dot" style="background:#fff;border:2px solid #10161d;outline:1px solid #fff"></span>Place with oil in the news <span class="tag r">reported</span></div>
+      <div><span class="dot" style="background:#ffd400"></span>Release point (approximate)</div>
+    </div>
+
+    <h2>Coast arrivals</h2>
+    <table>
+      <thead><tr><th>Place</th><th>Model: oil arrives <span class="tag p">predicted</span></th>
+        <th>First sighting <span class="tag r">reported</span></th></tr></thead>
+      <tbody id="arrivals"></tbody>
+    </table>
+
+    <div class="fine" id="ens-note"></div>
+    <div class="fine" id="fine"></div>
+  </aside>
+  <div id="map"></div>
+</div>
+<script>
+const D = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const fmt = t => new Date(t * 1000).toISOString().replace('T', ' ').slice(5, 16) + ' UTC';
+const fmtDay = t => {
+  const d = new Date(t * 1000);
+  return d.toLocaleDateString('en-GB', {day: 'numeric', month: 'short', timeZone: 'UTC'}) + ' ' +
+    d.toISOString().slice(11, 16) + ' UTC';
+};
+
+$('title').textContent = D.title;
+const map = L.map('map', {preferCanvas: true, zoomControl: true})
+  .setView([D.release.lat - 0.05, D.release.lon + 0.35], 10);
+if (D.land_overlay) {
+  // Coast from ESA WorldCover: visible when the base map tiles cannot be loaded.
+  map.createPane('fallback').style.zIndex = 150;  // below the tiles (200)
+  L.imageOverlay(D.land_overlay, [[D.bbox[1], D.bbox[0]], [D.bbox[3], D.bbox[2]]],
+    {pane: 'fallback'}).addTo(map);
+}
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 15, attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+function fitWide() {
+  // A long drift: show the release point and every named place at once.
+  if (!D.wide) return;
+  const pts = [[D.release.lat, D.release.lon], ...Object.values(D.places)];
+  map.fitBounds(L.latLngBounds(pts).pad(0.15));
+}
+fitWide();
+const canvas = L.canvas({padding: 0.3});
+
+// Reported places and the wreck.
+const placeMarkers = {};
+for (const [name, [lat, lon]] of Object.entries(D.places)) {
+  placeMarkers[name] = L.circleMarker([lat, lon], {
+    renderer: canvas, radius: 6, color: '#10161d', weight: 2, fillColor: '#fff', fillOpacity: 1
+  }).addTo(map).bindTooltip(name, {permanent: true, direction: 'right', offset: [8, 0],
+    className: 'place-label'});
+}
+L.circleMarker([D.release.lat, D.release.lon], {
+  renderer: canvas, radius: 7, color: '#10161d', weight: 2, fillColor: '#ffd400', fillOpacity: 1
+}).addTo(map).bindTooltip(`${D.release.name}: release from ${D.release.t0.replace('T', ' ')} UTC`);
+
+// Model particles.
+const n = Object.values(D.scenarios)[0].lat[0].length;
+const dots = [];
+const particleLayer = L.layerGroup().addTo(map);
+for (let i = 0; i < n; i++) {
+  dots.push(L.circleMarker([D.release.lat, D.release.lon], {
+    renderer: canvas, radius: 2.2, stroke: false, fillColor: '#3aa0ff', fillOpacity: 0.85,
+    interactive: false
+  }));
+}
+const shown = new Array(n).fill(false);
+const colour = new Array(n).fill(-1);
+
+let scenario = Object.keys(D.scenarios)[0];
+let step = 0;
+
+function draw() {
+  const s = D.scenarios[scenario];
+  const lat = s.lat[step], lon = s.lon[step], st = s.state[step];
+  for (let i = 0; i < n; i++) {
+    const visible = st[i] === 0 || st[i] === 1;
+    if (visible !== shown[i]) {
+      visible ? particleLayer.addLayer(dots[i]) : particleLayer.removeLayer(dots[i]);
+      shown[i] = visible;
+    }
+    if (!visible) continue;
+    dots[i].setLatLng([lat[i], lon[i]]);
+    if (colour[i] !== st[i]) {
+      dots[i].setStyle({fillColor: st[i] === 1 ? '#ff8f2b' : '#3aa0ff'});
+      colour[i] = st[i];
+    }
+  }
+  const t = D.t0 + step * D.step_s;
+  $('clock').textContent = fmtDay(t);
+  const ashore = st.filter(v => v === 1).length, sea = st.filter(v => v === 0).length;
+  $('since').textContent = `+${step} h after the release began · ${Math.round(100 * ashore / n)} % ashore, ` +
+    `${Math.round(100 * sea / n)} % at sea`;
+  for (const row of $('arrivals').children) {
+    const first = Number(row.dataset.first);
+    row.classList.toggle('hit', first > 0 && t >= first);
+  }
+}
+
+function table() {
+  const s = D.scenarios[scenario];
+  const rows = Object.keys(D.places).map(name => ({name, a: s.arrivals[name]}))
+    .sort((x, y) => (x.a.first || 9e18) - (y.a.first || 9e18));
+  const E = D.ensemble ? D.ensemble.places : {};
+  const range = e => !e ? '' : `<span class="ens">${e.variants_reaching}/${e.variants} variants` +
+    (e.variants_reaching ? `<br>${fmtDay(e.earliest_onset).replace(' UTC', '')} to ${fmtDay(e.latest_onset)}` : '') +
+    '</span>';
+  $('arrivals').innerHTML = rows.map(({name, a}) => `<tr data-first="${a.first || 0}">
+    <td>${name}</td>
+    <td class="${a.first ? '' : 'none'}">${a.first ? fmtDay(a.first) : 'does not arrive'}${range(E[name])}</td>
+    <td>${D.reported[name] || '-'}</td></tr>`).join('');
+}
+
+$('scenarios').innerHTML = Object.entries(D.scenarios).map(([k, s], i) =>
+  `<label class="opt"><input type="radio" name="sc" value="${k}" ${i === 0 ? 'checked' : ''}>
+   <span>${s.label}<small>${s.note}</small></span></label>`).join('');
+document.querySelectorAll('input[name=sc]').forEach(el => el.addEventListener('change', () => {
+  scenario = el.value; table(); draw();
+}));
+
+const slider = $('slider');
+slider.max = D.steps;
+slider.addEventListener('input', () => { step = Number(slider.value); draw(); });
+let timer = null;
+function stop() { clearInterval(timer); timer = null; $('play').textContent = 'Play'; }
+$('play').addEventListener('click', () => {
+  if (timer) return stop();
+  if (step >= D.steps) step = 0;
+  $('play').textContent = 'Pause';
+  timer = setInterval(() => {
+    step += 1; slider.value = step; draw();
+    if (step >= D.steps) stop();
+  }, D.steps > 300 ? 45 : 110);
+});
+
+// Observed radar layer and the independent check.
+const O = D.observed;
+if (O) {
+  const b = O.scene.bbox;
+  const radar = L.imageOverlay(O.overlay, [[b[1], b[0]], [b[3], b[2]]], {opacity: 0.9});
+  const when = O.scene.datetime.slice(0, 16).replace('T', ' ') + ' UTC';
+  $('radar-when').textContent = `${when}, VV backscatter, 10 m (shown at 50 m)`;
+  const check = L.layerGroup();
+  const run = O.model.runs['oil default 1-3.5 % of wind'];
+  const cur = O.model.runs['current only'];
+  cur.lat.forEach((la, i) => L.circleMarker([la, cur.lon[i]], {renderer: canvas, radius: 1.6,
+    stroke: false, fillColor: '#9ad0ff', fillOpacity: 0.7, interactive: false}).addTo(check));
+  run.lat.forEach((la, i) => L.circleMarker([la, run.lon[i]], {renderer: canvas, radius: 1.6,
+    stroke: false, fillColor: '#3aa0ff', fillOpacity: 0.7, interactive: false}).addTo(check));
+  L.polyline(O.streak.points.map(p => [p.lat, p.lon]), {color: '#ff3d9a', weight: 3})
+    .addTo(check).bindTooltip('Dark streak traced on the radar image (candidate slick)');
+  $('lyr-radar').addEventListener('change', e => e.target.checked ? radar.addTo(map) : radar.remove());
+  $('lyr-check').addEventListener('change', e => {
+    e.target.checked ? check.addTo(map) : check.remove();
+    $('checkbox').hidden = !e.target.checked;
+  });
+  $('checkbox').innerHTML =
+    `Streak on radar: <b>${O.streak.length_km} km</b>, heading <b>${Math.round(O.streak.bearing_deg)}°</b>
+     <span class="tag o">observed</span><br>
+     Modelled leak, current only: <b>${Math.round(cur.bearing_deg)}°</b> (off by ${cur.difference_deg}°)<br>
+     Modelled leak, with wind drag: <b>${Math.round(run.bearing_deg)}°</b> (off by ${run.difference_deg}°)
+     <span class="tag p">predicted</span><br>
+     <span style="color:var(--muted)">${O.model.assumption}. ${O.streak.caveat}.</span>`;
+  $('jump').addEventListener('click', () => {
+    stop();
+    step = Math.min(D.steps, Math.round((O.scene_epoch - D.t0) / D.step_s));
+    slider.value = step;
+    for (const id of ['lyr-radar', 'lyr-check']) {
+      if (!$(id).checked) { $(id).checked = true; $(id).dispatchEvent(new Event('change')); }
+    }
+    const p = O.streak.points;
+    map.fitBounds([[p[0].lat - 0.06, p[0].lon - 0.08], [p[p.length - 1].lat + 0.06, p[p.length - 1].lon + 0.1]]);
+    draw();
+  });
+} else {
+  for (const id of ['lyr-radar', 'lyr-check', 'jump']) $(id).disabled = true;
+}
+
+const sc = D.scenarios[scenario].params;
+$('fine').innerHTML = `
+  <p><b>What drives the model.</b> ${D.forcing}. Hourly, about 8 km grid. Each particle gets its own
+  wind drag between ${sc.windage[0] * 100} % and ${sc.windage[1] * 100} % of the wind speed and its own error of the
+  current (${sc.current_error_ms} m/s, measured on NOAA drifting buoys in the Atlantic and assumed to hold here),
+  so the width of the cloud is the stated uncertainty. Release spread over ${D.release.release_hours} h (assumption).</p>
+  <p><b>Limits.</b> No weathering, sinking or clean-up. Coastline: ${D.land}. Reported dates are first sightings,
+  so the oil arrived at or before them. Inputs come from cited sources and were not tuned to fit.</p>
+  <p><b>Data.</b> Copernicus Marine currents and ECMWF winds via Open-Meteo; Copernicus Sentinel-1;
+  base map &copy; OpenStreetMap contributors.</p>`;
+
+if (D.ensemble) {
+  $('ens-note').innerHTML = `<p>Grey lines: how many of ${D.ensemble.variants.length} model variants
+    (two wind-drag ranges, four shoreline behaviours) reach the place within ${D.ensemble.hours} h, and the
+    range of their arrival times. "Arrives" means 0.5 % of the particles are ashore within 6 km of the place.
+    This is a robustness check, not a probability.</p>`;
+}
+table();
+draw();
+// The map can be created before the page layout has its final size.
+new ResizeObserver(() => map.invalidateSize()).observe($('map'));
+let fitted = false;
+window.addEventListener('load', () => { map.invalidateSize(); draw(); });
+map.on('resize', () => { if (!fitted && map.getSize().y > 200) { fitted = true; fitWide(); } });
+</script>
+</body>
+</html>

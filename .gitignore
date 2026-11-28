@@ -39,3 +39,4 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+app/atlas-offline/atlas-img/t[0-9]*.jpg
