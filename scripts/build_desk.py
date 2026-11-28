@@ -824,7 +824,7 @@ def atlas(look: dict) -> dict | None:
                     [
                         o["lon"],
                         o["lat"],
-                        "fixed" if o["fixed"] else "ais" if o["ais"] else "none",
+                        "fixed" if o["fixed"] else o["ais"],
                         o["km_to_slick"],
                     ]
                     for o in r["objects"]

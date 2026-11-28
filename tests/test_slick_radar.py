@@ -32,17 +32,30 @@ def test_bright_objects_ignores_plain_sea_and_large_patches():
     assert radar.bright_objects(db, (0, 0, 1, 1)) == []
 
 
-def test_reported_positions_uses_only_fixes_near_the_image_time():
+def test_reported_positions_carries_a_moving_ship_forward():
     tracks = {
-        "a": {
-            "t": np.array([0.0, 900.0]),
-            "lat": np.array([60.0, 60.1]),
-            "lon": np.array([5.0, 5.1]),
+        "moving": {
+            "t": np.array([0.0, 300.0]),
+            "lat": np.array([60.0, 60.01]),
+            "lon": np.array([5.0, 5.0]),
         },
-        "b": {"t": np.array([0.0]), "lat": np.array([61.0]), "lon": np.array([6.0])},
+        "stale": {"t": np.array([-100.0]), "lat": np.array([61.0]), "lon": np.array([6.0])},
     }
-    seen = radar.reported_positions(tracks, 1000.0)
-    assert seen == [{"lat": 60.1, "lon": 5.1}]
+    seen = radar.reported_positions(tracks, 600.0)
+    assert len(seen) == 1
+    assert abs(seen[0]["lat"] - 60.02) < 1e-9
+    assert seen[0]["age_s"] == 300
+
+
+def test_match_gives_one_object_per_vessel():
+    objects = [
+        {"lat": 60.0, "lon": 5.0},
+        {"lat": 60.003, "lon": 5.0},
+        {"lat": 60.5, "lon": 5.0},
+    ]
+    radar.match(objects, [{"lat": 60.0005, "lon": 5.0, "age_s": 30}])
+    assert [o["ais"] for o in objects] == ["ais", "shared", "none"]
+    assert objects[0]["ais_age_s"] == 30
 
 
 def test_near_any():

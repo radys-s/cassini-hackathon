@@ -381,11 +381,11 @@ function openSlick() {
   const seen = c.radar ? c.radar.objects : [];
   map.getSource('radar').setData(fc(seen.map(o => pt(o[0], o[1], {kind: o[2]}))));
   if (c.radar) {
-    const dark = seen.filter(o => o[2] === 'none'), known = seen.filter(o => o[2] === 'ais').length, fixed = seen.filter(o => o[2] === 'fixed').length;
+    const dark = seen.filter(o => o[2] === 'none'), known = seen.filter(o => o[2] === 'ais').length, fixed = seen.filter(o => o[2] === 'fixed').length; const shared = seen.filter(o => o[2] === 'shared').length;
     const nearest = dark.length ? Math.min(...dark.map(o => o[3])) : null;
     $('hero').insertAdjacentHTML('beforeend', `<p class="ref ${dark.length ? 'weak' : ''}"><b>In the radar image: ${dark.length} ship-like object${dark.length === 1 ? '' : 's'} with no AIS report.</b> `
       + (dark.length ? `The nearest is ${nearest} km from the slick. A lead to check, not a finding: it means no report in the open AIS feed we use, which does not cover every sea area (${c.radar.reporting} ships were reporting in the wider box), and boats under 15 m need not report. ` : '')
-      + `${known} bright object${known === 1 ? '' : 's'} match${known === 1 ? 'es' : ''} a ship reporting on AIS within 1 km${fixed ? `, ${fixed} also appear in another pass (fixed structures)` : ''}. `
+      + `${known} bright object${known === 1 ? '' : 's'} match${known === 1 ? 'es' : ''} a ship reporting on AIS within 1 km${shared ? `, ${shared} more lie${shared === 1 ? 's' : ''} next to an already matched ship (not counted as unreported)` : ''}${fixed ? `, ${fixed} also appear in another pass (fixed structures)` : ''}. `
       + `Same Sentinel-1 image as the slick, ${c.radar.image_utc} UTC.</p>`);
   }
   if (c.chance && c.ships.length && c.ships[0].score >= D.slicks.fit_min) {

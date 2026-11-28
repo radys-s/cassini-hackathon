@@ -2,6 +2,7 @@
 
     uv run scripts/slick_radar.py            # every slick the map view shows
     uv run scripts/slick_radar.py 4239127    # one detection
+    uv run scripts/slick_radar.py --rematch  # redo only the AIS comparison of stored results
 
 A slick with no fitting AIS track still came from somewhere. This looks in the same
 Sentinel-1 image the slick was found in: a ship is a bright point on dark water. For a
@@ -12,8 +13,14 @@ box around the slick it
    not on or within about 200 m of a large bright area (islands the coastline misses);
 2. drops fixed structures: an object that is also bright within 150 m in another
    Sentinel-1 pass of the same place (platforms, wind turbines, rocks awash);
-3. compares the rest with AIS: the position every vessel reported within 10 minutes of
-   the image. An object with no vessel within 1 km is "object without an AIS report".
+3. compares the rest with AIS: every vessel whose last report is at most 10 minutes
+   old, carried forward to the image time at its last speed and heading. Each vessel
+   explains one object, the nearest within 1 km. An object with no vessel within 1 km is
+   "object without an AIS report"; one within reach of a vessel already matched to a
+   nearer object is "shared" and is not counted as unreported.
+
+These are proximity matches of radar objects, tuned by eye on these scenes. They are not
+a vessel detection rate and say nothing about ships the radar did not see.
 
 That is a lead for a closer look, never a finding. Small boats and fishing vessels under
 15 m have no AIS duty, the open AIS feeds have gaps, a moving ship is displaced in a radar
@@ -125,13 +132,55 @@ def near_any(o: dict, others: list[dict], metres: float) -> bool:
 
 
 def reported_positions(tracks: dict, t_image: float) -> list[dict]:
-    """Where each vessel reported itself closest to the image time, if within the window."""
+    """Where each vessel was at the image time, for vessels whose last report is at most
+    AIS_WINDOW_S old. The AIS of a case ends at the image, so the position is carried
+    forward from the last report at the speed and heading of the last two reports (when
+    those are at most 20 minutes apart); otherwise the last report is used as it is."""
     out = []
     for track in tracks.values():
-        i = int(np.argmin(np.abs(track["t"] - t_image)))
-        if abs(track["t"][i] - t_image) <= AIS_WINDOW_S:
-            out.append({"lat": float(track["lat"][i]), "lon": float(track["lon"][i])})
+        before = np.flatnonzero(track["t"] <= t_image + 1.0)
+        if before.size == 0:
+            continue
+        i = int(before[-1])
+        age = float(t_image - track["t"][i])
+        if age > AIS_WINDOW_S:
+            continue
+        lat, lon = float(track["lat"][i]), float(track["lon"][i])
+        if i > 0 and 1.0 <= track["t"][i] - track["t"][i - 1] <= 1200.0:
+            share = age / float(track["t"][i] - track["t"][i - 1])
+            lat += share * float(track["lat"][i] - track["lat"][i - 1])
+            lon += share * float(track["lon"][i] - track["lon"][i - 1])
+        out.append({"lat": lat, "lon": lon, "age_s": round(age)})
     return out
+
+
+def match(objects: list[dict], reported: list[dict]) -> None:
+    """Give each object an AIS status, one vessel per object.
+
+    Pairs within AIS_MATCH_M are taken nearest first; a vessel explains one object only.
+    "ais": matched to its own vessel. "shared": within reach of a reporting vessel that
+    is already matched to a nearer object (two hulls alongside, or a ghost of a strong
+    target), so it cannot be called unreported. "none": no reporting vessel in reach.
+    """
+    pairs = []
+    for i, o in enumerate(objects):
+        o["ais"] = "none"
+        for j, v in enumerate(reported):
+            gap = float(drift.distance_m(o["lat"], o["lon"], v["lat"], v["lon"]))
+            if gap <= AIS_MATCH_M:
+                pairs.append((gap, i, j))
+    taken_objects, taken_vessels = set(), set()
+    for gap, i, j in sorted(pairs):
+        if i in taken_objects or j in taken_vessels:
+            continue
+        taken_objects.add(i)
+        taken_vessels.add(j)
+        objects[i]["ais"] = "ais"
+        objects[i]["ais_gap_m"] = round(gap)
+        objects[i]["ais_age_s"] = reported[j]["age_s"]
+    for _gap, i, _j in pairs:
+        if i not in taken_objects:
+            objects[i]["ais"] = "shared"
 
 
 def scenes(bbox: tuple, t_image: datetime):
@@ -184,9 +233,9 @@ def look(result: dict, ais_rows: list, case) -> dict | None:
     reported = reported_positions(tracks, t_image.timestamp())
     for o in objects:
         o.setdefault("fixed", False)
-        o["ais"] = near_any(o, reported, AIS_MATCH_M)
         gap = drift.distance_m(o["lat"], o["lon"], pts[:, 1], pts[:, 0])
         o["km_to_slick"] = round(float(gap.min()) / 1000, 1)
+    match(objects, reported)
     moving = [o for o in objects if not o["fixed"]]
     return {
         "case": result["case"],
@@ -195,8 +244,9 @@ def look(result: dict, ais_rows: list, case) -> dict | None:
         "bbox": list(bbox),
         "vessels_reporting": len(reported),
         "objects": sorted(objects, key=lambda o: o["km_to_slick"]),
-        "without_ais": sum(not o["ais"] for o in moving),
-        "with_ais": sum(o["ais"] for o in moving),
+        "without_ais": sum(o["ais"] == "none" for o in moving),
+        "with_ais": sum(o["ais"] == "ais" for o in moving),
+        "shared": sum(o["ais"] == "shared" for o in moving),
         "fixed": sum(o["fixed"] for o in objects),
     }
 
@@ -211,8 +261,32 @@ def displayed() -> list[Path]:
     return [f for f in files if f.exists()]
 
 
+def rematch(case) -> None:
+    """Redo the AIS comparison of stored results (no imagery is fetched)."""
+    for path in sorted(OUT.glob("radar-*.json")):
+        row = json.loads(path.read_text(encoding="utf-8"))
+        ais = OUT / f"case-{row['case']}-ais.json"
+        if not ais.exists():
+            continue
+        t_image = datetime.fromisoformat(row["image"]["datetime"]).timestamp()
+        tracks = case.to_tracks(json.loads(ais.read_text(encoding="utf-8")))
+        reported = reported_positions(tracks, t_image)
+        match(row["objects"], reported)
+        moving = [o for o in row["objects"] if not o["fixed"]]
+        row["vessels_reporting"] = len(reported)
+        for key in ("none", "ais", "shared"):
+            name = {"none": "without_ais", "ais": "with_ais", "shared": "shared"}[key]
+            row[name] = sum(o["ais"] == key for o in moving)
+        path.write_text(json.dumps(row), encoding="utf-8")
+        print(row["case"], "without AIS", row["without_ais"], "with AIS", row["with_ais"],
+              "shared", row["shared"], flush=True)  # fmt: skip
+
+
 def main() -> None:
     case = _load("slick_case")
+    if "--rematch" in sys.argv:
+        rematch(case)
+        return
     only = {a for a in sys.argv[1:] if a.isdigit()}
     for path in sorted(displayed()):
         result = json.loads(path.read_text(encoding="utf-8"))

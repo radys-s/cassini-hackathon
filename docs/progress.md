@@ -627,3 +627,15 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
 - Known false objects: small ones on the skerry coast (fresh lead 5450100 near Lofoten
   still shows 44). A ship that left before the image is not in it.
 - Pictures: `docs/assets/radar-4239127.jpg`, `radar-4417977.jpg`, `atlas-radar.jpg`.
+
+## 2026-11-28 20:40 (Honza's agent): radar-to-AIS matching tightened after Samko's review
+
+- `reported_positions` now carries each vessel forward from its last report to the image
+  time (last speed and heading), and `match` gives one object per vessel, nearest first.
+  An object within 1 km of a vessel that is already matched to a nearer object is
+  "shared" and not counted as unreported. `--rematch` redoes this on stored results.
+- Checked slicks with a fitting ship, objects of 5 pixels or more: 33 matched to their
+  own reporting vessel, 8 shared, 4 with no reporting vessel (before: 40 / 5 with the
+  looser rule). The "No match" slicks are unchanged.
+- These are proximity matches of radar objects, tuned by eye on these scenes: not a
+  vessel detection rate.
