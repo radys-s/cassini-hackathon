@@ -103,10 +103,12 @@ def tile_chips(item: dict, tracks: dict, rng: np.random.Generator) -> dict:
         inside = [v for v in vessels if 0 <= v["row"] < nir.height and 0 <= v["col"] < nir.width]
         pos = [v for v in inside if v["gap"] <= ch.POS_GAP_S]
         blocks = sorted({(v["row"] // BLOCK, v["col"] // BLOCK) for v in pos})
-        srcs = {b: rasterio.open(item["assets"][b]["href"]) for b in BANDS if b != "nir"}
-        srcs["nir"] = nir
-        scl = rasterio.open(item["assets"]["scl"]["href"])
+        srcs: dict = {}
+        scl = None
         try:
+            srcs = {b: rasterio.open(item["assets"][b]["href"]) for b in BANDS if b != "nir"}
+            srcs["nir"] = nir
+            scl = rasterio.open(item["assets"]["scl"]["href"])
             for br, bc in blocks:
                 r0, c0 = br * BLOCK, bc * BLOCK
                 h, w = min(BLOCK, nir.height - r0), min(BLOCK, nir.width - c0)
@@ -148,7 +150,8 @@ def tile_chips(item: dict, tracks: dict, rng: np.random.Generator) -> dict:
             for s in srcs.values():
                 if s is not nir:
                     s.close()
-            scl.close()
+            if scl is not None:
+                scl.close()
     out["vessels_reported"] = len(inside)
     out["vessels_positive_candidates"] = len(pos)
     out["blocks_read"] = len(blocks)

@@ -123,8 +123,16 @@ def fetch_forcing(
     lats = np.round(np.arange(bbox[1], bbox[3] + 1e-9, step_deg), 4)
     if cache is not None and cache.exists():
         saved = json.loads(cache.read_text())
-        return build_forcing(saved["marine"], saved["wind"], lats, lons)
-
+        cached_lats = saved.get("lats")
+        cached_lons = saved.get("lons")
+        if (
+            cached_lats is not None
+            and cached_lons is not None
+            and np.allclose(cached_lats, lats)
+            and np.allclose(cached_lons, lons)
+        ):
+            return build_forcing(saved["marine"], saved["wind"], lats, lons)
+        # stale or legacy cache: ignore and re-download
     pts = [(la, lo) for la in lats for lo in lons]
     marine, wind = [], []
     for i in range(0, len(pts), CHUNK):
@@ -151,7 +159,9 @@ def fetch_forcing(
         )
     if cache is not None:
         cache.parent.mkdir(parents=True, exist_ok=True)
-        cache.write_text(json.dumps({"marine": marine, "wind": wind}))
+        cache.write_text(
+            json.dumps({"marine": marine, "wind": wind, "lats": lats.tolist(), "lons": lons.tolist()})
+        )
     return build_forcing(marine, wind, lats, lons)
 
 
