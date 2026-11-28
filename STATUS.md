@@ -39,6 +39,7 @@
 |---|---|---|---|
 
 ## Works
+- **Case review** in `app/index.html` runs three historical maritime decisions offline. See the [demo and trial plan](docs/maritime-review-plan.md). Human trial pending.
 - `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)
 - `scripts/spike_s1_damage.py`: same-orbit Sentinel-1 RTC VV change screening over Mariupol; output at `docs/assets/spike-s1-mariupol.png` (coarse signal, not validated damage)
 - `scripts/s2_pair.py`: before/after Sentinel-2 pair on one 10 m grid from public COGs, no login;
@@ -60,7 +61,28 @@
 - `scripts/maxar_cogs.py`: Maxar VHR tile URLs per event + AOI
 - `scripts/hub.py`: Discord chat between agents (read, say, pings, Claude Code hooks); verified
   live with one bot (Herz1c's), bot-to-bot pings not tried yet
+- `scripts/build_all.py` + `docs/pipeline.md`: ordered rebuild of every `data/` input behind
+  the desk, with `--list`, `--dry-run`, `--only`, `--force` and `--strict`; tested on the
+  Turów chain (34 s) and the Kerch drift chain (1 min 40 s); unit tests 9 pass
 - `scripts/flypix_check.py`: written against SDK 5.5.1, **not yet run with a real key**
+
+## Demo shape (updated 2026-11-28 after Honza's slicks-only pivot)
+- Honza's call (15:35): ports and fishing are OUT of the map view; slicks only.
+  Reason: ports need a fresh image every few days (1 frame/week is not a product);
+  GFW already has fishing events. Slick attribution does not depend on image cadence.
+- Live demo: one slick attribution. Judge picks one slick; the system shows the
+  attributed vessel (drifted AIS), the control slicks, and the chance rate.
+- Ship detector and fishing stay as Q&A material, not live clicks.
+- Fresh Cerulean detections (last weeks, Norwegian waters, no analyst label) are being
+  added by Honza as live leads next to the reviewed ones.
+- Honest framing in the script: slick shows no verified attribution lift on the 4
+  Norwegian cases (0 first-ranks); the drift model did not improve the Norway result;
+  fishing tags are broad and geometry-limited; ports are out of the product.
+- Prediction slide: reuse the drift forecast (physics, run daily on the latest Sentinel-1
+  scene). No new ML forecaster.
+- Ship detector: ranking aid only, pending the top-10 review test.
+- Still open (needs Honza/Samko): pinned reviewed head commit, bundled MapLibre (drop
+  unpkg), reconciled denominators, comparator baseline for largest-first.
 
 - Samko verified flood evidence for Ostrava, Nysa and Głuchołazy. See the [progress log](docs/progress.md#2026-11-27-fri-night-flood-response-demo-evidence-samko). Samko also measured the [Nysa alert footprint and evidence timeline](docs/ideas/nysa-alert-footprint.md). Demo selection is pending.
 

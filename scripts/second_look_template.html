@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second Look</title>
+<style>
+  :root {
+    --bg: #0f151b; --panel: #171f28; --raise: #1e2833; --line: #2a3644; --text: #e8eef4;
+    --muted: #93a3b3; --accent: #3aa0ff; --real: #ff5fa8; --control: #b9c6d3; --warn: #d29922;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 14px 20px;
+    border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+  header .built { margin-left: auto; color: var(--muted); font-size: 12px; }
+  nav.tabs { display: flex; gap: 6px; padding: 10px 20px; border-bottom: 1px solid var(--line);
+    flex-wrap: wrap; align-items: center; }
+  .chip { border: 1px solid var(--line); background: transparent; color: var(--muted);
+    border-radius: 999px; padding: 4px 13px; font: inherit; font-size: 13px; cursor: pointer;
+    text-decoration: none; }
+  .chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #04121f;
+    font-weight: 600; }
+  nav.tabs .spacer { flex: 1; }
+  main { padding: 20px; max-width: 1280px; margin: 0 auto; }
+  h2 { font-size: 21px; margin: 0 0 4px; line-height: 1.25; }
+  .lede { color: var(--muted); margin: 0 0 16px; max-width: 80ch; }
+  .days { display: flex; gap: 6px; margin: 0 0 16px; flex-wrap: wrap; align-items: center; }
+  .days span { color: var(--muted); font-size: 12.5px; margin-right: 4px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 12px; }
+  .stat { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; background: var(--panel); }
+  .stat .label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+    font-weight: 600; }
+  .stat .big { font-size: 30px; font-weight: 700; line-height: 1.15; margin: 4px 0 2px;
+    font-variant-numeric: tabular-nums; }
+  .stat .big small { font-size: 15px; font-weight: 500; color: var(--muted); }
+  .stat p { margin: 0; color: var(--muted); font-size: 13px; }
+  .stat.real { border-left: 4px solid var(--real); }
+  .stat.control { border-left: 4px solid var(--control); }
+  .verdict { border: 1px solid var(--warn); background: rgba(210,153,34,.10); border-radius: 8px;
+    padding: 12px 16px; margin: 0 0 20px; }
+  .verdict b { color: var(--warn); letter-spacing: .04em; text-transform: uppercase; font-size: 12px; }
+  .verdict p { margin: 2px 0 0; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .plot { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 12px 12px 6px; }
+  .plot h3, .detail h3 { margin: 0 0 2px; font-size: 14px; }
+  .plot .hint { color: var(--muted); font-size: 12.5px; margin: 0 0 8px; }
+  .legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--muted); margin: 0 0 6px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px;
+    margin-right: 5px; }
+  .legend .r { background: var(--real); }
+  .legend .c { border: 1.5px solid var(--control); }
+  .legend .t { width: 0; height: 12px; border-radius: 0; border-left: 2px dashed var(--warn); }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+  svg .row { cursor: pointer; }
+  svg .row rect { fill: transparent; }
+  svg .row:hover rect { fill: var(--raise); }
+  svg .row.on rect { fill: var(--raise); stroke: var(--accent); stroke-width: 1; }
+  svg .row.on text { fill: var(--text); font-weight: 600; }
+  .detail { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 16px 18px;
+    position: sticky; top: 12px; }
+  .detail .id { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 12px; }
+  .score { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--bg); }
+  .score .label { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted);
+    font-weight: 600; }
+  .score .n { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .score.real .n { color: var(--real); }
+  .score p { margin: 0; font-size: 12.5px; color: var(--muted); }
+  .call { border-left: 3px solid var(--warn); padding: 6px 12px; margin: 0 0 14px; background: rgba(210,153,34,.08); }
+  .call b { display: block; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--warn); }
+  dl { margin: 0 0 14px; display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; font-size: 13px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .detail h4 { margin: 0 0 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; }
+  .detail ul { margin: 0 0 14px; padding-left: 18px; font-size: 13px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .actions button { background: var(--raise); color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  .actions button:hover { border-color: var(--accent); }
+  .actions button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .actions span { color: var(--muted); font-size: 12px; }
+  .note { color: var(--muted); font-size: 12.5px; max-width: 85ch; }
+  figure { margin: 0 0 16px; }
+  figure img { max-width: 100%; border-radius: 6px; border: 1px solid var(--line); display: block; background: #fff; }
+  figcaption { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  table { border-collapse: collapse; font-size: 13.5px; margin: 0 0 14px; }
+  th, td { text-align: left; padding: 6px 18px 6px 0; border-bottom: 1px solid var(--line);
+    font-variant-numeric: tabular-nums; }
+  th { color: var(--muted); font-weight: 500; }
+  footer { border-top: 1px solid var(--line); padding: 14px 20px 28px; color: var(--muted); font-size: 12px; }
+  footer p { margin: 0 0 4px; max-width: 110ch; }
+  a { color: var(--accent); }
+  [hidden] { display: none !important; }
+  .baseline .ctl { display: none !important; }
+  .baseline .pair { grid-template-columns: 1fr; }
+  .pooled { border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+    padding: 12px 16px; margin: 0 0 20px; font-size: 13.5px; }
+  .pooled h3 { margin: 0 0 6px; font-size: 14px; }
+  .pooled p { margin: 0 0 6px; max-width: 110ch; }
+  .pooled p:last-child { margin: 0; color: var(--muted); }
+  .sim { border: 1px dashed var(--accent); background: rgba(58,160,255,.08); border-radius: 8px;
+    padding: 10px 16px; margin: 0 0 16px; }
+  .sim b { color: var(--accent); letter-spacing: .05em; text-transform: uppercase; font-size: 12px; }
+  .sim p { margin: 2px 0 0; }
+  .excols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .exmap { border: 1px solid var(--line); border-radius: 8px; background: #0b1117; padding: 6px; }
+  .exmap .trk { fill: none; stroke: #5d7086; stroke-width: 1.3; opacity: .75; }
+  .exmap .trk.on { stroke: var(--accent); stroke-width: 2.6; opacity: 1; }
+  .exmap .trk.src { stroke: #3fb950; stroke-width: 2.8; opacity: 1; }
+  .exmap .slk { fill: none; stroke: var(--real); stroke-width: 3.2; stroke-linecap: round; }
+  .rank tr { cursor: pointer; }
+  .rank tr.on td { background: var(--raise); }
+  .rank tr.src td { color: #3fb950; font-weight: 600; }
+  .rank .barw { display: inline-block; height: 8px; background: var(--accent); border-radius: 2px;
+    vertical-align: middle; margin-right: 6px; }
+  .reveal { margin: 4px 0 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .reveal button, .cases button { background: var(--raise); color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  .reveal button:hover, .cases button:hover { border-color: var(--accent); }
+  .cases { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
+  .cases button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #04121f;
+    font-weight: 600; }
+  @media (max-width: 900px) { .excols { grid-template-columns: 1fr; } }
+  .passes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+  .pass { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
+  .pass img { width: 100%; display: block; image-rendering: pixelated; }
+  .pass div { padding: 10px 12px; font-size: 13px; }
+  .pass h4 { margin: 0 0 4px; font-size: 14px; }
+  .pass p { margin: 0 0 4px; color: var(--muted); }
+  .pass .v { display: inline-block; font-size: 11px; letter-spacing: .05em; text-transform: uppercase;
+    font-weight: 700; padding: 2px 8px; border-radius: 3px; margin-top: 4px; }
+  .pass .v.ok { background: rgba(63,185,80,.16); color: #3fb950; }
+  .pass .v.none { background: rgba(147,163,179,.18); color: var(--muted); }
+  .pass .v.unk { background: rgba(210,153,34,.16); color: var(--warn); }
+  @media (max-width: 900px) { .passes { grid-template-columns: 1fr 1fr; } }
+  .swcols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .swmap { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #0b1117; }
+  .swmap img { width: 100%; display: block; }
+  .swkey { display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 12px; font-size: 12px; color: var(--muted); }
+  .swkey i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px;
+    border: 2px solid; }
+  .swkey i.c { border-radius: 50%; }
+  .swqueue { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  .swq { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); font-size: 12px; }
+  .swq img { width: 100%; display: block; image-rendering: pixelated; }
+  .swq div { padding: 6px 8px; color: var(--muted); }
+  .swq b { color: var(--text); }
+  @media (max-width: 900px) { .swqueue { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .swtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 14px; }
+  .swtile { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 10px 12px; }
+  .swtile b { display: block; font-size: 24px; line-height: 1.15; }
+  .swtile span { font-size: 12px; color: var(--muted); }
+  @media (max-width: 900px) { .swcols { grid-template-columns: 1fr; } }
+  #review { max-width: 820px; }
+  .review-trial nav.tabs, body:not(.review-trial) #review-exit { display: none; }
+  #review-evidence { margin: 0 0 16px; }
+  #review-evidence svg, #review-evidence img { max-height: 270px; }
+  #review-choice { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px; max-width: 100%; }
+  .armnote { color: var(--warn); font-size: 12.5px; }
+  details.log { margin-top: 14px; color: var(--muted); font-size: 12.5px; }
+  details.log textarea { width: 100%; height: 120px; background: var(--bg); color: var(--text);
+    border: 1px solid var(--line); border-radius: 6px; font: 12px/1.4 ui-monospace, Consolas, monospace; }
+  @media (max-width: 900px) {
+    .cols, .stats { grid-template-columns: 1fr; }
+    .detail { position: static; }
+    main { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Second Look</h1>
+  <p class="ctl" id="desk-question">Before a ship is named: is the match any better than a shifted control?</p>
+  <span class="built" id="built"></span>
+</header>
+<nav class="tabs" aria-label="Modules">
+  <button class="chip ctl" id="tab-review" aria-pressed="false">Case review</button>
+  <button class="chip" id="tab-slick" aria-pressed="true">Slick to ship</button>
+  <button class="chip ctl" id="tab-cases" aria-pressed="false">Real cases</button>
+  <button class="chip ctl" id="tab-exercise" aria-pressed="false">Exercise (simulated)</button>
+  <button class="chip ctl" id="tab-sweep" aria-pressed="false">Port sweep</button>
+  <button class="chip ctl" id="tab-port" aria-pressed="false">Port call check</button>
+  <button class="chip ctl" id="tab-fcases" aria-pressed="false">Fishing cases</button>
+  <button class="chip ctl" id="tab-zone" aria-pressed="false">Fishing near a zone</button>
+  <span class="spacer"></span>
+  <a class="chip ctl" href="atlas.html">Map view &rarr;</a>
+  <a class="chip ctl" href="rockall.html">Fishing case review &rarr;</a>
+  <a class="chip" href="other.html">Other leads (coast, land) &rarr;</a>
+</nav>
+
+<main id="review" hidden>
+  <h2>Which record would you request next?</h2>
+  <p class="lede">Review a historical maritime alert. Record your first decision to reveal the reference.</p>
+  <div class="cases" id="review-queue" aria-label="Historical cases"></div>
+  <section class="pooled" aria-labelledby="review-title">
+    <h3 id="review-title"></h3>
+    <p id="review-source"></p>
+    <p id="review-observation"></p>
+    <p id="review-context"></p>
+  </section>
+  <div id="review-evidence"></div>
+  <form id="review-form" class="reveal">
+    <label for="review-choice">Next check</label>
+    <select id="review-choice" required>
+      <option value="">Choose a record…</option>
+      <option value="pollution">Independent pollution observation or sample</option>
+      <option value="gear">Full vessel track and fishing gear record</option>
+      <option value="harbour">Dated harbour or berth log</option>
+      <option value="refer">Refer for enforcement on the available evidence</option>
+      <option value="close">Close without a further check</option>
+    </select>
+    <button type="submit">Record decision</button>
+  </form>
+  <div class="pooled" id="review-result" tabindex="-1" aria-live="polite" hidden>
+    <h3>Historical reference</h3>
+    <p id="review-answer"></p>
+    <p id="review-record"></p>
+    <a id="review-link" hidden>Read the authority’s case report</a>
+  </div>
+  <details class="log"><summary>Session decisions</summary>
+    <p>Copy this log before closing or refreshing the page. Times include only time spent viewing the case.</p>
+    <textarea id="review-log" aria-label="Case review session log" readonly></textarea>
+  </details>
+  <p id="review-exit"><a href="index.html">Exit rehearsal and open the full desk</a></p>
+</main>
+
+<main id="slick">
+  <h2>Does a ship track explain this radar slick?</h2>
+  <p class="lede">Each Sentinel-1 slick detection of the day is compared with every AIS ship track of the
+    12 hours before the image, carried to the image time with a drift model. <span class="ctl">The same test is run on copies of
+    each slick shifted 12 and 20 km away, where no ship is known to have laid it.</span>
+    <span class="armnote" id="armnote"></span></p>
+  <div class="days" id="days"></div>
+  <div class="stats ctl" id="stats"></div>
+  <div class="verdict ctl" id="verdict"></div>
+  <div class="cols">
+    <section class="plot">
+      <h3>Every detection of the day<span class="ctl">, with its own controls</span></h3>
+      <p class="hint">Line coverage: the share of the slick line that the best-matching ship track explains. Select a row.</p>
+      <div class="legend">
+        <span><i class="r"></i>detected slick</span>
+        <span class="ctl"><i class="c"></i>its shifted controls</span>
+        <span><i class="t"></i>strong-match threshold</span>
+      </div>
+      <div id="plot"></div>
+    </section>
+    <aside class="detail" id="detail" aria-live="polite"></aside>
+  </div>
+  <div class="ctl" id="pooled" style="margin-top:20px"></div>
+  <p class="note" style="margin-top:0">Limits: seven days in 2024, one region (Danish waters), our own score. Slicks are
+    machine detections without human review; some are not oil. Shifted controls are not known negatives: a shifted
+    line can land on another real track. Slicks on the same image share ships, so the effective sample is smaller
+    than the count. Vessel identities are never shown here. A missing or matching AIS track is a data point, not
+    proof of an offence.</p>
+  <details class="log"><summary>Rehearsal log (decisions made in this browser, this view)</summary>
+    <textarea id="log" readonly></textarea></details>
+</main>
+
+<main id="cases" hidden>
+  <h2>Real detections: does our ranking agree with SkyTruth's top candidate?</h2>
+  <p class="lede">Real Sentinel-1 detections that SkyTruth's analysts labelled as coming from a vessel, and real ship tracks.
+    Agreement with their top candidate is not proof of the source. The tool ranks every ship of the previous
+    12 hours without knowing the answer. Pick a case, look at the ranking, then reveal SkyTruth's top candidate.</p>
+  <div class="cases" id="rc-cases"></div>
+  <div class="excols">
+    <div class="exmap" id="rc-map"></div>
+    <aside class="detail" style="position:static">
+      <h3 id="rc-title"></h3>
+      <p class="id" id="rc-sub"></p>
+      <div class="reveal"><button id="rc-reveal">Reveal SkyTruth's top candidate</button><span id="rc-answer"></span></div>
+      <table class="rank" style="max-width:none;width:100%"><thead><tr><th>Rank</th><th>Ship</th>
+        <th>Passed (h before image)</th><th>Score</th></tr></thead><tbody id="rc-rank"></tbody></table>
+    </aside>
+  </div>
+  <div class="pooled" style="margin-top:20px" id="rc-stats"></div>
+</main>
+
+<main id="exercise" hidden>
+  <h2>Exercise: a slick with a known source</h2>
+  <div class="sim"><b>Simulated exercise</b>
+    <p>The slick on this screen is planted: a stretch of one real ship's track, carried to the image time with
+      the current field plus a drift error. The other tracks are the real traffic of that day, without
+      identities. Nothing here is a real detection or a finding about any vessel.</p></div>
+  <p class="lede">The tool ranks every ship of the previous 12 hours by how well its drifted track predicts the
+    line. Pick an exercise, look at the ranking, then reveal which ship the slick was planted behind.</p>
+  <div class="cases" id="ex-cases"></div>
+  <div class="excols">
+    <div class="exmap" id="ex-map"></div>
+    <aside class="detail" style="position:static">
+      <h3 id="ex-title"></h3>
+      <p class="id" id="ex-sub"></p>
+      <div class="reveal"><button id="ex-reveal">Reveal the planted ship</button><span id="ex-answer"></span></div>
+      <table class="rank" style="max-width:none;width:100%"><thead><tr><th>Rank</th><th>Ship</th><th>Type</th>
+        <th>Passed (h before image)</th><th>Score</th></tr></thead><tbody id="ex-rank"></tbody></table>
+    </aside>
+  </div>
+  <div class="pooled" style="margin-top:20px" id="ex-stats"></div>
+</main>
+
+<main id="sweep" hidden>
+  <h2>Port sweep: every vessel in the client's region against one satellite pass</h2>
+  <p class="lede">Two questions for the whole region at once. Is there an object where each vessel says it is?
+    And is there an object on open water that no vessel accounts for? Real Sentinel-2 passes and real AIS.</p>
+  <div class="cases" id="sw-regions"></div>
+  <div class="cases" id="sw-days"></div>
+  <div class="swcols">
+    <div class="swmap"><img id="sw-img" alt="">
+      <div class="swkey"><span><i class="c" style="border-color:#3fb950"></i>AIS vessel, object seen at its position</span>
+        <span><i class="c" style="border-color:#93a3b3"></i>AIS vessel, cannot tell</span>
+        <span><i style="border-color:#ffa62b"></i>object on open water without an AIS report</span></div></div>
+    <aside>
+      <div class="swtiles" id="sw-tiles"></div>
+      <div class="pooled" id="sw-notes"></div>
+    </aside>
+  </div>
+  <div class="pooled" style="margin-top:20px">
+    <h3>Inspection queue: objects on open water without an AIS report, largest first</h3>
+    <p id="sw-qnote"></p>
+    <div class="swqueue" id="sw-queue"></div>
+  </div>
+</main>
+
+<main id="port" hidden>
+  <h2>Port call check: do two independent sources agree about a berth?</h2>
+  <p class="lede">A ship says by AIS that it is lying at a berth. A Sentinel-2 image taken within minutes shows
+    whether something is there. Real data, one berth, every clear pass on the days we hold AIS for.</p>
+  <div class="passes" id="port-passes"></div>
+  <div class="pooled" id="port-notes"></div>
+</main>
+
+<main id="fcases" hidden>
+  <h2>Fishing cases: does the open feed hold a dated record of what a court later found?</h2>
+  <p class="lede">Six cases decided by a court or closed with a guilty plea. For each one we asked Global Fishing
+    Watch's open event feed for that vessel in the stated period, and checked one tag that we wrote down
+    before querying. Then the same tag for every other vessel fishing nearby, to see whether it singles anyone out.</p>
+  <table class="rank" style="max-width:none;width:100%"><thead><tr><th>Case</th><th>Period</th>
+    <th>Outcome (public record)</th><th>Open feed</th><th>Tag checked</th><th>Same tag nearby</th><th>Against the legal geometry</th></tr></thead>
+    <tbody id="fc-rows"></tbody></table>
+  <div class="pooled" style="margin-top:20px" id="fc-notes"></div>
+</main>
+
+<main id="zone" hidden>
+  <h2>Area screening: how much activity is "inside" depends on the boundary rule</h2>
+  <p class="lede">A second kind of vessel lead, from published study data. This module screens an area. It does
+    not locate or identify any vessel, and it is not a finding about any fishing case.</p>
+  <div class="stats" id="zone-stats"></div>
+  <div class="verdict"><b>Attribution unresolved</b>
+    <p id="zone-verdict"></p></div>
+  <figure><img id="zone-img" alt="The same radar grid counted under two spatial rules">
+    <figcaption>Positive = model-weighted, AIS-unmatched fishing score above zero per 0.2-degree cell, 2017-2021.
+      Zone = the archived Conservation Zone from the study files (study geometry, not a legal reconstruction).
+      Adapted from Paolo et al., CC BY 4.0.</figcaption></figure>
+  <table id="zone-table"></table>
+  <div id="zone-events"></div>
+  <h3 style="font-size:14px;margin:0 0 4px">What would turn a cell or a record into a case</h3>
+  <ul style="margin:0 0 14px;padding-left:18px">
+    <li>Timestamped single detections instead of a five-year grid</li>
+    <li>AIS for the same hours, and the vessel's authorisation</li>
+    <li>The dated legal boundary and the fishing rule in force on that day</li>
+  </ul>
+  <p class="note">A vessel without a matching AIS record is a data discrepancy. It can be a small boat that is not
+    required to carry AIS, a reception gap, or a matching error.</p>
+</main>
+
+<footer>
+  <p>Slick detections: <a href="https://cerulean.skytruth.org">SkyTruth Cerulean</a>, 2026,
+    <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Shifted-control geometry and
+    analysis by Second Look. Accessed 2026-11-28. Contains modified Copernicus Sentinel-1 data (2024).</p>
+  <p>Ship tracks: Danish Maritime Authority historical AIS. Forcing: Copernicus Marine surface current (SMOC) and
+    ECMWF wind via Open-Meteo.</p>
+  <p>Zone module: Paolo et al., <a href="https://doi.org/10.1038/s41586-023-06825-8">Nature (2024)</a>, analysis
+    archive <a href="https://doi.org/10.6084/m9.figshare.24309475.v4">figshare</a>, CC BY 4.0.</p>
+  <p>Event records: <a href="https://globalfishingwatch.org">Powered by Global Fishing Watch</a>. Events API, apparent
+    fishing events, accessed 2026-11-28, non-commercial terms.</p>
+  <p>Historical replay, not a live service. Decisions made on this page stay in this browser.</p>
+</footer>
+
+<script>
+const D = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const pct = x => Math.round(x * 100) + ' %';
+const share = (a, b) => b ? Math.round(100 * a / b) + ' %' : 'n/a';
+const niceDay = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB',
+  {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
+
+// ?arm=baseline shows the same detections without controls, day totals or verdict, for a
+// paired rehearsal. ?day=2024-05-19 opens that day. Decisions are kept per arm.
+const Q = new URLSearchParams(location.search);
+const ARM = Q.get('arm') === 'baseline' ? 'baseline' : 'second-look';
+if (ARM === 'baseline') document.body.classList.add('baseline');
+const STORE = 'second-look:' + ARM;
+
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (e) {}
+let opened = Date.now();
+function decide(key, value) {
+  if (saved[key] && saved[key].choice === value) delete saved[key];
+  else saved[key] = {choice: value, seconds: Math.round((Date.now() - opened) / 100) / 10};
+  try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch (e) {}
+}
+const chosen = key => (saved[key] || {}).choice;
+
+let day = D.days.find(d => d.date === Q.get('day')) || D.days[0];
+let picked = null;
+
+// The stage case is chosen by a fixed rule, not by eye: highest line coverage, then longest slick.
+function defaultRow(d) {
+  return [...d.rows].sort((a, b) => b.real - a.real || b.length_km - a.length_km)[0];
+}
+function sorted(d) {
+  return [...d.rows].sort((a, b) => b.real - a.real || b.length_km - a.length_km);
+}
+
+function renderDays() {
+  $('days').innerHTML = '<span>Day</span>' + D.days.map(d =>
+    `<button class="chip" data-date="${d.date}" aria-pressed="${d === day}">${niceDay(d.date)}
+      (${d.blind ? 'blind test' : 'not blind'})</button>`).join('');
+  $('days').querySelectorAll('button').forEach(b => b.onclick = () => {
+    day = D.days.find(d => d.date === b.dataset.date); picked = defaultRow(day); render();
+  });
+}
+
+function renderStats() {
+  $('stats').innerHTML = `
+    <div class="stat real"><div class="label">Detected slicks</div>
+      <div class="big">${day.real_strong} of ${day.slicks} <small>(${share(day.real_strong, day.slicks)})</small></div>
+      <p>have a ship track that explains at least ${pct(day.level)} of the line</p></div>
+    <div class="stat control"><div class="label">Shifted controls</div>
+      <div class="big">${day.controls_strong} of ${day.controls} <small>(${share(day.controls_strong, day.controls)})</small></div>
+      <p>do too, although no ship is known to have laid them</p></div>`;
+  const gap = (100 * (day.real_strong / day.slicks - day.controls_strong / day.controls)).toFixed(1);
+  $('verdict').innerHTML = `<b>Attribution unresolved on this day</b>
+    <p>Detected slicks match a ship about as often as shifted controls (${gap > 0 ? '+' : ''}${gap} percentage
+    points). A line-coverage match alone should not name a ship. ${day.blind
+      ? 'This day and its pass criterion were fixed before the run.'
+      : 'This day was analysed first and is not a blind test.'}</p>`;
+}
+
+function renderPlot() {
+  const rows = sorted(day), W = 620, left = 74, right = 16, top = 20, h = 19;
+  const H = top + rows.length * h + 8, x = v => left + v * (W - left - right);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Line coverage of each detected slick and its shifted controls">`;
+  for (const t of [0, .25, .5, .75, 1]) {
+    s += `<line x1="${x(t)}" y1="${top - 4}" x2="${x(t)}" y2="${H - 6}" stroke="var(--line)"/>
+          <text x="${x(t)}" y="11" text-anchor="middle">${t * 100} %</text>`;
+  }
+  s += `<line x1="${x(day.level)}" y1="${top - 4}" x2="${x(day.level)}" y2="${H - 6}" stroke="var(--warn)"
+          stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  rows.forEach((r, i) => {
+    const y = top + i * h + h / 2;
+    s += `<g class="row${r === picked ? ' on' : ''}" data-id="${r.id}" tabindex="0" role="button"
+            aria-label="Detection ${r.id}, coverage ${pct(r.real)}">
+      <rect x="1" y="${y - h / 2 + 1}" width="${W - 2}" height="${h - 2}" rx="3"/>
+      <text x="8" y="${y + 4}">${r.id}</text>`;
+    if (ARM !== 'baseline') r.controls.forEach(c => { s += `<circle cx="${x(c)}" cy="${y}" r="4.2" fill="none" stroke="var(--control)" stroke-width="1.4"/>`; });
+    s += `<circle cx="${x(r.real)}" cy="${y}" r="5" fill="var(--real)" stroke="var(--panel)" stroke-width="1.5"/></g>`;
+  });
+  $('plot').innerHTML = s + '</svg>';
+  $('plot').querySelectorAll('.row').forEach(g => {
+    const go = () => { picked = day.rows.find(r => String(r.id) === g.dataset.id); opened = Date.now();
+      renderPlot(); renderDetail(); };
+    g.onclick = go;
+    g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+  });
+}
+
+function renderDetail() {
+  const r = picked, strong = r.controls.filter(c => c >= day.level).length, n = r.controls.length;
+  const best = n ? Math.max(...r.controls) : null;
+  let call;
+  if (r.real < day.level) {
+    call = `No ship track explains at least ${pct(day.level)} of this slick. Nothing to name.`;
+  } else if (strong) {
+    call = `A ship track matches this slick, and a ship track also matches ${strong} of its ${n} shifted
+      controls. The match cannot tell the source from passing traffic. Request corroboration before any name is used.`;
+  } else if (n) {
+    call = `A ship track matches this slick and none of its ${n} shifted controls. The day-wide comparison
+      does not establish a source. Request corroboration before any name is used.`;
+  } else {
+    call = 'A ship track matches this slick, but no shifted control could be placed here, so the match cannot be checked.';
+  }
+  const key = day.date + ':' + r.id;
+  $('detail').innerHTML = `
+    <h3>Detection ${r.id}</h3>
+    <p class="id">${r.time.replace('T', ' ')} UTC &middot; ${r.length_km} km &middot; Cerulean machine confidence ${r.confidence}</p>
+    <div class="pair">
+      <div class="score real"><div class="label">Detected slick</div><div class="n">${pct(r.real)}</div>
+        <p>line coverage by the best ship track</p></div>
+      <div class="score ctl"><div class="label">Best shifted control</div><div class="n">${best === null ? 'n/a' : pct(best)}</div>
+        <p>${strong} of ${n} controls at or above ${pct(day.level)}</p></div>
+    </div>
+    <div class="call ctl"><b>Attribution unresolved</b>${call}</div>
+    <dl>
+      <dt>Eligible AIS tracks nearby</dt><dd>${r.vessels_nearby} in the ${day.lookback_hours} h before the image</dd>
+      <dt class="ctl">Control scores</dt><dd class="ctl">${n ? r.controls.map(pct).join(', ') : 'none kept'}</dd>
+      <dt>Match rule</dt><dd>within 0.5 km + 0.18 m/s &times; track age, and along the track (25&deg;)</dd>
+    </dl>
+    <h4>What would corroborate</h4>
+    <ul><li>A ship visible at the head of the slick in the same image</li>
+      <li>A sample from the water, or an aerial overflight</li>
+      <li>Port-state inspection of the oil record book</li></ul>
+    <div class="actions">
+      <button data-v="aside" aria-pressed="${chosen(key) === 'aside'}">Set aside</button>
+      <button data-v="corroborate" aria-pressed="${chosen(key) === 'corroborate'}">Request corroboration</button>
+      <button data-v="inspect" aria-pressed="${chosen(key) === 'inspect'}">Request inspection</button>
+      <span>Stays in this browser.</span>
+    </div>`;
+  $('detail').querySelectorAll('button').forEach(b => b.onclick = () => { decide(key, b.dataset.v); renderDetail(); });
+  $('log').value = JSON.stringify({view: ARM, decisions: saved}, null, 1);
+}
+
+function renderPooled() {
+  const p = D.pooled;
+  if (!p) return;
+  const pp = v => (v > 0 ? '+' : '') + (100 * v).toFixed(1);
+  const e = p.endpoint;
+  $('pooled').innerHTML = `<div class="pooled">
+    <h3>All ${p.days} surveyed days together: ${p.slicks} detections on ${p.image_times} radar images</h3>
+    <p><b>${p.real_strong} of ${p.slicks}</b> detected slicks (${share(p.real_strong, p.slicks)}) have a strong
+      ship match, against <b>${p.controls_strong} of ${p.controls}</b> shifted controls
+      (${share(p.controls_strong, p.controls)}). Paired gap ${pp(p.paired_gap)} percentage points, 95 % interval
+      ${pp(p.paired_gap_95[0])} to ${pp(p.paired_gap_95[1])}. A detected slick outscores one of its own controls
+      ${(100 * p.beats_control).toFixed(0)} % of the time (${(100 * p.beats_control_95[0]).toFixed(0)} to
+      ${(100 * p.beats_control_95[1]).toFixed(0)} %; 50 % means the score carries no information).</p>
+    <p><b>Ship at the head of the slick</b> (within 1 km of a slick end at the image time, at least 3 knots,
+      sailing away along it), ${e.days} pre-registered days: ${e.real_hits} of ${e.paired} detected slicks,
+      ${e.control_hits} of ${e.controls} shifted controls, p = ${e.p.toFixed(2)}. Registered test:
+      <b>${e.verdict}</b>. With three real hits the sample is too small to say more than that.</p>
+    <p>Intervals by bootstrap over radar images, because slicks on one image share ships. Five of the days and
+      both readings were fixed before the runs. One region, one year, our own score.</p></div>`;
+}
+
+function render() { renderDays(); renderStats(); renderPooled(); renderPlot(); renderDetail(); }
+
+function renderZone() {
+  const z = D.zone;
+  if (!z) { $('tab-zone').hidden = true; return; }
+  $('zone-stats').innerHTML = `
+    <div class="stat control"><div class="label">Rule A: any overlap</div>
+      <div class="big">${z.overlap} <small>positive cells</small></div><p>touch the zone</p></div>
+    <div class="stat real"><div class="label">Rule B: wholly inside</div>
+      <div class="big">${z.inside} <small>positive cells</small></div><p>lie entirely within it</p></div>`;
+  $('zone-verdict').textContent = `${z.crossing} of ${z.overlap} positive cells cross the boundary. A 0.2-degree ` +
+    `cell is about 22 km across, so a positive score in those cells may come from either side. The overlap ` +
+    `rule flags ${z.overlap} cells, versus ${z.inside} wholly within the archived zone.`;
+  $('zone-img').src = z.figure;
+  if (z.events) {
+    const e = z.events;
+    const tag = (rel, k) => (e.reported[rel] || {})[k] || 0;
+    const line = (label, rel) => `<tr><td>${label}</td>
+      <td>${Object.values(e.reported[rel] || {}).reduce((a, b) => a + b, 0)}</td>
+      <td>${tag(rel, 'no_take')}</td><td>${tag(rel, 'no_take_partial')}</td>
+      <td>${tag(rel, 'other_protected_area')}</td><td>${tag(rel, 'none')}</td></tr>`;
+    $('zone-events').innerHTML = `
+      <h3 style="font-size:14px;margin:8px 0 4px">Record-level check: single events instead of a grid (${e.year})</h3>
+      <p class="lede" style="margin-bottom:10px">An experiment, separate from the slick audit. Public
+        apparent-fishing events from AIS (Global Fishing Watch): ${e.events} events by ${e.vessels} vessels around
+        the same archived study boundary. Each record carries one response position and the bounding box of the
+        track during the event.</p>
+      <table><thead><tr><th>Our test: event bounding-box relation to the archived study boundary</th>
+        <th>Events</th><th colspan="4">Reported by Global Fishing Watch (its own region tags)</th></tr>
+        <tr><th></th><th></th><th>no-take</th><th>partial no-take</th><th>other protected area</th><th>none</th></tr></thead>
+      <tbody>${line('Bounding box wholly inside', 'inside')}
+        ${line('Bounding box overlaps the boundary (path unknown)', 'across')}
+        ${line('Bounding box wholly outside', 'outside')}</tbody></table>
+      <p class="note" style="margin-bottom:16px">Single-point comparator: the response position lies inside the
+        archived boundary for ${e.tagged} events; the bounding box is wholly inside for ${e.inside} of them and
+        overlaps the boundary for ${e.across}. A box is larger than the track, so an overlap leaves the path
+        unknown. The two classifications use different boundary layers and methods (Global Fishing Watch tags
+        use the track points against other protected-area layers), so a disagreement marks where an analyst needs
+        finer records, nothing more. Apparent fishing is a model reading of AIS movement. Permit evidence is
+        unknown here: the public authorisation indicator covers listed high-seas registries only, and a permit
+        conclusion in Gal&aacute;pagos needs Ecuadorian records. No count establishes an offence. Vessel
+        identities are not included in this page.</p>`;
+  }
+  $('zone-table').innerHTML = `<thead><tr><th>Zone geometry</th><th>Any overlap</th><th>Wholly inside</th></tr></thead>
+    <tbody><tr><td>Archived Conservation Zone (study geometry)</td><td>${z.overlap}</td><td>${z.inside}</td></tr>
+    <tr><td>Only its part north of 0.70&deg; N (sensitivity check)</td><td>${z.north_overlap}</td><td>${z.north_inside}</td></tr></tbody>`;
+}
+
+let exCase = 0, exShip = 0, exShown = false;
+function renderExercise() {
+  const X = D.exercise;
+  if (!X || !X.cases.length) { $('tab-exercise').hidden = true; return; }
+  const c = X.cases[exCase];
+  $('ex-cases').innerHTML = X.cases.map((_, i) =>
+    `<button data-i="${i}" aria-pressed="${i === exCase}">Exercise ${i + 1}</button>`).join('');
+  $('ex-cases').querySelectorAll('button').forEach(b => b.onclick = () => {
+    exCase = +b.dataset.i; exShip = 0; exShown = false; renderExercise(); });
+  const [w, s, e, n] = c.box, k = Math.cos((s + n) / 2 * Math.PI / 180);
+  const W = 640, H = Math.max(260, Math.min(620, Math.round(W * (n - s) / ((e - w) * k))));
+  const pt = q => `${((q[0] - w) / (e - w) * W).toFixed(1)},${((n - q[1]) / (n - s) * H).toFixed(1)}`;
+  const path = pts => pts.length ? 'M' + pts.map(pt).join('L') : '';
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Planted slick and the drifted tracks of the ten best-ranked ships">`;
+  c.ships.forEach((v, i) => {
+    const cls = 'trk' + (exShown && v.is_source ? ' src' : i === exShip ? ' on' : '');
+    svg += `<path class="${cls}" d="${path(v.track)}"/>`;
+  });
+  svg += `<path class="slk" d="${path(c.line)}"/>`;
+  const km = 5 / (111.32 * k) / (e - w) * W;
+  svg += `<line x1="14" y1="${H - 14}" x2="${14 + km}" y2="${H - 14}" stroke="#93a3b3" stroke-width="2"/>
+    <text x="14" y="${H - 20}" fill="#93a3b3" font-size="11">5 km</text></svg>`;
+  $('ex-map').innerHTML = svg + `<div class="legend" style="margin:6px 4px 2px">
+    <span><i class="r"></i>planted slick</span><span><i style="background:#5d7086"></i>drifted ship tracks (top 10)</span>
+    <span><i style="background:var(--accent)"></i>selected</span>
+    ${exShown ? '<span><i style="background:#3fb950"></i>planted ship</span>' : ''}</div>`;
+  $('ex-title').textContent = `Exercise ${exCase + 1}: ${c.length_km} km slick`;
+  $('ex-sub').textContent = `${niceDay(c.day)} traffic · ${c.vessels_nearby} ships within reach in the 12 h before the image`;
+  const max = Math.max(...c.ships.map(v => v.score), 0.01);
+  $('ex-rank').innerHTML = c.ships.map((v, i) =>
+    `<tr data-i="${i}" class="${i === exShip ? 'on' : ''}${exShown && v.is_source ? ' src' : ''}">
+      <td>${i + 1}</td><td>Ship ${v.label}</td><td>${v.type}</td>
+      <td>${v.passed_h_before[0]} to ${v.passed_h_before[1]}</td>
+      <td><span class="barw" style="width:${Math.round(70 * v.score / max)}px"></span>${v.score.toFixed(2)}</td></tr>`).join('');
+  $('ex-rank').querySelectorAll('tr').forEach(r => r.onclick = () => { exShip = +r.dataset.i; renderExercise(); });
+  $('ex-reveal').textContent = exShown ? 'Hide the answer' : 'Reveal the planted ship';
+  $('ex-reveal').onclick = () => { exShown = !exShown; renderExercise(); };
+  $('ex-answer').textContent = !exShown ? '' : c.true_rank && c.true_rank <= c.ships.length
+    ? `Planted behind Ship ${c.ships[c.true_rank - 1].label}, ranked ${c.true_rank} of ${c.vessels_nearby}. The newest end was ${c.age_h} h old.`
+    : `The planted ship is not in the first ${c.ships.length}: it ranked ${c.true_rank || 'unranked'} of ${c.vessels_nearby}. The newest end was ${c.age_h} h old.`;
+  const pc = (a, b) => b ? Math.round(100 * a / b) + ' %' : 'n/a';
+  $('ex-stats').innerHTML = `<h3>How often the shortlist holds the planted ship (simulated, held-out draw)</h3>
+    <p>${X.planted} planted slicks on ${X.days} days of real traffic, a median of ${Math.round(X.median_nearby)} ships
+      within reach. The planted ship is ranked first in <b>${X.top['1']}</b> (${pc(X.top['1'], X.planted)}), in the first
+      five in <b>${X.top['5']}</b> (${pc(X.top['5'], X.planted)}), in the first ten in <b>${X.top['10']}</b>
+      (${pc(X.top['10'], X.planted)}), in the first twenty in ${X.top['20']} (${pc(X.top['20'], X.planted)}).</p>
+    <p>For the ${X.young} slicks under four hours old: first ${X.young_top['1']}, first five ${X.young_top['5']},
+      first ten <b>${X.young_top['10']}</b> (${pc(X.young_top['10'], X.young)}).</p>
+    <p>The exercises shown are the first three planted slicks of each day, whatever their outcome. Optimistic
+      conditions: the ship has AIS on, the line is straight and fresh, and the drift error is the size we measured.
+      A shortlist is a list of ships worth a closer look, not a finding. Real detections are on the first tab.</p>`;
+}
+
+function renderPort() {
+  const P = D.port;
+  if (!P || !P.passes.length) { $('tab-port').hidden = true; return; }
+  const cls = v => v === 'supported' ? 'ok' : v.startsWith('no call') ? 'none' : 'unk';
+  $('port-passes').innerHTML = P.passes.map(p => `<div class="pass">
+    <img src="${p.image}" alt="Sentinel-2 true colour crop of the berth on ${p.day}">
+    <div><h4>${niceDay(p.day)}</h4>
+      <p>Image ${p.pass_utc.slice(11, 16)} UTC, tile cloud ${p.tile_cloud_percent} %</p>
+      <p>AIS: ${p.ais ? `${p.ais.type.toLowerCase()} ship, ${p.ais.length_m} m, stationary at the berth; fix
+        ${Math.abs(p.ais.fix_offset_s)} s ${p.ais.fix_offset_s < 0 ? 'before' : 'after'} the image`
+        : 'no ship of 150 m or more reports this berth'}</p>
+      <p>Image at that position: ${p.brightness >= P.rule.object_brightness ? 'an object' : 'water'}
+        (brightness ${p.brightness})</p>
+      <span class="v ${cls(p.verdict)}">${p.verdict}</span></div></div>`).join('');
+  const ok = P.passes.filter(p => p.verdict === 'supported').length;
+  const none = P.passes.filter(p => p.verdict.startsWith('no call')).length;
+  $('port-notes').innerHTML = `<h3>${P.port}: ${ok} of ${P.passes.length} passes support a reported call,
+      ${none} shows an empty berth when no ship reports it</h3>
+    <p>Rule: a ship of at least ${P.rule.min_length_m} m, stationary within ${P.rule.max_berth_distance_m} m of the
+      berth, with an AIS fix at most ${P.rule.max_fix_offset_s / 60} minutes from the image. The image test is the
+      mean brightness of the 30 m around the reported position (ring); open water here is 10 to 20, the threshold
+      is ${P.rule.object_brightness}. The bar shows the ship's reported length at image scale.</p>
+    <p>What this shows: at 10 m a free Copernicus image can confirm that something ship-sized lies where a ship
+      says it is, and that the berth is empty when nobody claims it. It cannot tell which ship it is, and there is
+      no "contradicted" verdict: cloud, shadow or a short AIS gap can explain a mismatch. One berth, four passes;
+      no disputed call was tested. Vessels are pseudonymised.</p>
+    <p>${P.sources.image}. ${P.sources.ais}.</p>`;
+}
+
+let swDay = 0, swRegion = 0;
+function renderSweep() {
+  const all = D.sweep;
+  if (!all || !all.length) { $('tab-sweep').hidden = true; return; }
+  const S = all[swRegion];
+  $('sw-regions').innerHTML = all.map((q, i) =>
+    `<button data-i="${i}" aria-pressed="${i === swRegion}">${q.region} (${q.role || 'development'})</button>`).join('');
+  $('sw-regions').querySelectorAll('button').forEach(b => b.onclick = () => {
+    swRegion = +b.dataset.i; swDay = 0; renderSweep(); });
+  $('sw-qnote').innerHTML = `Ranked by size only. Each crop is 400 m across. A place in this queue is a reason
+    to look, not a finding: leisure boats need no AIS, and moored boats, buoys, rocks awash and wake fragments
+    are in it too. ${S.role === 'held-out' ? '<b>Held-out region:</b> the rules were set on Aarhus and not changed here.'
+      : 'The rules were set while looking at these passes.'}`;
+  $('sw-queue').innerHTML = (S.queue || []).map(q => `<div class="swq"><img src="${q.image}"
+      alt="Sentinel-2 crop of an object without an AIS report on ${q.day}">
+    <div><b>${q.place}.</b> ${niceDay(q.day)}<br>about ${q.extent_m} m across, ${q.pixels} pixels</div></div>`).join('');
+  const p = S.passes[swDay], m = p.summary, R = S.rule;
+  $('sw-days').innerHTML = S.passes.map((q, i) =>
+    `<button data-i="${i}" aria-pressed="${i === swDay}">${niceDay(q.day)}</button>`).join('');
+  $('sw-days').querySelectorAll('button').forEach(b => b.onclick = () => { swDay = +b.dataset.i; renderSweep(); });
+  $('sw-img').src = p.image;
+  $('sw-img').alt = `Sentinel-2 true colour of ${S.region} on ${p.day} with AIS vessels and open-water objects marked`;
+  const tile = (n, label) => `<div class="swtile"><b>${n}</b><span>${label}</span></div>`;
+  $('sw-tiles').innerHTML =
+    tile(`${m.vessels_supported} of ${m.vessels_reporting}`, 'AIS vessels with an object at the reported position') +
+    tile(`${m.vessels_50m_plus_supported} of ${m.vessels_50m_plus}`, 'of them 50 m or longer') +
+    tile(m.objects_without_ais, 'objects on open water without an AIS report') +
+    tile(m.objects_without_ais_50m_plus, 'of them 50 m or more across');
+  const sum = k => S.passes.reduce((a, q) => a + q.summary[k], 0);
+  const streaks = S.passes.reduce((a, q) => a + q.streaks.length, 0);
+  const C = S.empty_position_controls;
+  const pc = (a, b) => b ? Math.round(100 * a / b) + ' %' : 'n/a';
+  const known = sum('vessels_position_known');
+  $('sw-notes').innerHTML = `<h3>${S.region}, ${S.passes.length} passes${S.role === 'held-out' ? ' (held-out test)' : ''}</h3>
+    <p>Image ${p.pass_utc.slice(11, 16)} UTC, tile cloud ${p.tile_cloud_percent} %${p.box_cloud_percent === undefined ? '' : `, cloud in the region ${p.box_cloud_percent} %`}. On this pass ${m.objects} objects
+      on open water, ${m.objects_with_ais} accounted for by an AIS vessel; ${p.streaks.length} wake or glint
+      streak${p.streaks.length === 1 ? '' : 's'} set aside.</p>
+    <p><b>All passes:</b> the image shows an object at ${sum('vessels_supported')} of ${sum('vessels_reporting')}
+      reported positions (${pc(sum('vessels_supported'), sum('vessels_reporting'))}; ${known} positions were
+      known well enough to compare); for vessels of 50 m or more,
+      ${sum('vessels_50m_plus_supported')} of ${sum('vessels_50m_plus')}. Comparison: the same test at the same
+      positions on passes when no vessel reports there fires ${C.supported} of ${C.tested}
+      (${pc(C.supported, C.tested)}). That is not an optical false-alarm rate: a real object without an AIS
+      report can lie there too.</p>
+    <p>${sum('objects_without_ais')} objects on open water have no AIS report
+      (${sum('objects_without_ais_50m_plus')} of them 50 m or more across); ${streaks} streaks set aside.
+      An object without an AIS report is a lead for a closer look, not a finding: small boats need no AIS, and
+      buoys, wake fragments, shallows and cloud edges are counted too. Nobody has checked these objects on the
+      ground.</p>
+    <p>Rule: near-infrared band at 10 m. Water is where the darkest of the passes is below ${R.water_nir};
+      open water is ${R.shore_buffer_m} m from anything else (${S.open_water_km2} km&sup2;). An object is a group of at
+      least ${R.min_pixels} pixels well above the pass's water level; groups longer than ${R.streak_m} m are streaks.
+      An AIS position is compared only when fixes within ${R.max_fix_gap_s / 60} minutes lie on both sides of
+      the pass, or when the vessel can have moved at most ${R.position_slack_m} m since its one fix; ${sum('vessels_reporting') - sum('vessels_position_known')}
+      vessels fail that and count as "cannot tell". A vessel accounts for an
+      object within ${R.match_base_m} m plus its length. "Cannot tell" covers boats smaller than a pixel and
+      vessels on water the reference never saw empty. Vessels are pseudonymised.</p>
+    <p>${S.sources.image}. ${S.sources.ais}.</p>`;
+}
+
+let rcCase = 0, rcShip = 0, rcShown = false;
+function slickTrackMap(c, selectedShip, revealed) {
+  const [w, s, e, n] = c.box, k = Math.cos((s + n) / 2 * Math.PI / 180);
+  const W = 640, H = Math.max(260, Math.min(620, Math.round(W * (n - s) / ((e - w) * k))));
+  const pt = q => `${((q[0] - w) / (e - w) * W).toFixed(1)},${((n - q[1]) / (n - s) * H).toFixed(1)}`;
+  const path = pts => pts.length ? 'M' + pts.map(pt).join('L') : '';
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Detected slick and the tracks of the best-ranked ships">`;
+  c.ships.forEach((v, i) => {
+    const cls = 'trk' + (revealed && v.is_source ? ' src' : i === selectedShip ? ' on' : '');
+    svg += `<path class="${cls}" d="${path(v.track)}"/>`;
+  });
+  c.lines.forEach(l => { svg += `<path class="slk" d="${path(l)}"/>`; });
+  const km = 5 / (111.32 * k) / (e - w) * W;
+  svg += `<line x1="14" y1="${H - 14}" x2="${14 + km}" y2="${H - 14}" stroke="#93a3b3" stroke-width="2"/>
+    <text x="14" y="${H - 20}" fill="#93a3b3" font-size="11">5 km</text></svg>`;
+  return svg + `<div class="legend" style="margin:6px 4px 2px">
+    <span><i class="r"></i>detected slick (Cerulean centre line)</span>
+    <span><i style="background:#5d7086"></i>ship tracks (top ${c.ships.length})</span>
+    <span><i style="background:var(--accent)"></i>selected</span>
+    ${revealed ? '<span><i style="background:#3fb950"></i>SkyTruth&#39;s top candidate</span>' : ''}</div>`;
+}
+function renderCases() {
+  const X = D.cases;
+  if (!X || !X.cases.length) { $('tab-cases').hidden = true; return; }
+  const c = X.cases[rcCase];
+  $('rc-cases').innerHTML = X.cases.map((q, i) =>
+    `<button data-i="${i}" aria-pressed="${i === rcCase}">${q.image_utc.slice(0, 10)}</button>`).join('');
+  $('rc-cases').querySelectorAll('button').forEach(b => b.onclick = () => {
+    rcCase = +b.dataset.i; rcShip = 0; rcShown = false; renderCases(); });
+  $('rc-map').innerHTML = slickTrackMap(c, rcShip, rcShown);
+  $('rc-title').textContent = `${niceDay(c.image_utc.slice(0, 10))}: ${c.length_km} km slick`;
+  $('rc-sub').textContent = `Cerulean detection ${c.id} · image ${c.image_utc.slice(11, 16)} UTC · SkyTruth label "${c.label}" · ${c.vessels} ships within reach`;
+  const max = Math.max(...c.ships.map(v => v.score), 0.01);
+  $('rc-rank').innerHTML = c.ships.map((v, i) =>
+    `<tr data-i="${i}" class="${i === rcShip ? 'on' : ''}${rcShown && v.is_source ? ' src' : ''}">
+      <td>${i + 1}</td><td>Ship ${v.label}</td>
+      <td>${v.passed_h_before[0]} to ${v.passed_h_before[1]}</td>
+      <td><span class="barw" style="width:${Math.round(70 * v.score / max)}px"></span>${v.score.toFixed(2)}</td></tr>`).join('');
+  $('rc-rank').querySelectorAll('tr').forEach(r => r.onclick = () => { rcShip = +r.dataset.i; renderCases(); });
+  $('rc-reveal').textContent = rcShown ? 'Hide the answer' : "Reveal SkyTruth's top candidate";
+  $('rc-reveal').onclick = () => { rcShown = !rcShown; renderCases(); };
+  const shown = c.ships.find(v => v.is_source);
+  $('rc-answer').textContent = !rcShown ? '' : shown
+    ? `SkyTruth's top candidate is Ship ${shown.label}: our rank ${c.rank} of ${c.vessels}.`
+    : c.named_in_ais ? `SkyTruth's top candidate is in the AIS data but not in our first ${c.ships.length}`
+      + (c.rank ? ` (rank ${c.rank}).` : ' (it got no score).')
+    : "SkyTruth's top candidate is not in the open AIS data, so it could not be ranked.";
+  $('rc-stats').innerHTML = `<h3>All ${X.total} analyst-labelled vessel slicks, replayed blind</h3>
+    <p>${X.no_ais} lie outside the open AIS coverage and ${X.none_in_reach} have no ship within reach, so
+      <b>${X.ranked}</b> could be ranked. SkyTruth lists several candidate ships per slick; its best-ranked one is in the open AIS in ${X.named_in_ais} of them.
+      Our ranking puts it <b>first in ${X.top1}</b> and in the first three in ${X.top3}. In the ${X.crowded} cases
+      with ten or more ships within reach (median ${Math.round(X.crowded_median)}, most ${X.most_vessels}) it is first
+      in ${X.crowded_top1}.</p>
+    <p>${X.drift_applied ? 'Ship tracks are carried to the image time with the current field.'
+      : '<b>The cases drawn here were run without the drift step</b> (tracks left where the ships sailed), because the currents service refused more requests on this machine. '
+        + (X.with_drift ? `For the 55 Norwegian cases the registered run with drift, done on a teammate's machine, gives the same counts: present in ${X.with_drift.present}, first in ${X.with_drift.top1}, first three in ${X.with_drift.top3}.` : 'The registered run with drift is still to come.')}
+      Every case that could be ranked is listed above, hit or miss.</p>
+    <p>By set: ${X.sets.map(q => `<b>${q.name}</b>: ${q.total} cases, ${q.ranked} rankable, top candidate in the AIS in ${q.present}, first in ${q.top1}, first three in ${q.top3}`).join('. ')}.</p>
+    <p>What this is not: the reference is SkyTruth's own best-ranked candidate (their AIS matcher; an analyst
+      labelled the slick as coming from a vessel), not a court finding. ${X.coincident} of the ${X.ranked} are labelled "coincident": the ship is still at the end of
+      the slick on the image, the easy end of the problem. Shifted controls are not clean in busy water
+      (${X.controls_strong} of ${X.controls} control slicks reach strong coverage; the top score beats all of its
+      own controls in ${X.beats_controls} of ${X.ranked} cases), so a first rank says which ship fits best, not
+      that it is the source. Ships are shown without identity.</p>
+    <p>Detections and labels: SkyTruth Cerulean (CC BY-SA 4.0). AIS: Norwegian Coastal Administration,
+      Kystdatahuset open data.</p>`;
+}
+
+function renderFishing() {
+  const F = D.fishing;
+  if (!F || !F.cases.length) { $('tab-fcases').hidden = true; return; }
+  const tagName = {mpa: 'GFW marine-protected-area tag', eez12Nm: 'GFW 12 nm tag',
+    authorisation: 'GFW "no matching public authorisation"', 'closure cells': 'position inside the closed cells'};
+  const cls = r => r === 'tagged events' ? 'ok' : r === 'no events' ? 'none' : 'unk';
+  $('fc-rows').innerHTML = F.cases.map(c => {
+    const s = F.screens[c.key];
+    const span = c.events.filter(e => e.tagged).map(e => e.start.slice(0, 10));
+    const when = span.length ? ` (${niceDay(span[0])}${span[span.length - 1] !== span[0] ? ' to ' + niceDay(span[span.length - 1]) : ''})` : '';
+    return `<tr><td><b>${c.key}</b> ${c.title}${c.seen_before ? ' <span class="id">(seen before the protocol)</span>' : ''}</td>
+      <td>${c.period}</td><td>${c.outcome} <a href="${c.source}" target="_blank" rel="noopener">source</a></td>
+      <td><span class="pass"><span class="v ${cls(c.result)}">${c.result}</span></span><br>
+        ${c.events.length} events, ${c.events_tagged} tagged${when}</td>
+      <td>${tagName[c.expect]}</td>
+      <td>${s ? `${s.vessels_tagged} of ${s.vessels} vessels` : 'not screened'}</td>
+      <td>${c.geometry || ''}</td></tr>`; }).join('');
+  const hit = F.cases.filter(c => c.result === 'tagged events').length;
+  const fresh = F.cases.filter(c => !c.seen_before);
+  const freshHit = fresh.filter(c => c.result === 'tagged events').length;
+  $('fc-notes').innerHTML = `<h3>${hit} of ${F.cases.length} cases have tagged events in the open feed
+      (${freshHit} of the ${fresh.length} tested blind)</h3>
+    <p>What that shows: for those cases a free, public feed already held a dated position record of the vessel
+      fishing at the place and time the authority later proved. In case D the three tagged events all fall on
+      28 May 2021, the date named in the charge, found independently of our query. Checked against the byelaw's
+      own polygon, case B has three event positions inside the restricted area.</p>
+    <p>What it does not show: the tag does not single the vessel out, and it can point to the wrong place: in
+      case C all three events carry the protected-area tag and none lies inside the byelaw's polygons. In the same period and area the same tag is
+      carried by the share of vessels in the last column, in one case by every vessel. A protected-area tag is not
+      a closure, and a missing public authorisation is often a gap in the public register. The feed retrieves the
+      record; the specific rule (the byelaw's polygon, the gear, the flag) has to do the rest, and two cases
+      (${F.cases.filter(c => c.result !== 'tagged events').map(c => c.key).join(', ')}) are not in the feed at all or not at the place.</p>
+    <p>The base-rate areas for B, C and D were drawn around the tagged positions after the replay, so those shares
+      are descriptive. Tags are Global Fishing Watch's own classification from an event's mean position, not our
+      boundary test and not a legal finding. Vessels are not named here; each source link is the authority's own
+      release. Powered by Global Fishing Watch.</p>`;
+}
+
+// Pin historical examples so a refreshed dataset cannot silently change a rehearsal case.
+const reviewCases = [];
+const replay = D.cases?.cases?.find(c => c.id === 3697473);
+if (replay) reviewCases.push({
+  id: String(replay.id), title: 'Possible discharge', source: 'Sentinel-1 · SkyTruth Cerulean · ' +
+    (replay.box[0] < -30 ? 'US NOAA AIS' : 'Norwegian Coastal Administration AIS') + ' · ' +
+    replay.image_utc.replace('T', ' ') + ' UTC',
+  observation: `Detection ${replay.id} spans ${replay.length_km} km. ${replay.vessels} AIS tracks are within reach.`,
+  context: 'Several ships can fit the same slick. The tracks and the radar image alone cannot establish the substance or its source.',
+  answer: replay.rank ? `SkyTruth’s AIS-based reference candidate ranked ${replay.rank} in this replay. Independent attribution remains unknown.` :
+    'The replay did not rank SkyTruth’s reference candidate. Independent attribution remains unknown.',
+  record: 'Check an independent pollution observation or sample for this image time.'
+});
+const brighton = D.fishing?.cases?.find(c => c.key === 'C' && c.title.includes('Brighton'));
+if (brighton) reviewCases.push({
+  id: 'brighton-2024-04', title: 'Fishing near a restriction', source: 'Offshore Brighton · Global Fishing Watch · ' + brighton.period,
+  observation: `${brighton.events_tagged} of ${brighton.events.length} apparent fishing events carry the broad protected-area tag.`,
+  context: 'The protected-area tag uses an event centre. The gear restriction covers specified parts of the area.',
+  answer: brighton.geometry + ' ' + brighton.outcome,
+  record: 'Request the full track and gear record. An event centre cannot place the whole operation.', link: brighton.source
+});
+const oslo = D.sweep?.find(region => region.key === 'oslo');
+const pass = oslo?.passes.find(p => p.scene === 'S2B_32VNM_20240521_0_L2A');
+if (pass) reviewCases.push({
+  id: pass.scene, title: 'Unmatched harbour objects', source: 'Inner Oslofjord · Sentinel-2 and Norwegian open AIS · ' + pass.pass_utc.replace('T', ' ') + ' UTC',
+  observation: `${pass.summary.objects_without_ais} of ${pass.summary.objects} image objects had no matching AIS report on this pass.`,
+  context: `Image clutter can also trigger the detector. Across the Oslofjord passes, it fired at ${oslo.empty_position_controls.supported} of ${oslo.empty_position_controls.tested} control positions.`,
+  answer: 'This replay contains no independent identification of the unmatched objects. Vessel registration and cargo remain unknown.',
+  record: 'Request the harbour or berth log for the image time before interpreting a missing match.'
+});
+const reviewMode = Q.get('review') === 'sources' ? 'sources' : 'assisted';
+const decisions = new Map();
+const elapsed = new Map();
+let reviewCase = reviewCases[0], since = null;
+function timeReview() {
+  const now = performance.now();
+  if (since !== null) elapsed.set(reviewCase.id, elapsed.get(reviewCase.id) + now - since);
+  since = reviewCase && !$('review').hidden && !document.hidden && !decisions.has(reviewCase.id) ? now : null;
+}
+function renderReview() {
+  if (!reviewCase) { $('tab-review').hidden = true; return; }
+  const c = reviewCase, entry = decisions.get(c.id);
+  $('review-title').textContent = c.title;
+  $('review-source').textContent = c.source;
+  $('review-observation').textContent = c.observation;
+  $('review-context').textContent = reviewMode === 'assisted' ? c.context : '';
+  $('review-context').hidden = reviewMode === 'sources';
+  const evidence = $('review-evidence');
+  evidence.replaceChildren();
+  if (c.id === String(replay?.id)) {
+    evidence.className = 'exmap';
+    evidence.innerHTML = slickTrackMap(replay, 0, Boolean(entry));
+  } else if (c.id === pass?.scene) {
+    evidence.className = '';
+    const img = new Image();
+    img.src = pass.image;
+    img.alt = 'Sentinel-2 pass with AIS positions and image detections marked';
+    img.style.maxWidth = '100%';
+    evidence.append(img);
+  } else {
+    evidence.className = '';
+    const list = document.createElement('ul');
+    for (const e of brighton.events) {
+      const row = document.createElement('li');
+      row.textContent = e.start.replace('T', ' ') + ' UTC · event centre ' + e.lat + '°, ' + e.lon + '°';
+      list.append(row);
+    }
+    evidence.append(list);
+  }
+  $('review-choice').value = entry?.choice || '';
+  $('review-form').hidden = Boolean(entry);
+  $('review-result').hidden = !entry;
+  $('review-answer').textContent = entry ? c.answer : '';
+  $('review-record').textContent = entry ? 'Your choice: ' + $('review-choice').selectedOptions[0].text + '. ' + c.record : '';
+  $('review-link').hidden = !(entry && c.link);
+  if (entry && c.link) $('review-link').href = c.link;
+  else $('review-link').removeAttribute('href');
+  for (const button of $('review-queue').children) button.setAttribute('aria-pressed', button.value === c.id);
+}
+for (const c of reviewCases) {
+  const button = document.createElement('button');
+  button.textContent = c.title;
+  button.value = c.id;
+  button.onclick = () => { timeReview(); since = null; reviewCase = c; renderReview(); timeReview(); };
+  $('review-queue').append(button);
+  elapsed.set(c.id, 0);
+}
+$('review-form').onsubmit = event => {
+  event.preventDefault();
+  if (!reviewCase || decisions.has(reviewCase.id) || !$('review-choice').value) return;
+  timeReview();
+  const entry = {case_id: reviewCase.id, view: reviewMode, choice: $('review-choice').value,
+    seconds: Math.round(elapsed.get(reviewCase.id) / 100) / 10};
+  decisions.set(reviewCase.id, entry);
+  since = null;
+  $('review-log').value = [...decisions.values()].map(row => JSON.stringify(row)).join('\n');
+  renderReview();
+  $('review-result').focus();
+};
+document.addEventListener('visibilitychange', timeReview);
+renderReview();
+
+function show(which) {
+  $('desk-question').textContent = which === 'review' ? 'Maritime evidence review' :
+    'Before a ship is named: is the match any better than a shifted control?';
+  $('review').hidden = which !== 'review';
+  $('tab-review').setAttribute('aria-pressed', which === 'review');
+  timeReview();
+  $('slick').hidden = which !== 'slick'; $('zone').hidden = which !== 'zone';
+  $('exercise').hidden = which !== 'exercise';
+  $('port').hidden = which !== 'port';
+  $('cases').hidden = which !== 'cases';
+  $('tab-cases').setAttribute('aria-pressed', which === 'cases');
+  $('sweep').hidden = which !== 'sweep';
+  $('tab-sweep').setAttribute('aria-pressed', which === 'sweep');
+  $('tab-port').setAttribute('aria-pressed', which === 'port');
+  $('tab-exercise').setAttribute('aria-pressed', which === 'exercise');
+  $('tab-slick').setAttribute('aria-pressed', which === 'slick');
+  $('tab-zone').setAttribute('aria-pressed', which === 'zone');
+  $('fcases').hidden = which !== 'fcases';
+  $('tab-fcases').setAttribute('aria-pressed', which === 'fcases');
+}
+$('tab-review').onclick = () => show('review');
+$('tab-slick').onclick = () => show('slick');
+$('tab-zone').onclick = () => show('zone');
+$('tab-fcases').onclick = () => show('fcases');
+renderFishing();
+$('tab-exercise').onclick = () => show('exercise');
+$('tab-port').onclick = () => show('port');
+$('tab-cases').onclick = () => show('cases');
+renderCases();
+$('tab-sweep').onclick = () => show('sweep');
+renderSweep();
+renderPort();
+renderExercise();
+$('built').textContent = 'Built ' + D.built;
+if (ARM === 'baseline') $('armnote').textContent = 'Baseline view for a rehearsal: controls, day totals and the verdict are hidden.';
+renderZone();
+if (day) { picked = defaultRow(day); render(); }
+else { $('slick').innerHTML = '<p class="note">No survey output found. Run scripts/slick_survey.py first.</p>'; }
+if (['sources', 'assisted'].includes(Q.get('review')) && reviewCase && ARM !== 'baseline') {
+  document.body.classList.add('review-trial');
+  show('review');
+}
+</script>
+</body>
+</html>
