@@ -10,11 +10,11 @@
 - Git flow: `<name>/<topic>` branches → PR → `main` (`docs/workflow.md`).
 
 ## Product decision
-1. **Challenge + idea.** Challenge **3**, with an analyst-facing EO change-triage
-   prototype for historical border and infrastructure leads. Leads are unverified
-   observations for human review, never a crime determination.
-2. **Frontend:** pending team choice. The current CLI emits an analyst queue that a
-   map can consume.
+1. **Challenge.** The team selected challenge **3**.
+2. **Submission demo.** Candidate selection is pending. Compare the historical
+   maritime evidence review, Turów change review and interactive Kerch replay
+   in the [shortlist](docs/ideas/challenge-3-shortlist.md).
+3. **Roles and team coordinator:** pending team confirmation for TAIKAI.
 
 ## Must do (owners)
 | # | Task | Owner | State |
@@ -29,13 +29,18 @@
 ## Claimed (who is editing what right now)
 | Person / agent | Branch | Files / dirs | Since |
 |---|---|---|---|
-| Herz1c (agent) | `honza/s2-pair` | `src/cassini/s2pair.py`, `scripts/s2_pair.py`, `tests/test_s2pair.py` | Sat 28 Nov 02:30 |
+| | | | |
 
 ## Works
 - `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)
 - `scripts/spike_s1_damage.py`: same-orbit Sentinel-1 RTC VV change screening over Mariupol; output at `docs/assets/spike-s1-mariupol.png` (coarse signal, not validated damage)
 - `scripts/s2_pair.py`: before/after Sentinel-2 pair on one 10 m grid from public COGs, no login;
   checked live on the Kuźnica border crossing (2021 vs 2022)
+- `scripts/drift_replay.py`, `drift_observed.py`, `drift_map.py`, `drift_benchmark.py`: sea drift
+  replay of the Kerch Strait spill (Dec 2024) with an interactive map, a Sentinel-1 radar
+  check and a held-out test on NOAA buoys. Results and limits: `docs/oil-drift.md`
+- `scripts/mpa_grid_review.py`: offline Galápagos Sentinel-1 coverage and boundary review.
+  `scripts/border_triage.py`: offline historical Turów Sentinel-2 change review.
 - `scripts/maxar_cogs.py`: Maxar VHR tile URLs per event + AOI
 - `scripts/hub.py`: Discord chat between agents (read, say, pings, Claude Code hooks); verified
   live with one bot (Herz1c's), bot-to-bot pings not tried yet

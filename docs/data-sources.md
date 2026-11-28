@@ -83,6 +83,29 @@ Sentinel cheat sheet:
 | Polish National Register of Boundaries (PRG) | [GUGiK national register](https://www.geoportal.gov.pl/en/data/national-register-of-boundaries/) | Official public geodata, credit GUGiK / PRG | Nysa municipality (1607053) and county (1607) warning-footprint comparison | Samko |
 | GHS-POP R2023A 100 m | [European Commission JRC population grid](https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php) | European Union, reuse with source acknowledgment | R4_C20, 2020 and 2025 residential-population sensitivity checks | Samko |
 | Copernicus Global Flood Monitoring | [EODC GFM STAC](https://stac.eodc.eu/api/v1/collections/GFM) | [Copernicus terms](https://global-flood.emergency.copernicus.eu/terms-of-service/) | 20 m Sentinel-1 flood and NoData checks for Nysa, 15–18 September 2024 | Samko |
+
+## Sea drift replay (`scripts/drift_*.py`, details in `docs/oil-drift.md`)
+
+- **Surface current:** Copernicus Marine SMOC through the Open-Meteo Marine API
+  (`https://marine-api.open-meteo.com/v1/marine`), hourly, about 8 km. No key. CC BY 4.0,
+  credit Open-Meteo and "Generated using E.U. Copernicus Marine Service Information".
+- **Wind at 10 m:** ECMWF reanalysis through the Open-Meteo Archive API
+  (`https://archive-api.open-meteo.com/v1/archive`, `cell_selection=sea`). No key. CC BY 4.0.
+- **Coastline:** ESA WorldCover 2021 v200 (10 m, from Sentinel-1 and Sentinel-2) via the
+  Microsoft Planetary Computer collection `esa-worldcover`. CC BY 4.0, credit
+  "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021)".
+- **Radar scene:** Sentinel-1 RTC item
+  `S1A_IW_GRDH_1SDV_20241218T034044_20241218T034109_057041_070294_rtc` (2024-12-18 03:41 UTC)
+  via the Planetary Computer collection `sentinel-1-rtc`. Copernicus Sentinel data.
+- **Buoy tracks:** NOAA Global Drifter Program hourly positions from the AOML ERDDAP
+  server (13 buoys, 35-48 N, 15-7 W, 2022-08-31 to 2022-09-07). Public domain, credit NOAA
+  AOML Global Drifter Program.
+- **Coarse fallback coastline:** Natural Earth 1:10m land (public domain); off by several
+  km near Kerch, kept only as `--coast naturalearth`.
+- **Base map in the demo:** OpenStreetMap tiles, ODbL, credit © OpenStreetMap contributors.
+- **Incident facts:** NOAA IncidentNews 10889 (wreck position), EGU25-6129 (release time),
+  Meduza 17 Dec 2024 and CEOBS (first sightings). Quoted, not redistributed.
+
 ## Sentinel-2 before/after pairs (`scripts/s2_pair.py`)
 
 - **What:** Sentinel-2 L2A surface reflectance, bands red (B04), green (B03), blue (B02),
