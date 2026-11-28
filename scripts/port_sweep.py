@@ -372,11 +372,18 @@ def read(item: dict, bbox: tuple) -> dict:
         rgb = src.read([1, 2, 3], window=window)
     with rasterio.open(item["assets"]["scl"]["href"]) as src:  # 20 m scene classification
         scl = src.read(1, window=from_bounds(xs[0], ys[0], xs[1], ys[1], src.transform))
+    rows, cols = nir.shape
+    east, south = origin.c + cols * PIXEL_M, origin.f - rows * PIXEL_M
+    lons, lats = transform(
+        crs, "EPSG:4326", [origin.c, east, east, origin.c], [origin.f, origin.f, south, south]
+    )
     return {
         "nir": nir,
         "rgb": rgb,
         "origin": origin,
         "crs": crs,
+        # lon, lat of the image's top-left, top-right, bottom-right and bottom-left corners
+        "corners": [[round(x, 6), round(y, 6)] for x, y in zip(lons, lats, strict=True)],
         "nodata_percent": round(100 * float((nir == 0).mean()), 1),
         "cloud_percent": round(100 * float(np.isin(scl, (3, 8, 9, 10)).mean()), 1),
     }
@@ -420,10 +427,19 @@ def queue(passes: list[dict], images: dict, keep: int = 12) -> list[dict]:
                 "pixels": o["pixels"],
                 "extent_m": o["extent_m"],
                 "peak_nir": o["peak_nir"],
+                "lon": o["lon"],
+                "lat": o["lat"],
                 "image": thumb(images[o["day"]], o["row"], o["col"]),
             }
         )
     return out
+
+
+def overlay(rgb: np.ndarray, path: Path) -> None:
+    """The region's true colour, unmarked, as a JPEG file to drape on a map."""
+    stretched = np.clip(np.moveaxis(rgb, 0, -1).astype(float) * 2.2, 0, 255).astype(np.uint8)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(stretched).save(path, "JPEG", quality=82)
 
 
 def picture(rgb: np.ndarray, vessels: list[dict], objects: list[dict]) -> str:
@@ -478,10 +494,13 @@ def sweep_pass(day: str, t_pass: float, data: dict, masks: dict, tracks: dict, b
         y = data["origin"].f - (group[:, 0] + 0.5) * PIXEL_M
         match = explained(np.column_stack([x, y]), vessels_m)
         row, col = (round(float(v)) for v in group.mean(axis=0))
+        o_lon, o_lat = transform(data["crs"], "EPSG:4326", [float(x.mean())], [float(y.mean())])
         objects.append(
             {
                 "row": row,
                 "col": col,
+                "lon": round(o_lon[0], 5),
+                "lat": round(o_lat[0], 5),
                 "pixels": len(group),
                 "extent_m": round(extent_m(group)),
                 "peak_nir": round(float(nir[group[:, 0], group[:, 1]].max())),
@@ -557,8 +576,11 @@ def main() -> None:
             box_cloud_percent=data["cloud_percent"],
             box_nodata_percent=data["nodata_percent"],
             summary=summarise(result),
+            corners=data["corners"],
+            overlay=f"overlay-{key}-{day}.jpg",
             image=picture(data["rgb"], result["vessels"], result["objects"]),
         )
+        overlay(data["rgb"], ROOT / "data" / "portcall" / f"overlay-{key}-{day}.jpg")
         passes.append(result)
         print(day, "box cloud", data["cloud_percent"], "nodata", data["nodata_percent"],
               result["water_level"], result["object_threshold"], result["summary"],
@@ -568,7 +590,8 @@ def main() -> None:
     for result in passes:
         del result["nir"], result["limit"]
         for v in result["vessels"]:
-            for field in ("lat", "lon", "x", "y"):
+            v["lat"], v["lon"] = round(v["lat"], 5), round(v["lon"], 5)
+            for field in ("x", "y"):
                 del v[field]
     out = ROOT / "data" / "portcall"
     out.mkdir(parents=True, exist_ok=True)

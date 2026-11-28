@@ -297,7 +297,7 @@
     Watch's open event feed for that vessel in the stated period, and checked one tag that we wrote down
     before querying. Then the same tag for every other vessel fishing nearby, to see whether it singles anyone out.</p>
   <table class="rank" style="max-width:none;width:100%"><thead><tr><th>Case</th><th>Period</th>
-    <th>Outcome (public record)</th><th>Open feed</th><th>Tag checked</th><th>Same tag nearby</th></tr></thead>
+    <th>Outcome (public record)</th><th>Open feed</th><th>Tag checked</th><th>Same tag nearby</th><th>Against the legal geometry</th></tr></thead>
     <tbody id="fc-rows"></tbody></table>
   <div class="pooled" style="margin-top:20px" id="fc-notes"></div>
 </main>
@@ -763,7 +763,8 @@ function renderFishing() {
       <td><span class="pass"><span class="v ${cls(c.result)}">${c.result}</span></span><br>
         ${c.events.length} events, ${c.events_tagged} tagged${when}</td>
       <td>${tagName[c.expect]}</td>
-      <td>${s ? `${s.vessels_tagged} of ${s.vessels} vessels` : 'not screened'}</td></tr>`; }).join('');
+      <td>${s ? `${s.vessels_tagged} of ${s.vessels} vessels` : 'not screened'}</td>
+      <td>${c.geometry || ''}</td></tr>`; }).join('');
   const hit = F.cases.filter(c => c.result === 'tagged events').length;
   const fresh = F.cases.filter(c => !c.seen_before);
   const freshHit = fresh.filter(c => c.result === 'tagged events').length;
@@ -771,8 +772,10 @@ function renderFishing() {
       (${freshHit} of the ${fresh.length} tested blind)</h3>
     <p>What that shows: for those cases a free, public feed already held a dated position record of the vessel
       fishing at the place and time the authority later proved. In case D the three tagged events all fall on
-      28 May 2021, the date named in the charge, found independently of our query.</p>
-    <p>What it does not show: the tag does not single the vessel out. In the same period and area the same tag is
+      28 May 2021, the date named in the charge, found independently of our query. Checked against the byelaw's
+      own polygon, case B has three event positions inside the restricted area.</p>
+    <p>What it does not show: the tag does not single the vessel out, and it can point to the wrong place: in
+      case C all three events carry the protected-area tag and none lies inside the byelaw's polygons. In the same period and area the same tag is
       carried by the share of vessels in the last column, in one case by every vessel. A protected-area tag is not
       a closure, and a missing public authorisation is often a gap in the public register. The feed retrieves the
       record; the specific rule (the byelaw's polygon, the gear, the flag) has to do the rest, and two cases

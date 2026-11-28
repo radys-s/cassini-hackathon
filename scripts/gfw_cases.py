@@ -13,7 +13,9 @@ Two questions, both on real data:
    also carries does not single anyone out.
 
 A GFW tag is GFW's own classification, computed from an event's mean position; it is not
-our boundary test and not a legal finding. The court outcome is the independent source.
+a boundary test and not a legal finding. `geometry` records the team's separate check of
+the event positions against the dated legal polygons (WGS84 geodesic edges, from the
+byelaw schedules), done after the replay. The court outcome is the independent source.
 
 Vessel identities are read from data/gfw/cases-private.json (git-ignored; built by hand
 from the cited public releases: {"A": {"mmsi": "..."}, ...}). Outputs are pseudonymous:
@@ -42,6 +44,7 @@ NOT_MATCHING = "not_matching_relevant_public_authorization"
 CASES = [
     {
         "key": "A",
+        "geometry": "No events to check.",
         "title": "Wester Ross MPA, Scotland",
         "period": "18 July 2019",
         "window": ("2019-07-17", "2019-07-20"),
@@ -52,6 +55,7 @@ CASES = [
     },
     {
         "key": "B",
+        "geometry": "3 of 18 event positions lie inside the byelaw's specified area (16 and 18 January); the fourth tagged event is outside.",
         "title": "The Canyons MCZ, England",
         "period": "January 2024",
         "window": ("2024-01-01", "2024-02-01"),
@@ -62,6 +66,7 @@ CASES = [
     },
     {
         "key": "C",
+        "geometry": "0 of 3 event positions lie inside either byelaw polygon, although all 3 carry the protected-area tag.",
         "title": "Offshore Brighton MCZ, England",
         "period": "April 2024",
         "window": ("2024-04-01", "2024-05-01"),
@@ -72,6 +77,7 @@ CASES = [
     },
     {
         "key": "D",
+        "geometry": "The three tagged events fall on 28 May, the date in the charge; the location in the bay named in court is not established.",
         "title": "Irish territorial sea (12 nm)",
         "period": "May 2021",
         "window": ("2021-05-01", "2021-06-01"),
@@ -82,6 +88,7 @@ CASES = [
     },
     {
         "key": "E",
+        "geometry": "No polygon in the public case; not checked.",
         "title": "Rockall, NEAFC Regulatory Area",
         "period": "14 to 19 May 2020",
         "window": ("2020-05-14", "2020-05-20"),
@@ -92,6 +99,7 @@ CASES = [
     },
     {
         "key": "F",
+        "geometry": "0 of 6 event positions lie inside the closed cells.",
         "title": "Dogger Bank scallop closure, England",
         "period": "July 2020",
         "window": ("2020-06-29", "2020-08-01"),
@@ -195,7 +203,10 @@ def replay(case: dict, mmsi: str) -> dict:
         )
     rows = sorted((strip(e, case["expect"]) for e in found), key=lambda r: r["start"])
     return {
-        **{k: case[k] for k in ("key", "title", "period", "window", "outcome", "source", "expect")},
+        **{
+            k: case[k]
+            for k in ("key", "title", "period", "window", "outcome", "source", "expect", "geometry")
+        },
         "seen_before": case["seen_before"],
         "gfw_ids_found": len(ids),
         "events": rows,
