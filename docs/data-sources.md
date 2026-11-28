@@ -150,6 +150,18 @@ Sentinel cheat sheet:
   and `S2B_33UVS_20240721_0_L2A`. Red, near infrared and scene classification
   assets were used on a 10 m grid. [Replay evidence](ideas/border-triage.md#verified-historical-replay).
 
+## Ship type and length for the slick view (`scripts/slick_ship_types.py`)
+
+- **US cases:** `VesselType` and `Length` columns of the NOAA MarineCadastre daily AIS file
+  already used for the positions (public domain).
+- **Other cases:** Kystverket Kystdatahuset `ais/statinfo/for-mmsis-time` (NLOD, same as the
+  positions; it knows only a few ships), then Global Fishing Watch vessel identity
+  (`/v3/vessels/search`, dataset `public-global-vessel-identity:latest`; free token,
+  non-commercial terms, attribution required). GFW gives a coarse class only (cargo,
+  passenger, fishing, tanker/bunker, other).
+- Type and length are self-declared by the crew and can be wrong. Only the class and the
+  length are written (`data/slicks/ship-types/`, git-ignored); no name, MMSI or IMO.
+
 ## Global Fishing Watch Events API (apparent-fishing events)
 
 - Endpoint: `https://gateway.api.globalfishingwatch.org/v3/events`, dataset

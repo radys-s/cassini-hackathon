@@ -94,6 +94,10 @@ def test_with_variants_joins_by_key_after_pairing_the_sailed_tracks(tmp_path, mo
         "wind4": {"ships": ships(0.05), "mean_gap_km": 0.8, "reference_rank": 2},
     }
     (folder / "case-7.json").write_text(json.dumps({"variants": variants}))
+    types = tmp_path / "data" / "slicks" / "ship-types"
+    types.mkdir()
+    declared = {"B": {"label": "Sailing boat", "length_m": 12, "unlikely": True}}
+    (types / "case-7.json").write_text(json.dumps({"ships": declared}))
     case = {
         "id": 7,
         "ships": [{"label": "A", "track": _track(60.0)}, {"label": "B", "track": _track(60.5)}],
@@ -109,6 +113,9 @@ def test_with_variants_joins_by_key_after_pairing_the_sailed_tracks(tmp_path, mo
     }
     assert out["variants"]["current"]["gap_km"] == "0.4"
     assert out["forcing"] == "smoc"
+    # displayed ship 0 is the file's ship B; ship 1 has no declared type
+    assert (out["ships"][0]["kind"], out["ships"][0]["unlikely"]) == ("Sailing boat", True)
+    assert "kind" not in out["ships"][1]
 
 
 def test_with_variants_leaves_a_case_without_a_file_alone(tmp_path, monkeypatch):

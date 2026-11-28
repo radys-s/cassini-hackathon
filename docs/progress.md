@@ -684,3 +684,15 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
   observations only when read at 61 S, and not in every year. Not used anywhere.
 - Open: rerun the 40 cases with SMOC when the quota allows, so the page uses EU data only.
   Picture: `docs/assets/atlas-drift-all.jpg`.
+
+## Sun 29 Nov, 00:15: ship type and length on the slick view (Honza's agent)
+
+- New `scripts/slick_ship_types.py`: what each shown ship declares on AIS (class, length).
+  US cases from the NOAA daily file, others from Kystverket static info (few ships known)
+  and Global Fishing Watch vessel identity (coarse class). 361 ships typed over 43 slicks.
+- Display only. The frozen score is unchanged; sailing boats and pleasure craft get an
+  "unlikely source" mark. Best-fitting ship by class over 43 slicks: 15 other (GFW's coarse
+  class), 8 passenger, 7 cargo, 6 fishing, 5 tanker, 1 pleasure craft, 1 unknown. The one
+  pleasure craft is the only ship near slick 3652830.
+- Limits: type is self-declared; GFW "other" hides what the vessel is (offshore supply,
+  service and possibly tankers). No name, MMSI or IMO is written.

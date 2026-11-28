@@ -747,6 +747,9 @@ def with_variants(case: dict) -> dict:
     if "none" not in variants:
         return case
     base = variants["none"]["ships"]
+    # Type and length each ship declares on AIS (slick_ship_types.py), by the same key.
+    types = ROOT / "data" / "slicks" / "ship-types" / f"case-{case['id']}.json"
+    kinds = json.loads(types.read_text(encoding="utf-8"))["ships"] if types.exists() else {}
     pairs = pair_by_shape(case["ships"], base, reach_km=0.5)
     by_key = {
         name: {s["key"]: s["track"] for s in v["ships"] if len(s["track"]) > 1}
@@ -765,6 +768,11 @@ def with_variants(case: dict) -> dict:
         ]
         if fan:
             s["wind"] = fan
+        declared = kinds.get(key)
+        if declared:
+            s["kind"] = declared.get("label")
+            s["length_m"] = declared.get("length_m")
+            s["unlikely"] = bool(declared.get("unlikely"))
         ships.append(s)
     shown = {}
     for mode, names in (("none", ("none",)), ("current", ("current",)), ("wind", WIND_VARIANTS)):

@@ -192,6 +192,8 @@ function band(track, hours, k) {
   const ring = [...left, ...right.reverse()]; ring.push(ring[0]);
   return {type: 'Feature', properties: {k}, geometry: {type: 'Polygon', coordinates: [ring]}};
 }
+// What the ship declares about itself on AIS (type, length). Shown, never used in the ranking.
+const kindOf = v => v.kind || v.length_m ? [v.kind, v.length_m ? v.length_m + ' m' : null].filter(Boolean).join(', ') : 'type not known';
 const pct = (a, b) => b ? Math.round(100 * a / b) + ' %' : 'n/a';
 const ICON = {
   port: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.500"/><path d="M12 7.500V21M5 13a7 7 0 0 0 14 0M8 11h8"/></svg>',
@@ -383,7 +385,7 @@ function openSlick() {
          ? `<b>Weak reference.</b> SkyTruth's own score for this candidate is ${c.ref_score.toFixed(2)}, below zero; its confident picks score about 0.5. Its list has ${c.ref_listed} candidate ships, so a disagreement here says little.`
          : `SkyTruth's own score for this candidate: ${c.ref_score.toFixed(2)} (its confident picks score about 0.5); ${c.ref_listed} candidate ship${c.ref_listed === 1 ? '' : 's'} listed.`}</p>`}`
     : `<div class="big">${c.ships.length}<small> best-fitting ships</small></div>
-       <p>The pink line is the slick. The letters are ships that sailed past in the 12 hours before. Ship A fits best. Tap a ship, then reveal SkyTruth's top candidate.</p>`;
+       <p>The pink line is the slick. The letters are ships that sailed past in the 12 hours before. Ship A fits best. Tap a ship, then reveal SkyTruth's top candidate. Ship type and length are what each ship declares on AIS; the ranking does not use them.</p>`;
   if (!c.ships.length || c.ships[0].score < D.slicks.fit_min) {
     $('hero').innerHTML = `<div class="big">No match</div>
       <p>No ship in the open AIS data follows this slick. The ships listed are only the nearest tracks and none of them is a lead.
@@ -417,7 +419,7 @@ function openSlick() {
   $('list-title').textContent = 'Our ranking'; $('list-count').textContent = `detection ${c.id}`;
   const max = Math.max(...c.ships.map(v => v.score), 0.01);
   $('list').innerHTML = c.ships.map((v, i) => `<button class="item ${pick === i ? 'on' : ''}" data-i="${i}"><span class="n">${i + 1}</span>
-    <span><b>Ship ${v.label}</b><small>${v.track.length > 1 ? `passed ${v.passed_h_before[0]} to ${v.passed_h_before[1]} h before the image` : 'in the area, but no track near the slick'}${v.port && v.score >= D.slicks.fit_min ? `<br><span class="go">&rarr; notified for ${v.port.destination}, ETA ${when(v.port.eta_utc)}</span>` : ''}</small></span>
+    <span><b>Ship ${v.label}</b><small>${kindOf(v)}${v.unlikely ? ' <b style="color:#b4541a">&middot; unlikely source</b>' : ''}<br>${v.track.length > 1 ? `passed ${v.passed_h_before[0]} to ${v.passed_h_before[1]} h before the image` : 'in the area, but no track near the slick'}${v.port && v.score >= D.slicks.fit_min ? `<br><span class="go">&rarr; notified for ${v.port.destination}, ETA ${when(v.port.eta_utc)}</span>` : ''}</small></span>
     <span class="pill ${revealed && v.is_source ? 'ok' : ''}">${revealed && v.is_source ? 'SkyTruth' : 'fit ' + v.score.toFixed(2)}</span></button>`).join('');
   $('list').querySelectorAll('.item').forEach(b => b.onclick = () => { pick = +b.dataset.i; openSlick(); });
   $('note').textContent = c.fresh ? 'Ships are shown without identity. A lead to check, not an accusation: the fit can be chance, and the slick may not be oil.'
@@ -465,6 +467,7 @@ function openSlick() {
   tip(pick === null ? null : `<div class="row"><h3>Ship ${c.ships[pick].label}</h3><span class="pill dark">rank ${pick + 1} of ${c.vessels}</span></div>
     <p>${c.ships[pick].track.length > 1 ? `Sailed past the slick ${c.ships[pick].passed_h_before[0]} to ${c.ships[pick].passed_h_before[1]} h before the radar image.` : 'Was in the wider area in the 12 hours before the image, but none of its positions lie near the slick.'}
     ${pick === 0 ? 'Its track fits the slick best.' : 'Its track fits the slick less well than Ship A.'}
+    ${c.ships[pick].unlikely ? `Declared on AIS as: ${kindOf(c.ships[pick]).toLowerCase()}. A small private boat is an unlikely source of a slick this size; the ranking does not use ship type, so read this fit with care.` : c.ships[pick].kind || c.ships[pick].length_m ? `Declared on AIS as: ${kindOf(c.ships[pick]).toLowerCase()} (self-declared; not used in the ranking).` : 'Its type is not in the AIS data we have.'}
     ${driftMode === 'wind' && c.ships[pick].wind ? 'The dotted lines are a model, not an observation: blue is the ocean current alone, violet adds wind drag.'
       : driftMode === 'current' && c.ships[pick].drift ? 'The dotted blue line is a model, not an observation: where a discharge from this ship would have been carried by the ocean current by the time of the image. Wind drag is not in this line.'
       : c.ships[pick].drift ? 'Wind and current move a slick away from the track that left it; switch the view to see the modelled drift.'
