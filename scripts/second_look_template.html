@@ -99,6 +99,11 @@
   [hidden] { display: none !important; }
   .baseline .ctl { display: none !important; }
   .baseline .pair { grid-template-columns: 1fr; }
+  .pooled { border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+    padding: 12px 16px; margin: 0 0 20px; font-size: 13.5px; }
+  .pooled h3 { margin: 0 0 6px; font-size: 14px; }
+  .pooled p { margin: 0 0 6px; max-width: 110ch; }
+  .pooled p:last-child { margin: 0; color: var(--muted); }
   .armnote { color: var(--warn); font-size: 12.5px; }
   details.log { margin-top: 14px; color: var(--muted); font-size: 12.5px; }
   details.log textarea { width: 100%; height: 120px; background: var(--bg); color: var(--text);
@@ -145,7 +150,8 @@
     </section>
     <aside class="detail" id="detail" aria-live="polite"></aside>
   </div>
-  <p class="note" style="margin-top:16px">Limits: two days, one region (Danish waters), our own score. Slicks are
+  <div class="ctl" id="pooled" style="margin-top:20px"></div>
+  <p class="note" style="margin-top:0">Limits: seven days in 2024, one region (Danish waters), our own score. Slicks are
     machine detections without human review; some are not oil. Shifted controls are not known negatives: a shifted
     line can land on another real track. Slicks on the same image share ships, so the effective sample is smaller
     than the count. Vessel identities are never shown here. A missing or matching AIS track is a data point, not
@@ -324,7 +330,28 @@ function renderDetail() {
   $('log').value = JSON.stringify({view: ARM, decisions: saved}, null, 1);
 }
 
-function render() { renderDays(); renderStats(); renderPlot(); renderDetail(); }
+function renderPooled() {
+  const p = D.pooled;
+  if (!p) return;
+  const pp = v => (v > 0 ? '+' : '') + (100 * v).toFixed(1);
+  const e = p.endpoint;
+  $('pooled').innerHTML = `<div class="pooled">
+    <h3>All ${p.days} surveyed days together: ${p.slicks} detections on ${p.image_times} radar images</h3>
+    <p><b>${p.real_strong} of ${p.slicks}</b> detected slicks (${share(p.real_strong, p.slicks)}) have a strong
+      ship match, against <b>${p.controls_strong} of ${p.controls}</b> shifted controls
+      (${share(p.controls_strong, p.controls)}). Paired gap ${pp(p.paired_gap)} percentage points, 95 % interval
+      ${pp(p.paired_gap_95[0])} to ${pp(p.paired_gap_95[1])}. A detected slick outscores one of its own controls
+      ${(100 * p.beats_control).toFixed(0)} % of the time (${(100 * p.beats_control_95[0]).toFixed(0)} to
+      ${(100 * p.beats_control_95[1]).toFixed(0)} %; 50 % means the score carries no information).</p>
+    <p><b>Ship at the head of the slick</b> (within 1 km of a slick end at the image time, at least 3 knots,
+      sailing away along it), ${e.days} pre-registered days: ${e.real_hits} of ${e.paired} detected slicks,
+      ${e.control_hits} of ${e.controls} shifted controls, p = ${e.p.toFixed(2)}. Registered test:
+      <b>${e.verdict}</b>. The situation is rare and, at this sample, not separable from the controls.</p>
+    <p>Intervals by bootstrap over radar images, because slicks on one image share ships. Five of the days and
+      both readings were fixed before the runs. One region, one year, our own score.</p></div>`;
+}
+
+function render() { renderDays(); renderStats(); renderPooled(); renderPlot(); renderDetail(); }
 
 function renderZone() {
   const z = D.zone;

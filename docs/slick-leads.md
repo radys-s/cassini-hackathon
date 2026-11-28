@@ -195,3 +195,50 @@ lead for corroboration. No vessel identity is published.
 
 **Afterwards, labelled exploratory:** the same rule on 19 May and 24 June, which were
 already analysed with the coverage score.
+
+## Results of the five new days (run Sat 28 Nov, after both protocols above were committed)
+
+Surveys ran unchanged on all five days; none was dropped. Outputs:
+`data/slicks/pooled-new5.json`, `pooled-all7.json`, `endpoint-new5.json`.
+
+### Line coverage, pooled (`scripts/slick_pool.py`)
+
+| Set | Detections | Radar images | Real strong | Controls strong | Paired gap (95 %) | Real beats own control (95 %) |
+|---|---|---|---|---|---|---|
+| Five new days | 151 | 18 | 63 (41.7 %) | 324 of 873 (37.1 %) | +5.3 pp (-2.1 to +10.8) | 48.5 % (42.3 to 54.0) |
+| All seven days | 221 | 25 | 91 (41.2 %) | 502 of 1255 (40.0 %) | +2.4 pp (-3.6 to +7.7) | 48.0 % (42.6 to 52.8) |
+
+Per day (real strong / detections, controls strong / controls): 16 Sep 14/34, 68/199;
+15 Oct 9/31, 58/174; 30 Jul 16/29, 76/169; 6 Aug 12/29, 55/168; 20 Mar 12/28, 67/163.
+
+**Reading, as fixed in advance: "no usable signal at this precision".** The upper end of
+the paired-gap interval on the five new days is 10.8 points, far below the 25 points set
+as the level at which attribution would carry information. The threshold-free number
+agrees: a detected slick outscores one of its own shifted controls about half the time.
+On the first two days this number is exploratory.
+
+### Ship at the head of the slick (`scripts/slick_endpoint.py`)
+
+| Set | Paired slicks | Real hits | Control hits | Real rate | Control rate | p | Registered verdict |
+|---|---|---|---|---|---|---|---|
+| Five new days (registered) | 148 | 3 | 8 of 873 | 2.0 % | 0.9 % | 0.22 | **fail** |
+| 19 May (exploratory) | 36 | 1 | 2 of 188 | 2.8 % | 1.1 % | 0.31 | fail |
+
+Per day, real hits and control hits: 16 Sep 1 and 0; 15 Oct 0 and 3; 30 Jul 0 and 3;
+6 Aug 1 and 1; 20 Mar 1 and 1. Three distinct vessels among the three real hits.
+
+**The registered test fails on three of four conditions**: 3 real hits (5 needed), a rate
+2.2 times the control rate (5 times needed), p = 0.22. A moving ship at the end of a
+detected slick is rare (about 2 in 100), and at this sample it is not separable from the
+same thing happening at a shifted copy. 24 June could not be run with this rule here: its
+AIS files are not on this machine.
+
+### What this adds
+
+- The audit number is now precise instead of merely negative: over 221 detections on 25
+  images the paired gap is within a few points of zero.
+- Two independent ways of tying a slick to a ship, track coverage and a ship at the slick
+  head, both fail pre-registered tests in these waters. Neither gives a basis for naming a
+  vessel from public AIS and a radar detection alone.
+- Unchanged limits: one region, one year, machine detections without labels, controls that
+  are not known negatives, our own scores.

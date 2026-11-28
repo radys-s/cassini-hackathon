@@ -352,10 +352,19 @@ def slick_leads() -> tuple[list[dict], list[dict]]:
     return leads, table
 
 
-BLIND_DAYS = {"2024-06-24"}  # pre-registered before the run, see docs/slick-stratify.md
+# Days whose protocol was committed before the run (docs/slick-stratify.md, docs/slick-leads.md)
+BLIND_DAYS = {"2024-06-24", "2024-09-16", "2024-10-15", "2024-07-30", "2024-08-06", "2024-03-20"}
 # Days shown on the page, first one opens by default. Further surveyed days are added here
 # only once their whole pre-registered batch has finished (docs/slick-leads.md).
-PAGE_DAYS = ("2024-06-24", "2024-05-19")
+PAGE_DAYS = (
+    "2024-06-24",
+    "2024-05-19",
+    "2024-09-16",
+    "2024-10-15",
+    "2024-07-30",
+    "2024-08-06",
+    "2024-03-20",
+)
 
 
 def survey_days(folder: Path | None = None, only: tuple[str, ...] | None = PAGE_DAYS) -> list[dict]:
@@ -401,6 +410,39 @@ def survey_days(folder: Path | None = None, only: tuple[str, ...] | None = PAGE_
     return days
 
 
+def pooled_summary() -> dict | None:
+    """All surveyed days together (scripts/slick_pool.py) and the endpoint rule
+    (scripts/slick_endpoint.py). Left out when either file is missing."""
+    folder = ROOT / "data" / "slicks"
+    pooled, endpoint = folder / "pooled-all7.json", folder / "endpoint-new5.json"
+    if not (pooled.exists() and endpoint.exists()):
+        print("pooled summary left out: run scripts/slick_pool.py and scripts/slick_endpoint.py")
+        return None
+    a = json.loads(pooled.read_text(encoding="utf-8"))
+    e = json.loads(endpoint.read_text(encoding="utf-8"))
+    return {
+        "days": len(a["days"]),
+        "slicks": a["slicks"],
+        "real_strong": a["real_strong"],
+        "controls": a["controls"],
+        "controls_strong": a["controls_strong"],
+        "image_times": a["image_times"],
+        "paired_gap": a["paired_gap"],
+        "paired_gap_95": a["interval_95"]["paired_gap"],
+        "beats_control": a["beats_control"],
+        "beats_control_95": a["interval_95"]["beats_control"],
+        "endpoint": {
+            "days": len(e["days"]),
+            "paired": e["paired_slicks"],
+            "real_hits": e["real_hits_paired"],
+            "controls": e["controls"],
+            "control_hits": e["control_hits"],
+            "p": e["permutation_p"],
+            "verdict": e["verdict"],
+        },
+    }
+
+
 def zone_module() -> dict | None:
     """Area screening near a protected zone. Numbers from scripts/mpa_grid_review.py."""
     picture = ROOT / "docs" / "assets" / "galapagos-boundary-review.png"
@@ -437,7 +479,12 @@ def main() -> None:
     APP.mkdir(exist_ok=True)
     built = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
 
-    look = {"built": built, "days": survey_days(), "zone": zone_module()}
+    look = {
+        "built": built,
+        "days": survey_days(),
+        "pooled": pooled_summary(),
+        "zone": zone_module(),
+    }
     if not look["days"]:
         # data/ is git-ignored: on a clean checkout there is nothing to build from, and
         # writing would replace the checked-in page with an empty one.
