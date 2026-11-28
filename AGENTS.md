@@ -40,6 +40,7 @@ Load the one that matches your task; agents without skill support read the file.
 | `team-git` | starting a task, committing, opening/merging a PR, syncing, handing off |
 | `flypix` | running detection/segmentation/change detection on imagery with FlyPix |
 | `eo-data` | finding or downloading Sentinel, Maxar or orthophoto imagery, AOIs, GeoTIFFs |
+| `evidence-review` | validating an idea, testing a claim, or preserving demo evidence from Discord |
 | `submission` | pitch deck, 2-page summary, demo video, TAIKAI page, final checklist |
 
 ## Rules that are never broken
@@ -91,13 +92,13 @@ Other clients: `docs/flypix.md`.
 ## How to work here
 
 1. Read `STATUS.md`, pick or get a task, **claim it** (your name + files) in `STATUS.md`.
-2. Branch: `<name>/<topic>` from fresh `main` (skill `team-git`).
+2. Branch: use `<name>/<topic>` from current `main`, or from the owner’s `dev/<name>` for dependent work (skill `team-git`).
 3. Smallest thing that moves the demo forward. YAGNI: no auth, no accounts, no infra
    unless the demo needs it. Time-box anything risky to 1 hour, then report back.
 4. Prove it: run it, run `uv run pytest -q` and `ruff`. UI: open it and look at it.
 5. Commit small real units (one function + its test, one component, one doc section).
    Push after every commit.
-6. PR to `main` when a piece works. Merge when checks pass (rules in `docs/workflow.md`).
+6. PR to the branch it builds on. Integrate into `main` through a PR once checks pass (rules in `docs/workflow.md`).
 7. **Before you stop: update `STATUS.md`** (state, your claimed files released, next
    step), and append to `docs/progress.md` after anything significant.
 

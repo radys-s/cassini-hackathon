@@ -110,11 +110,19 @@ Sentinel cheat sheet:
 
 - **Slick detections:** SkyTruth Cerulean API, collection `public.slick_plus`
   (`https://api.cerulean.skytruth.org`), machine detections on Copernicus Sentinel-1.
-  No key. Terms to be checked before public reuse; only counts are quoted.
+  No key. No licence found (the API page says "free access"); credit "Slick detections:
+  SkyTruth Cerulean (built on Copernicus Sentinel-1)", quote counts and derived results,
+  do not republish raw geometries, and email SkyTruth before the repo goes public.
 - **AIS:** Danish Maritime Authority historical AIS, daily zip files, e.g.
   `https://s3.eu-central-1.amazonaws.com/aisdata.ais.dk/2024/aisdk-2024-05-19.zip`
   (931,461,281 bytes, SHA-256 `0df413d8...26bd3e51`, full hashes in `docs/slick-leads.md`).
-  Vessel identities are pseudonymised in every output.
+  Vessel identities are pseudonymised in every output. Licence: Danish public data
+  (PSI Act no. 596 of 24 Jun 2005), attribution "Contains AIS data from the Danish
+  Maritime Authority, used under the conditions for the use of Danish public data."
+  (terms page not readable by script; checked via dma.dk/safety-at-sea/navigational-information/ais-data).
+- **Live AIS (Finnish waters):** Fintraffic Digitraffic marine API
+  `https://meri.digitraffic.fi/api/ais/v1/locations`, no key, CC BY 4.0, recorded by
+  `scripts/ais_record.py` from Sat 28 Nov.
 
 ## Sentinel-2 before/after pairs (`scripts/s2_pair.py`)
 
@@ -133,3 +141,59 @@ Sentinel cheat sheet:
 - **Turów NDVI replay:** same-tile Sentinel-2 L2A scenes `S2B_33UVS_20210724_1_L2A`
   and `S2B_33UVS_20240721_0_L2A`. Red, near infrared and scene classification
   assets were used on a 10 m grid. [Replay evidence](ideas/border-triage.md#verified-historical-replay).
+
+## Global Fishing Watch Events API (apparent-fishing events)
+
+- Endpoint: `https://gateway.api.globalfishingwatch.org/v3/events`, dataset
+  `public-global-fishing-events:latest` (resolved to v5.0 on 2026-11-28).
+- Access: free token (`GFW_API_TOKEN` in `.env`), **non-commercial terms**, attribution to
+  Global Fishing Watch required. Raw responses hold vessel names and stay in the
+  git-ignored `data/gfw/`; outputs use pseudonyms.
+- Used by `scripts/gfw_zone_events.py`. Tested on 2026-11-28: record-level events work;
+  the 4Wings report for `public-global-sar-presence` answered 404 "temporarily
+  unavailable", so radar detections were not obtained from the API.
+- Caveats from the provider: region tags of fishing events are computed from track points;
+  the public authorisation indicator covers listed high-seas/RFMO registries only
+  (https://api-doc.globalfishingwatch.org/our-apis/documentation/docs/v3/general-api-doc/data-caveats).
+
+## Sentinel-2 true colour over Danish ports (port call check)
+
+- Copernicus Sentinel-2 L2A `visual` COGs, 10 m, via Element84 Earth Search
+  (`https://earth-search.aws.element84.com/v1`), no login. Scenes used: tile 32VNH on
+  2024-05-18, 2024-07-30, 2024-08-06, 2024-10-15. Contains modified Copernicus Sentinel
+  data (2024).
+- Ship positions: Danish Maritime Authority historical AIS (see above), vessels shown as
+  pseudonyms with length and type only.
+
+## Norwegian open AIS (Kystdatahuset)
+
+- **What:** historical AIS positions in Norwegian waters from 2016, Norwegian Coastal
+  Administration (Kystverket), open API without login:
+  `https://kystdatahuset.kystverket.no/ws/api/ais/positions/within-bbox-time`.
+- **Licence:** Norwegian Licence for Open Government Data (NLOD); credit Kystverket.
+  Check the terms on kystdatahuset.no before any reuse beyond the hackathon.
+- **Used by:** `scripts/slick_case.py`. Vessel identities stay in `data/` (git-ignored).
+- **Also used there:** Cerulean's source collection
+  (`https://api.cerulean.skytruth.org/collections/public.source_plus/items`) for the rank
+  of each candidate vessel; candidates are never written to outputs.
+
+## NOAA MarineCadastre AIS (US waters)
+
+- **What:** daily AIS files for US waters, `https://coast.noaa.gov/htdata/CMSP/AISDataHandler/2023/AIS_2023_MM_DD.zip`
+  (about 340 MB each; 2024 and 2025 are not at this address).
+- **Licence:** US government open data (NOAA Office for Coastal Management / BOEM); credit
+  "MarineCadastre.gov".
+- **Used by:** `scripts/slick_case.py --us`. Files stay in `data/ais/noaa/` (git-ignored).
+
+## Basemap of the map view (app/atlas.html)
+
+- **Sentinel-2 cloudless 2020 by EOX** (WMTS tiles, `tiles.maps.eox.at`): CC BY-NC-SA 4.0,
+  attribution "Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus
+  Sentinel data 2020)". Non-commercial: fine for the hackathon demo, replace for a product.
+- **Terrain tiles** (Mapzen terrarium on AWS open data, `elevation-tiles-prod`): open data,
+  attribution "Mapzen / AWS"; sources listed at github.com/tilezen/joerd.
+- **MapLibre GL JS 5.3.0** (BSD-3-Clause), loaded from unpkg; font Manrope (OFL) from Google Fonts.
+- **Voyage register, Norway** (Kystdatahuset `api/voyage/for-ships/by-mmsi`, SafeSeaNet Norway
+  notifications, Norwegian Coastal Administration, NLOD licence): origin, destination, ETD,
+  ETA and ship type per notified voyage. Used for the next port of call of ranked ships.
+

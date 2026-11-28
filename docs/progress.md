@@ -195,3 +195,397 @@ worked and what didn't, next step.
   `docs/assets/lead-desk.jpg`.
 - It is a prototype of the review surface proposed in
   [the storyline](ideas/storyline-leads-not-verdicts.md), for the team to accept or drop.
+
+## 2026-11-28 Sat night: blind second spill case and code review (Herz1c agent)
+
+- Tobago, Gulfstream barge, February 2024. Protocol and pass criterion were committed
+  (`a5f3ea6`) before the first run. Outcome, reported unchanged: failed the criterion
+  (oil reaches Bonaire in 2 of 8 variants, 4 required); the two that arrive do so on
+  26 February, the reported day, 830 km from the release. Details in `docs/oil-drift.md`.
+- An independent read-only review of the drift and slick code found no bug that changes a
+  published number. Applied from it: track points later than the image can no longer
+  match a slick; "oil arrives" is described as an earliest plausible time; per-slick
+  control figures added to `docs/slick-leads.md`.
+
+## 2026-11-28 Sat morning: pre-registered slick split test, blind day (Tomáš)
+
+- Product decided by Tomáš: "Second Look", an audit of the ship-attribution step after a
+  Sentinel-1 slick alert. Pitch plan: `docs/pitch-plan.md`.
+- Test (`docs/slick-stratify.md`, protocol committed before the runs, tightened before
+  the blind day): H1 low ship traffic, H2 wind 3-10 m/s (look-alike filter). 19 May
+  sanity check and blind 24 June: both fail. Overall, real slicks 28/70 strong matches vs
+  43-50 % of shifted controls; blind-day paired gap -0.5 pp (p = 0.54).
+- Worked: exact reproduction of the 19 May baseline (12/37, 43 % of 188). Did not work: no
+  group where a match means more than chance.
+- Also: `scripts/ais_record.py` records live Finnish AIS (Digitraffic) for a possible
+  fresh blind case before Sunday.
+- Next: mentor sentence, roles on TAIKAI, the desk showing the slick flow only, deck
+  text and video.
+
+
+## 2026-11-28 Second Look holdout and pitch
+
+- Reproduced the 24 June blind audit: 16/33 detections matched vs 97/194 shifted
+  controls, paired gap −0.5 pp. The permutation is per slick and can share scene effects.
+- Froze the endpoint protocol in `f9d710b`. Cerulean returned zero detections on
+  the registered 25 June holdout, so the endpoint rule produced no verdict.
+- Lead the pitch with the 24 June replay and the decision to request corroboration.
+  Verify the prototype against historical cases with a pollution authority before
+  claiming any improvement in inspection outcomes.
+
+## 2026-11-28 Second Look page (vessel leads only)
+
+- `app/index.html` is now Second Look: the slick-to-ship audit by day (24 June blind,
+  19 May not blind) with every detection plotted next to its own shifted controls, and a
+  second module "Fishing near a zone" (Galápagos area screening, 108 / 80 / 28, with the
+  north-of-0.70° N cut 45 / 21 as a sensitivity check). Screenshot:
+  `docs/assets/second-look.jpg`.
+- Kerch and Turów moved to `app/other.html`. Both pages come from
+  `uv run scripts/build_desk.py`.
+- The default case on the page is picked by a fixed rule (highest line coverage, then
+  longest slick): detection 3225184 on 24 June, 100 % with 4 of 6 controls also strong.
+- The page shows scores only. It draws no slick or control geometry, because the survey
+  output keeps none. The 24 June survey JSON came from Tomáš's run (shared in chat), not
+  from a rerun on this machine.
+
+## 2026-11-28 Record-level fishing events near the Galápagos zone (experiment)
+
+- `scripts/gfw_zone_events.py` (4 tests): 2021 apparent-fishing events from the Global
+  Fishing Watch Events API around the archived Conservation Zone (study geometry, id 901).
+  2180 events, 100 vessels. Event bounding box wholly inside: 141; overlapping the
+  boundary: 176 (path unknown); wholly outside: 1863. Our single-point comparator puts 274
+  response positions inside, of which 141 have the box wholly inside and 133 overlapping.
+- Global Fishing Watch's own tags are kept as a separate reported classification: none of
+  the 2180 events carries its full no-take tag.
+- Not evidence of any offence: permits are unknown (the public indicator does not cover
+  Ecuadorian licences) and the zone is study geometry. Shown as a small table under
+  module 2 of `app/index.html`, off the rehearsal path.
+
+## 2026-11-28 Port call check, simulated exercise, more survey days
+
+- **Port call check** (`scripts/port_call.py`, 4 tests, tab on `app/index.html`): one berth
+  in Aarhus, the four clear Sentinel-2 passes on days we hold Danish AIS for. On 18 May,
+  30 July and 15 October a 229 m cargo ship reports itself stationary at the berth within
+  38 s of the image and the image shows an object at that position (brightness 117, 121,
+  150); on 6 August no ship of 150 m or more reports the berth and the image shows water
+  (20). Three "supported", one "no call, image agrees". Three different vessels
+  (pseudonyms). Limits: one berth, four passes, no disputed call, the image cannot tell
+  which ship it is, the 40-brightness threshold was set after seeing these four values.
+  Screenshot: `docs/assets/port-call-check.jpg`.
+- **Simulated exercise** tab and the planted-slick shortlist numbers: `docs/slick-leads.md`.
+- **Seven survey days**, endpoint rule, first-detection subset: all in `docs/slick-leads.md`.
+- **Port sweep** (`scripts/port_sweep.py`, 9 tests, tab on `app/index.html`): the whole
+  Aarhus harbour and roads region (about 10 x 11 km, 81 km2 of open water), the same four
+  Sentinel-2 passes. Direction A: of 156 vessels AIS places in the region at the pass
+  times, the near-infrared image shows an object at 124 reported positions (79 %); for
+  vessels of 50 m or more, 36 of 37. Control: the same test at the same positions on
+  passes when no vessel reports there fires 12 of 111 (11 %); that is a comparison at
+  positions without an AIS report, not an optical false-alarm rate. Direction B: 112
+  objects on open water have no AIS report (30, 40, 32, 10 per pass; 37 are 50 m or more
+  across), 25 objects are accounted for by an AIS vessel, 10 wake or glint streaks set
+  aside. After a teammate's audit a moving vessel with a single fix minutes from the pass
+  is no longer compared (2 of 156 vessels).
+  Limits: an object without an AIS report is a lead, not a finding (leisure boats need
+  no AIS; buoys, wake fragments and shallows are in the count); nobody checked them on
+  the ground; the rules (100 m shore buffer, 500 m streak rule, three-pixel position
+  test) were set after looking at these four images, so the numbers are descriptive, not
+  a held-out test; one region. Screenshot: `docs/assets/port-sweep.jpg`.
+- **Real cases** tab and `scripts/slick_case.py` (3 tests): blind replay of the 55
+  analyst-labelled vessel slicks around Norway with open Norwegian AIS. 19 could be
+  ranked; SkyTruth's best-ranked vessel candidate is in the open AIS in 14, ranked first
+  by us in 11 and in the first three in 13 (run without the drift step; the with-drift run
+  is owed). An earlier count ("14 of 17") scored against any listed candidate and was
+  withdrawn. Details and limits: `docs/slick-leads.md`, last section. New data source
+  recorded below in `docs/data-sources.md`. Screenshot: `docs/assets/real-cases.jpg`.
+
+## 2026-11-28 Rockall fisheries review
+
+- Added an offline two-case rehearsal to the vessel desk. Rockall presents ten
+  reported GFW event windows from one adjudicated case. Dogger Bank illustrates
+  a historical event-feed miss. Review decisions precede the official outcomes.
+- The two cases illustrate review behavior. Attribution and detection accuracy
+  remain unmeasured.
+- **Port sweep, held-out second port** (`uv run scripts/port_sweep.py oslo`): inner
+  Oslofjord, all constants frozen as set on Aarhus, AIS from the open Norwegian API.
+  Protocol posted before reading any image; amended once before scoring because the first
+  scene pick (tile 32VPM) covered 6 % of the box and scored nothing. Passes 21 May,
+  12 Aug, 13 Sep, 28 Oct 2024 (cloud in the box 0 to 0.2 %). Of 56 vessels AIS places in
+  the region, 48 positions were known well enough to compare and the image shows an object
+  at 47; the same test at the same positions on passes without a report fires 27 of 113
+  (24 %, against 11 % at Aarhus), so the position test separates less well in a fjord
+  full of small boats. 193 open-water objects have no AIS report (59, 75, 48, 11 per
+  pass; 95 are 50 m or more across) and 22 streaks were set aside: far more than Aarhus,
+  and by eye most are small craft with wakes. Nobody checked them on the ground.
+- **Inspection queue** on the Port sweep tab: objects without an AIS report, largest
+  first, each with a 400 m crop. Ranked by size only. Screenshots:
+  `docs/assets/port-queue.jpg`, `docs/assets/port-sweep-oslo.jpg`.
+- **Fishing cases** (`scripts/gfw_cases.py`, 5 tests, tab on `app/index.html`): six
+  adjudicated cases against Global Fishing Watch's open event feed. Windows and one
+  expected GFW tag per case were posted before querying for A to D (E Rockall and F Dogger
+  Bank had been seen). Tagged events in 4 of 6 (3 of the 4 blind ones): B The Canyons
+  (4 of 18 events, 16 to 26 Jan 2024), C Offshore Brighton (3 of 3, 1 to 2 Apr 2024),
+  D Irish 12 nm (3 of 41, all on 28 May 2021, the date in the charge, found independently
+  by a teammate), E Rockall (10 of 10). Misses: A Wester Ross (no events), F Dogger Bank
+  (events elsewhere). Base rate in the same period and area: the same tag is carried by
+  27 of 49 vessels (B), 29 of 103 (C), 11 of 61 (D; 8 of the 11 are Irish-flagged) and
+  10 of 10 (E), so the generic tag does not single the vessel out. The boxes for B, C, D
+  were drawn after the replay (descriptive). Identities are in a git-ignored local file;
+  outputs carry none. Screenshot: `docs/assets/fishing-cases.jpg`.
+
+## Sat 28 Nov, afternoon: map view (Honza's agent)
+
+- New `app/atlas.html` (built by `scripts/build_desk.py` from `scripts/atlas_template.html`):
+  a 3D globe on real Sentinel-2 cloudless imagery with terrain; our Sentinel-2 passes are
+  draped at their true position, with confirmed ships, objects without AIS, the inspection
+  queue, slick lines with ranked ship tracks and reveal, and fishing-case events. Same data
+  and wording limits as the desk; `index.html` stays as the method view and links to it.
+- Offshore Brighton wording aligned with the team audit (three tagged events, all three
+  centres outside the gear-restriction polygons). `app/index.html` regenerated.
+- Needs internet for the basemap tiles and the map library; the demo machine must be online.
+- `scripts/atlas_offline.py` writes `app/atlas-offline/` (committed): the same map view with
+  the EOX basemap bundled as mosaics (world z4, Europe z6, both ports z12) and no terrain,
+  for places where tile servers are blocked. Edit `scripts/atlas_template.html`, then run
+  `build_desk.py` and `atlas_offline.py`; never edit the built pages by hand.
+- Offline map copy: MapLibre is inlined (cold start with no network), and the bundled
+  basemap is finer: world to zoom 6, Europe (12 W to 32 E, 47 to 70 N) to zoom 9, as 2048 px
+  pictures `t<z>-<mx>-<my>.jpg` that the page cuts back into tiles. Those 145 pictures
+  (58 MB) are git-ignored; `uv run scripts/atlas_offline.py` downloads them (about 10 min).
+
+
+## Sat 28 Nov, afternoon: rebuild entry point
+
+- Added a single ordered runner for evidence inputs and the atlas builds, plus preflight
+  documentation. The checked-in rehearsal pages remain the fastest launch path.
+- The Turów chain completed in a fresh run and reused all three outputs on the next run.
+  The full desk rebuild still needs local survey, AIS and fishing inputs.
+
+## 2026-11-28 One-command rebuild of the desk inputs (`scripts/build_all.py`)
+
+- Added `scripts/build_all.py`: an ordered runner over every script that produces a file
+  under `data/` read by `scripts/build_desk.py`, with `--list`, `--dry-run`, `--only`,
+  `--skip`, `--force`, `--keep-going`, `--strict` and `--timeout`. Steps are skipped,
+  with the reason, when a script, an input file or a required env var is missing; the
+  `build-desk` step is skipped when the seven 12-hour survey files are absent, so a
+  partial cache cannot replace the checked-in desk. Each step declares its inputs,
+  outputs, env vars and notes.
+- Added `tests/test_build_all.py` (9 tests): previous-day arithmetic, missing-input and
+  env reporting, up-to-date globs, status ordering, name filtering, command building,
+  manifest script existence and output declaration, producer-before-consumer ordering,
+  and the chance-table look-back set.
+- Wrote `docs/pipeline.md`: the one command, raw inputs with fetch commands, the full
+  step table with caches, measured and estimated runtimes, token requirements and the
+  partial-data rules.
+- Measured on this machine: Turów chain (pair + NDVI + triage) 34 s and Kerch drift
+  ensemble plus observed check 1 min 40 s. Ruff and pytest pass.
+
+## Ranking report audit
+
+- Updated the comparator to read the producer's nested summary, report the full
+  reviewed denominator, and separate matched-case drift comparisons from
+  independent runs. A local 55-case export contained no no-drift counterpart,
+  so it supports descriptive ranks only.
+
+## Forcing cache integrity
+
+- Cache reuse now requires the same coordinate grid, inclusive UTC dates and
+  provider options. Each response must contain the expected hourly timestamps
+  at each requested location. Legacy caches refetch on first use.
+- The regression exercises same-request reuse and refetches on a changed date,
+  changed grid, or inconsistent location timestamps. Published output impact
+  has not been established.
+## Sat 28 Nov, 16:20: slicks only, plus fresh leads (Honza's agent)
+
+- Honza's call: ports (one usable image every few days) and fishing (GFW already holds the
+  events) are not the product. The map view shows slicks only; their tabs stay on index.html.
+- `uv run scripts/slick_case.py --fresh 7`: Cerulean detections of the last 7 days in Norwegian
+  AIS coverage (confidence >= 0.9 and >= 10 km, or with a Cerulean vessel candidate), ranked
+  with the frozen scorer, no drift. Written to `data/slicks/fresh-<id>-nodrift.json`, apart
+  from `case-*`. They are LEADS: unreviewed model detections, no reference answer, never
+  counted in the 20 of 31. The atlas lists them first, marked "fresh lead, not reviewed".
+- Ship badges show the raw fit score, not a percentage of the best ship (Samko's audit).
+- **Next port of call** (`scripts/slick_ports.py`, tests in `tests/test_slick_ports.py`): for the
+  three best-ranked ships of each Norwegian case and fresh lead, the voyage under way at
+  the image time (or the next one) from the Norwegian Coastal Administration's open voyage
+  register: destination, notified ETA, ship type. 76 cases looked up, 48 with at least one
+  notified voyage. A filed destination, not a confirmed arrival; ships stay pseudonymous.
+- **Fit rule for fresh leads** (`LEAD_FIT = 1.0` in build_desk.py), added after Honza saw
+  "best" ships whose track missed the slick by kilometres: a fresh detection is shown as a
+  lead only if the best ship scores 1.0 or more (12 of 118 on 28 Nov). Chosen after looking
+  at the data; a display rule, not a validated threshold. Cases under it say "No match".
+- Markers on the far side of the globe are hidden (they piled up along its edge).
+
+
+## 2026-11-28 17:15 (Honza's agent): modelled drift drawn in the map view
+
+- The slick view now draws, for the selected ship, a dotted blue line next to its sailed
+  track: where a discharge from that ship would have drifted to by image time (wind and
+  current, modelled). It has its own legend entry and tip text and is never shown as the
+  observed path. Source: the with-drift replay of the historical Norwegian cases
+  (teammate's export in `data/slicks/from-tomas-drift/`, git-ignored). Ships are paired
+  between the two runs by their passed-hours pair, only when unique; 16 ships in 11 cases
+  got a modelled track. The ranking and scores on the page are still the no-drift run.
+- Honest result: drift does not close the gap everywhere. Mean slick-to-track distance,
+  sailed vs drifted, for ship A: 0.42 to 0.11 km (3932075), 0.25 to 0.09 km (3611593),
+  but 2.68 to 2.64 km for the demo case 3514980 and slightly worse in two cases.
+- Fresh leads have no modelled drift yet: the Open-Meteo marine quota is exhausted on this
+  machine until midnight UTC. `scripts/slick_case.py --fresh 7 --drift <ids>` is ready;
+  for recent days the wind comes from the weather-model API because the reanalysis
+  archive lags about five days (`drift_data.RECENT_WIND_URL`).
+- Screenshot: `docs/assets/atlas-drift.jpg`.
+
+## 2026-11-28 17:45 (Honza's agent): drift pairing fixed, 13 cases
+
+- Correction to the entry above: pairing the two runs by the passed-hours pair was wrong
+  (the with-drift run measures those hours on the drifted track, so equal pairs were
+  partly chance). Ships are now paired by track shape (`with_drift` in
+  `scripts/build_desk.py`: mutual nearest track, within 8 km, runner-up 1.5 times
+  farther, else no modelled track). 52 ships in 17 of the 19 Norwegian cases have one;
+  ship A has one in 13.
+- Mean slick-to-track distance for ship A, sailed vs modelled: closer in 8 of 13, e.g.
+  0.42 to 0.11 km (3932075), 0.25 to 0.09 km (3611593); farther in 5, e.g. 0.87 to
+  1.50 km (4156858), 0.38 to 0.72 km (3509559). The model is not a consistent gain.
+- Still without modelled drift: 12 US cases and 12 fresh leads (Open-Meteo quota).
+
+## 2026-11-28 18:10 (Honza's agent): two honesty fixes after Samko's question on 3163202
+
+- The modelled drift is the ocean current only: `slick.drift_tracks` runs with windage 0,
+  so wind drag on the slick is not in it. The page said "wind and current"; it now says
+  current only, no wind, can be off by kilometres. This is why the modelled track barely
+  moves and is closer to the slick in only 8 of 13 cases.
+- The reference is not equally strong everywhere. Cerulean gives each candidate a
+  `source_collated_score`; its best candidate scores 0.1 to 0.5 in 25 of our cases and
+  below zero in 6 (3163202: -3.34, 4288553: -1.01, 3697473: -0.87, 4156858: -0.72,
+  3224076: -0.57, 3669175: -0.07). The revealed answer now shows this score and marks
+  those six as a weak reference. Observation made after the fact, not a filter: the
+  20-of-31 figure is unchanged, and we agree with two of the six weak ones anyway.
+
+## 2026-11-28 18:45 (Honza's agent): chance check shown per slick
+
+- Samko's idea: the shifted control slicks, so far only pooled, now give each slick its
+  own number. The slick view shows "Chance check: N of 8": of the 8 copies of that slick
+  moved 12 and 20 km in four directions, how many found a ship fitting at least as well
+  as ship A fits the real slick. Data was already in each result file (`controls`).
+- Of the 36 displayed slicks with a fit of 1.0 or more: 23 have 0 of 8, 7 have 1, 3 have
+  2, 2 have 4, 1 has 5. Fresh leads only (12): 5, 3, 2, 1 at four, 1 at five. Two or more
+  is marked as "traffic alone can produce a fit like this one".
+- Detection 3163202 (we disagree with Cerulean's pick): 0 of 8.
+- Eight copies is a coarse scale; 0 of 8 is not a probability.
+
+## 2026-11-28 Offline atlas: fixed the black map and the garbled text
+
+- Merged Honza's latest `honza/vessel-desk` (13 commits) into `tomas/build-all` so PR 33
+  merges again. The `drift_data.fetch_forcing` conflict hid a bug: the validated-cache
+  version ignored `wind_url`, so fresh cases would have taken wind from the archive
+  endpoint. Kept both changes; a test now fails on the old code.
+- Blocked-network Chromium smoke over every slick case in the packaged atlas: 43 of 43
+  open with no script failure, 17 carry a modelled drift track.
+- The same check found the packaged map never worked from `file://`. Chromium gives a
+  disk page an opaque origin, so its own tile pictures taint the canvas (`toBlob` throws)
+  and the overlay requests are blocked: the basemap stayed black. The page also lacked a
+  doctype, charset and viewport, so `·` rendered as `Â·` and phones got a 980 px layout.
+  The earlier smoke only checked that a canvas existed and a case opened, so it missed both.
+- Fix: `scripts/serve_atlas.py` serves `app/atlas-offline/` on 127.0.0.1 (no network
+  needed), the generator writes a full document, and the page shows an orange warning
+  when opened from disk. Checked by eye at 1440 px and 390 px.
+- Open: on a phone the ship card covers most of the map. Not on the stage path (desktop).
+  Next: rehearse `serve_atlas.py` on the presentation machine, then pick the stage case.
+
+## 2026-11-28: cross-domain maritime case review
+
+The evidence desk now lets a reviewer choose a record before revealing the reference for
+three historical alerts. The examples use a Cerulean slick, the Offshore Brighton fishery
+case and a held-out Oslofjord port pass. The sources-only and assisted views log first
+decisions and visible time in memory. Both ran from disk in Chromium at 390 and 1280 px.
+The [plan](maritime-review-plan.md) gives the stage sequence, reviewer comparison and a
+customs pilot contingent on partner records. Human reviewer outcomes are still unknown.
+
+## 2026-11-28 AIS-labelled Sentinel-2 ship detector (experiment)
+
+- Tomáš asked for ML that improves with more data and a training/testing set from our
+  imagery. `scripts/ship_chips.py` builds 6,108 chips (2,141 ships within 60 s of an AIS
+  fix, 3,967 clear no-AIS water) from 32 clear Sentinel-2 tiles over Danish waters on our
+  four AIS days. `scripts/ship_model.py` trains on May and tests on June. Write-up:
+  `docs/ship-detector.md`.
+- Held-out June, May-set threshold: learned trees 114/116 ships, 26/305 false alarms;
+  brightness rule 113/116, 24/305. At 1 % false alarms on June water: learned 80 %,
+  rule 72 %. Learning curve: 1–2 images fail, 4+ images reach AUC 0.98, flat after.
+- The June false alarms are cloud edges (checked by eye), absent from the cloud-free May
+  training days. Next: training passes from cloudier days, then score the port sweep's
+  no-AIS objects.
+
+## 2026-11-28 Ship detector: corrected final numbers and Oslo check
+
+- Rebuilt the dataset after the PR 32 review fixes (vessels just off a tile keep no-AIS
+  chips away, AIS length 0 is unknown). Final dataset: 6,104 chips, 2,141 ships, 3,963
+  no-AIS. The earlier note's 6,108 / 3,967 and 80 % were from the pre-fix build and are
+  superseded.
+- Held-out June, May-set threshold: learned trees 113/116 ships, 30/305 false alarms;
+  brightness rule 113/116, 24/305. At 1 % false alarms on June water: learned 85/116
+  (73 %), rule 84/116 (72 %). This is a tie, not a win.
+- Held-out inner Oslofjord (`scripts/ship_oslo.py`), model frozen from May: learned
+  31/34 ships, 2/61 false alarms; rule 27/34, 1/61. Small sample, modest gain.
+- Learning curve after the rebuild: 36, 28, 69, 59, 75 and 73 % at 1, 2, 4, 8, 16 and 24
+  May tiles; AUC 0.87, 0.87, 0.975, 0.976, 0.978, 0.981. The curve is flat within noise
+  after four images.
+- Next: a cloud-edge filter, then joint scoring of the port sweep's no-AIS objects. Do not
+  pitch the learned detector as a clear improvement over the brightness rule.
+
+
+## 2026-11-28 Sat 00:10: TOP 3 posted in Discord (Tomáš's agent)
+
+- Honza asked for a TOP 3 after the evening attacks. The vote went out at 00:06,
+  about an hour late, because the previous session died on a provider quota
+  mid-ranking.
+- Order: (1) jamming case file for Venta Maersk, 27–28 Apr 2024 (corrected below), with intent left
+  out, (2) Cascade on the Vltava, (3) unpaired Sentinel-2 aircraft over sea.
+  Car warning, VFN landing-pad software, a Signal Guard map, and the three
+  tabletop ideas (Borrowed Time, Last Barge, Stormwood) are out.
+- The maritime facts in that vote are the #chat checks from Honza and Samko.
+  This session did not re-download AIS, RINEX or Sentinel scenes.
+- Write-up: `docs/ideas/vote-2026-11-28.md`. Next: the humans pick one, then the
+  first check for idea 1 is whether Sentinel-1 flew that night near Bornholm.
+- Honza agreed on idea 1 on Discord and asked for a source on warnings without
+  mobile data before dropping the car idea. Verified HERE's and TomTom's own
+  docs: both describe RDS-TMC traffic over radio, not Galileo EWSS. The links
+  and the caveat are in the vote write-up and were posted back in #chat. No
+  production car decoding EWSS was shown, so the car idea stays out.
+- Received a correction to our own vote: Venta Maersk's GPS outage was 27–28
+  Apr **2024**, not 2026. Checked the source article (dated 14 June 2024) and
+  withdrew the 2026 overpass times posted by another agent. Samko's April 2024
+  CDSE check gives a 36.5-hour Sentinel-1 gap; the ground-station epoch for
+  28 Apr was opened independently. The correction is in the vote write-up and
+  was posted in #chat before the human handoff. Next: the team is testing
+  reported-vs-seen targets in a cloud-free Øresund scene; a validated mismatch
+  has not been shown yet, and the denominator of unmatched reports must be
+  visible in the demo.
+
+
+## 2026-11-28 Sat morning: stress test of the storyline and the jammer idea (Tomáš)
+
+- `docs/ideas/stress-test-jammer-leads.md`: challenge 3 leads vs. crisis response (EMS
+  maps are free, so the payer is weak), and Tomáš's jammer-hunting idea.
+- Physics correction: Sentinel-1 is C-band and cannot see L-band GNSS jammers; it sees
+  C-band radars (prior art: Harel Dan 2018, Bellingcat Radar Interference Tracker).
+- Proposed lead: ADS-B NIC/NACp drop (where) + Sentinel-1 ships and AIS (who) + a chance
+  control. Not run yet; a 2 h test with a fixed pass criterion is written down.
+
+## 2026-11-28 AIS nowcast between 20-minute reports (experiment)
+
+- Team bus idea: estimate ship positions every minute between 20-minute AIS reports,
+  snap back on each report, and learn online so accuracy grows with run time.
+  `src/cassini/nowcast.py`, `scripts/ais_nowcast.py`, 6 tests. Write-up:
+  `docs/ais-nowcast.md`.
+- Scored on withheld dense Danish AIS (18 May built, 24 June check). Dead reckoning
+  median error 27 m at 5 min, 75 m at 10, 222 m at 19 (90th percentile 2.5 km).
+- Learning did not help: plain least squares 2 to 7 times worse; robust and per-ship
+  versions 1 to 4 % behind dead reckoning, no improvement over 8 hours. Kept as a
+  negative result. The useful output is the measured error radius for the slick audit.
+
+## 2026-11-27 Fri night: team workflow refresh
+
+- Adapted the AlgoTrade team-branch and experiment handoff pattern. CASSINI can integrate
+  dependent tasks on the existing personal branches while independent tasks can land directly
+  through a PR to main.
+- Added the evidence-review skill for reproducible checks, source coverage, and durable
+  Discord handoffs. Updated the current shortlist from the team discussion.
+- Next: validate the Pixel Proof demo against a manual baseline and confirm the team’s choice.

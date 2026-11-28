@@ -66,16 +66,49 @@ CASES = {
             "streak_window": (36.535, 45.05, 36.66, 45.08),
         },
     },
+    # Second case, run blind: added after the model was frozen on the Kerch case and before
+    # this case was ever run. Protocol and outcome in docs/oil-drift.md.
+    "tobago2024": {
+        "title": "Gulfstream barge spill, Tobago, 7 Feb 2024",
+        "bbox": (-69.6, 10.4, -60.0, 13.6),
+        "start": "2024-02-06",
+        "end": "2024-03-01",
+        "step_deg": 0.25,
+        "coast_res_deg": 0.002,
+        "map_hours": 528.0,
+        "wide_view": True,
+        "releases": [
+            # The barge lodged on a reef 150-200 m south of Cove, south-west Tobago (TEMA via
+            # Noonsite; CEDRE). The release point is put 1 km off that shore so that the
+            # 500 m release disc is at sea. Day of the first report: 7 Feb 2024; the hour is
+            # not known, noon UTC is used.
+            {"name": "Gulfstream", "lat": 11.123, "lon": -60.790, "t0": "2024-02-07T12:00"},
+        ],
+        # The wreck leaked for weeks (Maritime Executive: stopped by 7 March).
+        "release_hours": 480.0,
+        "places": {
+            "Sorobon (Bonaire)": (12.092, -68.236),
+            "Lagun (Bonaire)": (12.181, -68.220),
+        },
+        # Bonaire government statement of Monday 26 Feb 2024 (AP): oil on the east coast.
+        "reported": {
+            "Sorobon (Bonaire)": "2024-02-26",
+            "Lagun (Bonaire)": "2024-02-26",
+        },
+    },
 }
 
 
 def land_test(case: dict, out: Path, coast: str = "worldcover"):
     """Land mask for a case and a line saying where it comes from."""
     if coast == "worldcover":
-        water = drift_data.fetch_worldcover_water(case["bbox"], out / "worldcover_water.npy")
+        res = case.get("coast_res_deg", 0.0005)
+        water = drift_data.fetch_worldcover_water(
+            case["bbox"], out / "worldcover_water.npy", res_deg=res
+        )
         return (
             drift_data.raster_land_test(water, case["bbox"]),
-            drift_data.WORLDCOVER_SOURCE + ", resampled to about 50 m",
+            drift_data.WORLDCOVER_SOURCE + f", resampled to about {res * 111_000:.0f} m",
         )
     return (
         drift_data.land_mask(case["bbox"], ROOT / "data" / "ne_10m_land.geojson"),
@@ -181,7 +214,11 @@ def main() -> None:
     out = ROOT / "data" / "drift" / args.case
     out.mkdir(parents=True, exist_ok=True)
     forcing = drift_data.fetch_forcing(
-        case["bbox"], case["start"], case["end"], cache=out / "forcing.json"
+        case["bbox"],
+        case["start"],
+        case["end"],
+        step_deg=case.get("step_deg", 0.1),
+        cache=out / "forcing.json",
     )
     is_land, land_source = land_test(case, out, args.coast)
 

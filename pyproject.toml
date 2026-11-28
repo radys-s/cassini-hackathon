@@ -8,11 +8,13 @@ dependencies = [
     "flypix>=5.5",
     "matplotlib>=3.11.2",
     "numpy>=2.4.6",
+    "pillow>=13.0.0",
     "planetary-computer>=1.0.0",
     "pystac-client>=0.8",
     "python-dotenv>=1.0",
     "rasterio>=1.4.4",
     "requests>=2.32",
+    "scikit-learn>=1.9.1",
     "shapely>=2.0",
 ]
 
