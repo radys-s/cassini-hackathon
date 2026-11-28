@@ -683,32 +683,98 @@ def track_gap_km(a: list, b: list) -> float:
     ) / len(a)
 
 
-def with_drift(ships: list[dict], drifted: list[dict]) -> list[dict]:
-    """Attach the modelled track to the same ship of the displayed (no-drift) ranking.
+def pair_by_shape(ships: list[dict], others: list[dict], reach_km: float = 8.0) -> dict[int, int]:
+    """Index of each displayed ship -> index of the same ship in another run's list.
 
-    Ships carry no identity and their letters are local to each run, so the two runs are
-    paired by shape: a modelled track is its sailed track moved by a few kilometres. A
-    pair is accepted only if each is the other's nearest track, they lie within 8 km, and
-    the next-nearest track is at least 1.5 times farther. Otherwise no modelled track.
+    Ships carry no identity and their letters are local to each run, so runs are paired by
+    track shape. A pair is accepted only if each is the other's nearest track, they lie
+    within `reach_km`, and the next-nearest track is at least 1.5 times farther.
     """
-    usable = [d for d in drifted if len(d["track"]) > 1]
     gap = {
         (i, j): track_gap_km(d["track"], s["track"])
         for i, s in enumerate(ships)
         if len(s["track"]) > 1
-        for j, d in enumerate(usable)
+        for j, d in enumerate(others)
+        if len(d["track"]) > 1
     }
-    out = []
-    for i, s in enumerate(ships):
+    pairs = {}
+    for i in range(len(ships)):
         mine = sorted((g, j) for (a, j), g in gap.items() if a == i)
-        if not mine or mine[0][0] > 8 or (len(mine) > 1 and mine[1][0] < 1.5 * mine[0][0]):
-            out.append(s)
+        if not mine or mine[0][0] > reach_km:
+            continue
+        if len(mine) > 1 and mine[1][0] < 1.5 * mine[0][0]:
             continue
         j = mine[0][1]
         theirs = sorted((g, a) for (a, b), g in gap.items() if b == j)
-        clear = len(theirs) == 1 or theirs[1][0] >= 1.5 * theirs[0][0]
-        out.append({**s, "drift": usable[j]["track"]} if theirs[0][1] == i and clear else s)
-    return out
+        if theirs[0][1] == i and (len(theirs) == 1 or theirs[1][0] >= 1.5 * theirs[0][0]):
+            pairs[i] = j
+    return pairs
+
+
+def with_drift(ships: list[dict], drifted: list[dict]) -> list[dict]:
+    """Attach the modelled (current only) track of another run to the same displayed ship:
+    a modelled track is its sailed track moved by a few kilometres."""
+    pairs = pair_by_shape(ships, drifted)
+    return [
+        {**s, "drift": drifted[pairs[i]]["track"]} if i in pairs else s for i, s in enumerate(ships)
+    ]
+
+
+WIND_VARIANTS = ("wind1", "wind2", "wind3", "wind4")  # 1 to 4 % of the 10 m wind
+
+
+def _span(values: list) -> str | None:
+    """'0.4' or '0.3 to 0.9' for the page."""
+    values = sorted(v for v in values if v is not None)
+    if not values:
+        return None
+    return f"{values[0]}" if values[0] == values[-1] else f"{values[0]} to {values[-1]}"
+
+
+def with_variants(case: dict) -> dict:
+    """Attach the drift variants of one case (data/slicks/drift-variants/case-<id>.json):
+    the same ships carried by the current alone and by the current plus 1 to 4 % wind.
+
+    The file's ships have a key that is the same in every variant. Its "none" variant is
+    the sailed track, so it is paired to the displayed ships by shape (the tracks are the
+    same, reach 0.5 km) and the other variants follow by key.
+    """
+    f = ROOT / "data" / "slicks" / "drift-variants" / f"case-{case['id']}.json"
+    if not f.exists():
+        return case
+    variants = json.loads(f.read_text(encoding="utf-8"))["variants"]
+    if "none" not in variants:
+        return case
+    base = variants["none"]["ships"]
+    pairs = pair_by_shape(case["ships"], base, reach_km=0.5)
+    by_key = {
+        name: {s["key"]: s["track"] for s in v["ships"] if len(s["track"]) > 1}
+        for name, v in variants.items()
+    }
+    ships = []
+    for i, s in enumerate(case["ships"]):
+        key = base[pairs[i]]["key"] if i in pairs else None
+        s = dict(s)
+        if key is not None and key in by_key.get("current", {}):
+            s["drift"] = by_key["current"][key]
+        fan = [
+            {"pct": int(name[4:]), "track": by_key[name][key]}
+            for name in WIND_VARIANTS
+            if key is not None and key in by_key.get(name, {})
+        ]
+        if fan:
+            s["wind"] = fan
+        ships.append(s)
+    shown = {}
+    for mode, names in (("none", ("none",)), ("current", ("current",)), ("wind", WIND_VARIANTS)):
+        have = [variants[n] for n in names if n in variants]
+        gap = _span([v.get("mean_gap_km") for v in have])
+        if gap:
+            shown[mode] = {
+                "gap_km": gap,
+                "reference_rank": _span([v.get("reference_rank") for v in have]),
+            }
+    return {**case, "ships": ships, "variants": shown}
 
 
 def atlas(look: dict) -> dict | None:
@@ -848,6 +914,7 @@ def atlas(look: dict) -> dict | None:
             c["ref_listed"] = len(rows)
     for c in cases:
         c["ships"] = with_drift(c["ships"], modelled_drift(c["id"], bool(c.get("fresh"))))
+    cases = [with_variants(c) for c in cases]
     slicks = {
         **look["cases"],
         "cases": cases,

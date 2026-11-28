@@ -639,3 +639,18 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
   looser rule). The "No match" slicks are unchanged.
 - These are proximity matches of radar objects, tuned by eye on these scenes: not a
   vessel detection rate.
+
+## 2026-11-28 21:05 (Honza's agent): drift switch in the slick view (branch honza/drift-switch)
+
+- Tomáš wants to show the effect of wind and current on stage. The slick view now has a
+  switch "As sailed | Current | Current + wind". As sailed is the default and stays the
+  basis of the ranking and of every number. Current draws the modelled line (as before).
+  Current + wind draws a fan of lines for 1, 2, 3 and 4 % wind drag; no single percent is
+  picked after the fact.
+- The wind mode appears only for cases with `data/slicks/drift-variants/case-<id>.json`
+  (format in `with_variants`, `scripts/build_desk.py`): variants none / current /
+  wind1..wind4, ships with a key that is the same in every variant, plus mean_gap_km and
+  reference_rank per variant. Tomáš's agent is measuring these from cached forcing; no
+  such file exists yet, so today the page shows two buttons, not three.
+- Branch is cut from `tomas/stage-pass` so his stage fixes stay underneath.
+- Screenshot: `docs/assets/atlas-drift-switch.jpg`.
