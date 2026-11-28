@@ -147,3 +147,51 @@ area, drift on, same shifted controls and filters, strong match = 80 % line cove
 - Anything else: "undecided", reported with the interval.
 
 No vessel is named in any output. This says nothing about whether a slick is oil.
+
+## Ship at the head of the slick: protocol for the five new days (written before any endpoint score was computed, Sat 28 Nov ~10:20)
+
+The line-coverage score cannot name a ship. One physical situation can: a ship that is
+still at the end of a fresh slick in the same image, sailing away from it. The rule below
+is the endpoint rule registered in `docs/slick-stratify.md` (commit `f9d710b`), which got
+no verdict because its day, 25 June 2024, had no detections. Thresholds are unchanged. It
+is applied here to a new, larger set fixed in advance.
+
+**Days.** The same five as above: 2024-09-16, 2024-10-15, 2024-07-30, 2024-08-06,
+2024-03-20, pooled. All Cerulean detections of at least 3 km in the survey area are
+eligible. What I knew when writing this: the line-coverage totals of 16 Sep (seen by
+accident in a log). No endpoint result of any day.
+
+**AIS requirement.** A vessel counts at an image only if two of its AIS fixes span the
+acquisition time with at most 15 minutes between them. Its position and speed over ground
+are interpolated linearly to the acquisition time; its course is the bearing from the
+earlier fix to the later one. Vessels without such a pair are not candidates.
+
+**Hit.** For every centre-line component of a slick, take both ends. The outward tangent
+at an end is the bearing from the first distinct inward vertex to the end. A vessel hits
+an end if it is within 1 km of it, moves at 3 knots or more, and its course is within
+25 degrees of the outward tangent. A slick is a hit if at least one vessel hits at least
+one of its ends. A slick counts once however many vessels or ends hit. A vessel may hit
+more than one slick; the number of distinct vessels is reported.
+
+**Controls.** The same eight translations as the survey (12 and 20 km east, west, north,
+south), kept only if they pass the survey's filters (inside the area, at sea, not along
+the original line). The same rule is applied to each kept control with the same vessels.
+
+**Reported.** Eligible slicks, slicks with at least one usable control (paired), real
+hits, control hits out of all kept controls, pooled rates, paired gap, number of image
+times, distinct vessels among real hits, and a one-sided per-slick permutation p-value
+(10,000 draws: within each paired slick the "real" label is reassigned at random among the
+slick and its controls; statistic = paired gap). The permutation does not correct for
+slicks sharing an image.
+
+**Pass**, all four: at least 10 paired slicks, at least 5 real hits among them, real hit
+rate at least 5 times the pooled control rate, p below 0.05. A control rate of zero
+satisfies the ratio. Fewer than 10 paired slicks: no verdict.
+
+**What a pass would and would not mean.** It would mean that a ship at a slick's head is
+found far more often at detected slicks than at shifted copies, on these days. It would
+not confirm that any slick is oil or that any vessel discharged anything. Each hit is a
+lead for corroboration. No vessel identity is published.
+
+**Afterwards, labelled exploratory:** the same rule on 19 May and 24 June, which were
+already analysed with the coverage score.
