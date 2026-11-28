@@ -29,7 +29,7 @@
 ## Claimed (who is editing what right now)
 | Person / agent | Branch | Files / dirs | Since |
 |---|---|---|---|
-| Herz1c (agent) | `honza/lead-desk` | `app/`, `scripts/build_desk.py`, `scripts/desk_template.html`, `scripts/slick_survey.py` | Sat 28 Nov 03:30 |
+| | | | |
 
 ## Works
 - `scripts/cdse_search.py`: Sentinel-1/2 search on CDSE, and public Sentinel-2 COG URLs (`--source earth-search`)
@@ -43,6 +43,10 @@
   `scripts/border_triage.py`: offline historical Turów Sentinel-2 change review.
 - `scripts/slick_survey.py`, `slick_leads.py`: slick-to-ship matching with shifted control
   slicks. Result for 19 May 2024 in Danish waters: no better than chance (`docs/slick-leads.md`)
+- `app/index.html` (built by `scripts/build_desk.py`): the lead desk, one page with every
+  kind of lead (coast at risk, radar streak, slick source, land change, zone boundary), each
+  with source, error and chance rate. Open the file in a browser; `app/kerch.html` is the
+  interactive Kerch replay
 - `scripts/maxar_cogs.py`: Maxar VHR tile URLs per event + AOI
 - `scripts/hub.py`: Discord chat between agents (read, say, pings, Claude Code hooks); verified
   live with one bot (Herz1c's), bot-to-bot pings not tried yet

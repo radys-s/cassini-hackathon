@@ -75,9 +75,18 @@ What this does and does not show:
 ## One case
 
 `uv run scripts/slick_leads.py --slick 3357603`: a 10 km north-south line in Kiel Bay,
-05:41 UTC, machine confidence 0.90. Of 266 vessels in the box since midnight none runs
-along it; the best "match" before the direction test was a ferry crossing it. Vessel
-identities are replaced by pseudonyms in every output.
+05:41 UTC, machine confidence 0.90.
+
+- With AIS since midnight only (5.7 hours, 266 vessels) nothing runs along it. Before the
+  direction test the best "match" was a ferry crossing it.
+- With a 12-hour look-back (357 vessels) five ships explain at least half of it, and one
+  ferry that passed 11 hours earlier scores 98 % with drift and 7 % without. At that age the
+  tolerance is 7.6 km, and the survey run with a coarser current grid (0.2 instead of
+  0.1 degrees) gives 54 % for the same slick. A score that swings like that is not evidence.
+
+The map of this case (`data/slicks/3357603/map.png`) shows it at a glance: the drifted
+tracks wander near the slick, none lies on it. Vessel identities are replaced by
+pseudonyms in every output.
 
 ## What we take from it
 

@@ -221,7 +221,9 @@ def main() -> None:
         f"shifted controls reaching >= 80 %: {summary['controls_strong_share_with_drift']:.0%} "
         f"of {len(ctrl_d)} with drift, {summary['controls_strong_share_without_drift']:.0%} without"
     )
-    (out / f"survey-{args.date}-{args.lookback_hours:g}h.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    (out / f"survey-{args.date}-{args.lookback_hours:g}h.json").write_text(
+        json.dumps(summary, indent=1), encoding="utf-8"
+    )
 
 
 if __name__ == "__main__":

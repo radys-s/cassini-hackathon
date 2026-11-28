@@ -1,0 +1,415 @@
+"""Build the lead desk: one page that shows every kind of lead the team can produce.
+
+    uv run scripts/build_desk.py
+
+Reads the outputs of the other scripts under data/ and writes app/index.html and
+app/kerch.html (both self-contained). Each lead carries its source, its error and how
+often a lead like it appears by chance. Nothing is invented here: a lead whose input file
+is missing is left out and the script says so.
+
+Inputs (run these first, see docs/oil-drift.md, docs/slick-leads.md, docs/ideas/border-triage.md):
+    data/pairs/turow/                 scripts/s2_pair.py, s2_ndvi.py, border_triage.py
+    data/drift/kerch2024/             scripts/drift_replay.py --ensemble, drift_observed.py, drift_map.py
+    data/slicks/                      scripts/slick_survey.py (2, 4, 6, 12 h), slick_leads.py
+"""
+
+from __future__ import annotations
+
+import base64
+import io
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+TEMPLATE = Path(__file__).resolve().parent / "desk_template.html"
+APP = ROOT / "app"
+
+S2 = "Copernicus Sentinel-2 L2A, 10 m (public COGs via Element84 Earth Search)"
+S1 = "Copernicus Sentinel-1, 10 m radar"
+CMEMS = "Copernicus Marine surface current (SMOC) and ECMWF wind via Open-Meteo, hourly, ~8 km"
+
+
+def day(t: float) -> str:
+    d = datetime.fromtimestamp(t, UTC)
+    return f"{d.day} {d.strftime('%b %H:%M')}"
+
+
+def png_uri(rgb: np.ndarray) -> str:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    buffer = io.BytesIO()
+    plt.imsave(buffer, rgb, format="png")
+    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+
+
+def file_uri(path: Path) -> str:
+    kind = "jpeg" if path.suffix.lower() in (".jpg", ".jpeg") else "png"
+    return f"data:image/{kind};base64," + base64.b64encode(path.read_bytes()).decode()
+
+
+def turow_leads() -> list[dict]:
+    pair = ROOT / "data" / "pairs" / "turow"
+    if not (pair / "leads.json").exists():
+        print("skip land change: data/pairs/turow/leads.json is missing")
+        return []
+    import rasterio
+
+    queue = json.loads((pair / "leads.json").read_text(encoding="utf-8"))
+    meta = json.loads((pair / "meta.json").read_text(encoding="utf-8"))
+    chips = {}
+    for when in ("before", "after"):
+        with rasterio.open(pair / f"{when}.tif") as src:
+            names = src.descriptions
+            rgb = np.stack([src.read(names.index(b) + 1) for b in ("red", "green", "blue")], -1)
+        chips[when] = np.clip(rgb.astype(float) / 2500.0, 0, 1)
+
+    def boxed(image: np.ndarray, bounds: list[int]) -> np.ndarray:
+        """Draw the lead's pixel box; bounds are [col0, row0, col1, row1]."""
+        out = image.copy()
+        c0, r0, c1, r1 = bounds
+        r1, c1 = min(r1, out.shape[0] - 1), min(c1, out.shape[1] - 1)
+        colour = np.array([1.0, 0.24, 0.6])
+        for t in range(2):
+            out[max(r0 - t, 0), c0:c1] = colour
+            out[min(r1 + t, out.shape[0] - 1), c0:c1] = colour
+            out[r0:r1, max(c0 - t, 0)] = colour
+            out[r0:r1, min(c1 + t, out.shape[1] - 1)] = colour
+        return out
+
+    # Area range of the top patch across thresholds, from docs/ideas/border-triage.md.
+    documented_range = {1: (10.59, 20.01)}
+    leads = []
+    for item in queue[:3]:
+        ha = item["area_m2"] / 10_000
+        low_high = documented_range.get(item["id"])
+        leads.append(
+            {
+                "id": f"land-{item['id']}",
+                "domain": "Land change",
+                "title": f"Vegetation loss, {ha:.1f} ha",
+                "place": "Turów mine edge, Czech-Polish-German border",
+                "when": "24 Jul 2021 to 21 Jul 2024",
+                "summary": f"NDVI fell by {item['mean_change']:.2f} on average over "
+                f"{item['pixel_count']} connected pixels (queue rank {item['id']} of {len(queue)}).",
+                "facts": [
+                    ["observed", f"Change footprint of {ha:.2f} ha at an NDVI threshold of 0.30"],
+                ],
+                "source": [
+                    ["Sensor", S2],
+                    ["Before", meta["before"]["id"] + ", " + item["before_timestamp"]],
+                    ["After", meta["after"]["id"] + ", " + item["after_timestamp"]],
+                    ["Valid pixels on both dates", "99.29 % of the window"],
+                    ["Licence", "Copernicus Sentinel data, free and open"],
+                ],
+                "error": (
+                    f"Area between {low_high[0]} and {low_high[1]} ha when the threshold moves "
+                    "from 0.35 to 0.25; the patch stays in the same place."
+                    if low_high
+                    else "Area range across thresholds not computed for this patch."
+                ),
+                "chance": "Not measured: two dates only and no labelled set. Same-season "
+                "scenes were chosen because harvest alone changes most farmland between June "
+                "and August.",
+                "confirm": [
+                    "A second sensor (Sentinel-1) or a third date",
+                    "Mining permit boundary and OpenStreetMap",
+                    "A site visit with a geotagged photo",
+                ],
+                "figure": {
+                    "type": "pair",
+                    "before": png_uri(boxed(chips["before"], item["pixel_bounds"])),
+                    "after": png_uri(boxed(chips["after"], item["pixel_bounds"])),
+                    "caption": "Sentinel-2 true colour, 2021 (left) and 2024 (right). "
+                    "The box is the lead's pixel footprint.",
+                },
+            }
+        )
+    return leads
+
+
+def kerch_leads() -> list[dict]:
+    out = ROOT / "data" / "drift" / "kerch2024"
+    if not (out / "ensemble.json").exists():
+        print("skip coast leads: data/drift/kerch2024/ensemble.json is missing")
+        return []
+    ens = json.loads((out / "ensemble.json").read_text(encoding="utf-8"))
+    reported = {
+        "Veselovka": "17 Dec, morning",
+        "Blagoveshchenskaya": "17 Dec, morning",
+        "Vityazevo": "17 Dec",
+        "Anapa": "17 to 18 Dec",
+        "Cape Takil (Crimea)": "after 20 Dec",
+    }
+    has_map = (out / "demo.html").exists()
+    if has_map:
+        (APP / "kerch.html").write_text(
+            (out / "demo.html").read_text(encoding="utf-8"), encoding="utf-8"
+        )
+    leads = []
+    for name, when_reported in reported.items():
+        place = ens["places"][name]
+        if not place["variants_reaching"]:
+            continue
+        window = f"{day(place['earliest_onset'])} to {day(place['latest_onset'])} UTC"
+        leads.append(
+            {
+                "id": "coast-" + name.split()[0].lower(),
+                "domain": "Coast at risk",
+                "title": f"Inspect {name}",
+                "place": "Black Sea coast south-east of the Kerch Strait",
+                "when": f"Oil expected {window}",
+                "summary": f"{place['variants_reaching']} of {place['variants']} model variants "
+                f"bring oil ashore within 6 km of {name}.",
+                "facts": [
+                    ["predicted", f"Oil arrives {window}"],
+                    ["reported", f"First sighting: {when_reported} 2024"],
+                ],
+                "source": [
+                    [
+                        "Release",
+                        "45.0842 N, 36.5713 E from 15 Dec 2024 06:00 UTC (NOAA IncidentNews 10889; EGU25-6129)",
+                    ],
+                    ["Forcing", CMEMS],
+                    ["Coastline", "ESA WorldCover 2021, used at about 50 m"],
+                    [
+                        "Model",
+                        "2,000 particles, 8 variants (2 wind-drag ranges x 4 shoreline behaviours)",
+                    ],
+                ],
+                "error": "Current error of 0.09 m/s per particle, fitted on two days of NOAA "
+                "drifting buoys; on three held-out days the real buoy was inside the 95 % circle "
+                "in 88-100 % of cases. Using that number in the Black Sea is an assumption.",
+                "chance": f"{place['variants_reaching']} of {place['variants']} variants is a "
+                "robustness check, not a probability. On open-ocean buoys the model did not beat "
+                "'it stays where it is'.",
+                "confirm": [
+                    "Shoreline survey with geotagged photos",
+                    "Next Sentinel-1 or Sentinel-2 pass",
+                    "Reports from local authorities",
+                ],
+                "figure": {"type": "frame", "src": "kerch.html"} if has_map else None,
+            }
+        )
+    obs_path = out / "observed.json"
+    if obs_path.exists():
+        obs = json.loads(obs_path.read_text(encoding="utf-8"))
+        runs = obs["model"]["runs"]
+        low = runs["current only"]["bearing_deg"]
+        high = runs["oil default 1-3.5 % of wind"]["bearing_deg"]
+        shot = ROOT / "docs" / "assets" / "drift-kerch-radar-check.jpg"
+        leads.append(
+            {
+                "id": "radar-streak",
+                "domain": "Slick on radar",
+                "title": f"Dark streak, {obs['streak']['length_km']} km, at the wreck",
+                "place": "South of the Kerch Strait",
+                "when": obs["scene_time"],
+                "summary": f"Streak heads {obs['streak']['bearing_deg']:.0f} deg; a modelled leak "
+                f"from its western end heads {low:.0f} to {high:.0f} deg.",
+                "facts": [
+                    [
+                        "observed",
+                        (
+                            f"Streak traced on the radar image, mean contrast "
+                            f"{np.mean([p['contrast_db'] for p in obs['streak']['points']]):.1f} dB"
+                        ),
+                    ],
+                    [
+                        "predicted",
+                        (
+                            f"Leak plume towards {low:.0f} deg (current only) to "
+                            f"{high:.0f} deg (with wind drag)"
+                        ),
+                    ],
+                ],
+                "source": [
+                    ["Sensor", S1 + " (RTC via Microsoft Planetary Computer)"],
+                    ["Scene", obs["scene"]["item"]],
+                    ["Method", obs["streak"]["method"]],
+                    ["Forcing", CMEMS],
+                ],
+                "error": "Directional agreement only, over about six hours. "
+                + obs["streak"]["caveat"].capitalize()
+                + ".",
+                "chance": "Not measured. The comparison assumes the leak is at the western "
+                "end; with the source at the other end the model would be wrong by about 180 deg.",
+                "confirm": [
+                    "The slick map of International Charter activation 937 (same acquisition)",
+                    "A later radar pass",
+                    "Position of the wreck from the salvage operation",
+                ],
+                "figure": {
+                    "type": "image",
+                    "src": file_uri(shot),
+                    "caption": "Streak (pink) and modelled leak (blue) on the radar image.",
+                }
+                if shot.exists()
+                else None,
+            }
+        )
+    return leads
+
+
+def slick_leads() -> tuple[list[dict], list[dict]]:
+    out = ROOT / "data" / "slicks"
+    table = []
+    for hours in (2, 4, 6, 12):
+        files = sorted(out.glob(f"survey-*-{hours}h.json"))
+        if not files:
+            continue
+        s = json.loads(files[-1].read_text(encoding="utf-8"))
+        table.append(
+            {
+                "hours": hours,
+                "slicks": s["slicks"],
+                "real": s["real_strong_with_drift"],
+                "real_share": s["real_strong_with_drift"] / s["slicks"],
+                "controls": s["controls"],
+                "control_share": s["controls_strong_share_with_drift"],
+            }
+        )
+    if not table:
+        print("skip slick leads: no data/slicks/survey-*.json")
+        return [], []
+    longest = table[-1]
+    chance = (
+        f"Measured. With a {longest['hours']} h look-back a ship 'explains' at least 80 % of "
+        f"{longest['real']} of {longest['slicks']} real detections, and of "
+        f"{longest['control_share']:.0%} of {longest['controls']} control slicks shifted "
+        "12-20 km away. A match here is no better than chance."
+    )
+    leads = []
+    case = out / "3357603" / "leads.json"
+    if case.exists():
+        c = json.loads(case.read_text(encoding="utf-8"))
+        top = c["leads"][0] if c["leads"] else None
+        best = f"{top['slick_explained']:.0%}" if top else "0 %"
+        picture = out / "3357603" / "map.png"
+        leads.append(
+            {
+                "id": "slick-3357603",
+                "domain": "Slick source",
+                "title": "No ship runs along this slick"
+                if not top or top["slick_explained"] < 0.5
+                else f"{c['vessels_explaining_half_or_more']} ships match this slick; none is a finding",
+                "place": "Kiel Bay, western Baltic",
+                "when": c["slick"]["time"],
+                "summary": f"{c['slick']['length_km']} km detection; the best of "
+                f"{c['ais']['vessels_in_box']} ships explains {best} of it.",
+                "facts": [
+                    [
+                        "observed",
+                        (
+                            f"Slick detection, machine confidence "
+                            f"{c['slick']['machine_confidence']}, no human review"
+                        ),
+                    ],
+                    [
+                        "observed",
+                        (
+                            f"{c['ais']['vessels_in_box']} ships on AIS in the "
+                            f"{c['ais']['hours_before_image']} h before the image"
+                        ),
+                    ],
+                    ["predicted", "Each ship track carried to the image time with the drift model"],
+                ],
+                "source": [
+                    ["Slick", "SkyTruth Cerulean detection " + str(c["slick"]["id"])],
+                    ["Scene", c["slick"]["scene"]],
+                    ["Ships", c["ais"]["source"]],
+                    ["Forcing", CMEMS],
+                ],
+                "error": "A slick point counts as explained within 0.5 km + 0.18 m/s x the age "
+                "of the track point, and only where the slick runs along the track (25 deg).",
+                "chance": chance,
+                "confirm": [
+                    "A ship visible at the head of the slick in the same image",
+                    "Port-state inspection records",
+                    "A sample from the water",
+                ],
+                "figure": {
+                    "type": "image",
+                    "src": file_uri(picture),
+                    "caption": "Slick (pink), ship tracks as sailed (dotted) and carried "
+                    "to the image time (solid). Vessel names are pseudonyms.",
+                }
+                if picture.exists()
+                else None,
+            }
+        )
+    return leads, table
+
+
+def boundary_leads() -> list[dict]:
+    picture = ROOT / "docs" / "assets" / "galapagos-boundary-review.png"
+    if not picture.exists():
+        return []
+    return [
+        {
+            "id": "zone-galapagos",
+            "domain": "Zone boundary",
+            "title": "80 of 108 cells cannot be placed",
+            "place": "Galápagos conservation zone (archived study data)",
+            "when": "Historical Sentinel-1 detection grid",
+            "summary": "Of 108 positive radar cells that overlap the zone, 80 straddle its "
+            "boundary; 28 lie wholly inside.",
+            "facts": [
+                ["observed", "Vessel detections aggregated on a 0.2-degree grid"],
+                ["observed", "80 positive cells cross the zone boundary"],
+            ],
+            "source": [
+                [
+                    "Data",
+                    "Published CC BY study files, details in docs/ideas/maritime-monitoring.md",
+                ],
+                ["Sensor", S1],
+                ["Script", "scripts/mpa_grid_review.py"],
+            ],
+            "error": "A 0.2-degree cell is about 22 km across. A detection in a cell that "
+            "crosses the boundary may be on either side.",
+            "chance": "Counting every overlapping cell as 'inside' would overstate activity "
+            "in the zone almost four times (108 against 28).",
+            "confirm": [
+                "Timestamped single detections instead of a grid",
+                "AIS for the same hours",
+                "The dated legal boundary of the zone",
+            ],
+            "figure": {
+                "type": "image",
+                "src": file_uri(picture),
+                "caption": "The same radar grid under two spatial rules.",
+            },
+        }
+    ]
+
+
+def main() -> None:
+    APP.mkdir(exist_ok=True)
+    slicks, table = slick_leads()
+    leads = [*kerch_leads(), *slicks, *turow_leads(), *boundary_leads()]
+    for lead in leads:
+        lead["status"] = "unverified"
+    data = {
+        "built": datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
+        "leads": leads,
+        "chance_table": table,
+    }
+    html = TEMPLATE.read_text(encoding="utf-8").replace(
+        "/*DATA*/null", json.dumps(data, separators=(",", ":"))
+    )
+    (APP / "index.html").write_text(html, encoding="utf-8")
+    kinds = sorted({lead["domain"] for lead in leads})
+    print(
+        f"wrote {APP / 'index.html'}: {len(leads)} leads ({', '.join(kinds)}), "
+        f"{len(html) / 1e6:.1f} MB"
+    )
+
+
+if __name__ == "__main__":
+    main()
