@@ -73,3 +73,18 @@ def test_peak_contrast_sees_a_bright_centre():
     chip[3, 8, 8] = 2300
     assert ch.peak_contrast(chip) == 2000
     assert ch.features(chip[None]).shape[0] == 1
+
+
+def test_read_ais_window_survives_a_stray_late_row_and_unknown_length(tmp_path):
+    rows = [
+        _row("18/05/2024 10:30:00", "1", 56.1, 11.0, length="0"),
+        _row("18/05/2024 10:41:00", "9", 56.0, 11.0),  # stray row stamped after the window
+        _row("18/05/2024 10:31:00", "2", 56.2, 11.0),
+    ]
+    path = tmp_path / "aisdk.zip"
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("aisdk.csv", HEADER + "".join(rows))
+    t0 = 1716026400.0  # 18 May 2024 10:00 UTC
+    tracks = ch.read_ais_window(path, t0 + 1500, t0 + 2400)
+    assert sorted(tracks) == ["1", "2"]
+    assert np.isnan(tracks["1"]["length_m"])  # AIS length 0 means unknown, not tiny

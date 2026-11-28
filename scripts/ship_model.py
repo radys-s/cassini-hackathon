@@ -88,6 +88,9 @@ def learning_curve(feats, y, tiles, tr, te, draws: int = 5) -> list[dict]:
             aucs.append(roc_auc_score(y[te], score))
             recalls.append(recall_at_fpr(score, y[te]))
             ships.append(int(y[sel].sum()))
+        if not aucs:  # every draw had one class only
+            rows.append({"train_tiles": n, "draws": 0})
+            continue
         rows.append(
             {
                 "train_tiles": n,
@@ -103,6 +106,7 @@ def learning_curve(feats, y, tiles, tr, te, draws: int = 5) -> list[dict]:
 
 
 def figure(curve: list[dict], baseline_recall: float, path: Path) -> None:
+    curve = [r for r in curve if r["draws"]]
     n = [r["train_tiles"] for r in curve]
     fig, ax = plt.subplots(figsize=(6.4, 3.6), dpi=150)
     ax.plot(
@@ -136,6 +140,8 @@ def main() -> None:
     d = np.load(ROOT / "data" / "ml" / "ship-chips.npz")
     x, y, day, length = d["x"], d["y"].astype(int), d["day"], d["length_m"]
     tr, te = np.isin(day, TRAIN_DAYS), np.isin(day, TEST_DAYS)
+    if len(np.unique(d["tile"][tr])) < 2:
+        raise SystemExit("need at least 2 training tiles for out-of-fold thresholds")
 
     base = np.array([ch.peak_contrast(c) for c in x])
     feats = ch.features(x)

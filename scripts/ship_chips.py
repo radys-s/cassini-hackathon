@@ -16,7 +16,9 @@ catalogue. AIS: Danish Maritime Authority archive.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
 import zlib
 from datetime import datetime
 from pathlib import Path
@@ -60,7 +62,10 @@ def tiles(day: str) -> list[dict]:
         timeout=60,
     )
     r.raise_for_status()
-    return r.json()["features"]
+    features = r.json()["features"]
+    if len(features) >= 100:
+        raise RuntimeError(f"{day}: 100+ tiles, the search needs paging")
+    return features
 
 
 def when(item: dict) -> float:
@@ -68,7 +73,8 @@ def when(item: dict) -> float:
 
 
 def vessel_pixels(tracks: dict, t: float, src) -> list[dict]:
-    """Every vessel AIS places within 10 minutes of t, as (row, col) on the tile grid."""
+    """Every vessel AIS places within 10 minutes of t, as (row, col) on the tile grid,
+    including vessels just off the tile (they still keep "no AIS" chips away)."""
     found = []
     for track in tracks.values():
         at = ch.position_at(track, t)
@@ -80,8 +86,13 @@ def vessel_pixels(tracks: dict, t: float, src) -> list[dict]:
     inv = ~src.transform
     for f, x, y in zip(found, xs, ys, strict=True):
         col, row = inv * (x, y)
-        f["row"], f["col"] = int(row), int(col)
-    return [f for f in found if 0 <= f["row"] < src.height and 0 <= f["col"] < src.width]
+        f["row"], f["col"] = int(np.floor(row)), int(np.floor(col))
+    margin = ch.CLEAR_M / 10.0
+    return [
+        f
+        for f in found
+        if -margin <= f["row"] < src.height + margin and -margin <= f["col"] < src.width + margin
+    ]
 
 
 def tile_chips(item: dict, tracks: dict, rng: np.random.Generator) -> dict:
@@ -89,7 +100,8 @@ def tile_chips(item: dict, tracks: dict, rng: np.random.Generator) -> dict:
     out = {"x": [], "y": [], "length_m": [], "sog": [], "gap_s": [], "cls": []}
     with rasterio.open(item["assets"]["nir"]["href"]) as nir:
         vessels = vessel_pixels(tracks, t, nir)
-        pos = [v for v in vessels if v["gap"] <= ch.POS_GAP_S]
+        inside = [v for v in vessels if 0 <= v["row"] < nir.height and 0 <= v["col"] < nir.width]
+        pos = [v for v in inside if v["gap"] <= ch.POS_GAP_S]
         blocks = sorted({(v["row"] // BLOCK, v["col"] // BLOCK) for v in pos})
         srcs = {b: rasterio.open(item["assets"][b]["href"]) for b in BANDS if b != "nir"}
         srcs["nir"] = nir
@@ -137,15 +149,33 @@ def tile_chips(item: dict, tracks: dict, rng: np.random.Generator) -> dict:
                 if s is not nir:
                     s.close()
             scl.close()
-    out["vessels_reported"] = len(vessels)
+    out["vessels_reported"] = len(inside)
     out["vessels_positive_candidates"] = len(pos)
     out["blocks_read"] = len(blocks)
     return out
 
 
-def cached_tile(item: dict, tracks: dict, rng: np.random.Generator) -> dict:
+def rules_key(seed: int) -> str:
+    """Changes whenever the seed or a labelling rule changes, so the cache never serves
+    chips built under other rules."""
+    rules = (
+        seed,
+        ch.CHIP,
+        ch.POS_GAP_S,
+        ch.NEAR_GAP_S,
+        ch.CLEAR_M,
+        ch.SCL_BAD,
+        BLOCK,
+        NEG_PER_POS,
+        NEG_MAX_PER_BLOCK,
+        "v2",
+    )
+    return hashlib.sha1(repr(rules).encode()).hexdigest()[:8]
+
+
+def cached_tile(item: dict, tracks: dict, rng: np.random.Generator, seed: int) -> dict:
     """tile_chips, saved per tile so an interrupted build resumes where it stopped."""
-    path = CACHE / f"{item['id']}.npz"
+    path = CACHE / f"{item['id']}-{rules_key(seed)}.npz"
     if path.exists():
         z = np.load(path, allow_pickle=False)
         got = {k: list(z[k]) for k in ("x", "y", "length_m", "sog", "gap_s", "cls")}
@@ -158,13 +188,15 @@ def cached_tile(item: dict, tracks: dict, rng: np.random.Generator) -> dict:
         return got
     got = tile_chips(item, tracks, rng)
     CACHE.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.stem + ".tmp.npz")
     np.savez_compressed(
-        path,
+        tmp,
         x=np.asarray(got["x"], dtype=np.uint16).reshape(-1, 4, ch.CHIP, ch.CHIP),
         **{k: np.asarray(got[k], dtype=float) for k in ("y", "length_m", "sog", "gap_s")},
         cls=np.asarray(got["cls"], dtype=str),
         **{k: got[k] for k in ("vessels_reported", "vessels_positive_candidates", "blocks_read")},
     )
+    os.replace(tmp, path)  # a killed write never leaves a half file under the real name
     return got
 
 
@@ -192,7 +224,7 @@ def main() -> None:
             tracks = ch.read_ais_window(zip_path, min(times) - 900, max(times) + 900)
             for item in items:
                 tile_rng = np.random.default_rng([args.seed, zlib.crc32(item["id"].encode())])
-                got = cached_tile(item, tracks, tile_rng)
+                got = cached_tile(item, tracks, tile_rng, args.seed)
                 n = len(got["y"])
                 for key in ("x", "y", "length_m", "sog", "gap_s", "cls"):
                     cols[key].extend(got[key])
@@ -216,14 +248,14 @@ def main() -> None:
     dest.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
         dest / "ship-chips.npz",
-        x=np.asarray(cols["x"], dtype=np.uint16),
+        x=np.asarray(cols["x"], dtype=np.uint16).reshape(-1, 4, ch.CHIP, ch.CHIP),
         y=np.asarray(cols["y"], dtype=np.int8),
         length_m=np.asarray(cols["length_m"], dtype=float),
         sog=np.asarray(cols["sog"], dtype=float),
         gap_s=np.asarray(cols["gap_s"], dtype=float),
-        cls=np.asarray(cols["cls"]),
-        day=np.asarray(cols["day"]),
-        tile=np.asarray(cols["tile"]),
+        cls=np.asarray(cols["cls"], dtype=str),
+        day=np.asarray(cols["day"], dtype=str),
+        tile=np.asarray(cols["tile"], dtype=str),
     )
     summary = {
         "chips": len(cols["y"]),

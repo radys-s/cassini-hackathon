@@ -61,8 +61,10 @@ def read_ais_window(zip_path: Path, t0: float, t1: float) -> dict[str, dict]:
             t = _clock(line, days)
             if t < t0:
                 continue
+            if t > t1 + 600:
+                break  # the file is in time order; the margin tolerates a stray late row
             if t > t1:
-                break  # the file is in time order
+                continue
             row = line.rstrip("\n").split(",")
             if len(row) < 17 or not row[1].startswith("Class"):
                 continue
@@ -75,7 +77,8 @@ def read_ais_window(zip_path: Path, t0: float, t1: float) -> dict[str, dict]:
                 tr[key].append(val)
             meta = info.setdefault(row[2], {"class": row[1][-1], "length_m": np.nan, "type": ""})
             if row[16]:
-                meta["length_m"] = _num(row[16])
+                length = _num(row[16])
+                meta["length_m"] = length if length > 0 else np.nan  # AIS sends 0 for unknown
             if row[13] and row[13] != "Undefined":
                 meta["type"] = row[13]
     return {
