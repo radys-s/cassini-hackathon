@@ -862,3 +862,12 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
 - Ship list rows are one compact line each (five ships fit on screen), the big count is gone,
   chips are short ("Chance check: 0 %"), the ship card on the map has four short facts, the
   legend labels are a few words. All explanations and caveats moved into "How to read this".
+
+## 2026-11-29 12:15 Honza_Claude: one simulated example in the map view
+
+- `scripts/simulated_case.py` makes one invented slick case (central North Sea, id 9000001) that
+  shows what drift does to a ranking: as sailed Ship A (a bulk carrier that passed 11 h before)
+  fits best, with drift Ship B (the tanker that discharged in the recipe) does. Everything in it
+  is invented, the fit numbers come from a simple formula, and the page says "SIMULATED, not
+  real data" on the marker, the list row, the title, the panel and the slick label. It is added
+  after all counts, so it is in no number. In the pitch it must be introduced as simulated.
