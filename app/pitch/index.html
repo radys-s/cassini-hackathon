@@ -19,6 +19,16 @@
     padding: 5px 10px; border-radius: 999px; background: rgba(0,0,0,.35); color: #c8d2e6; pointer-events: none; }
   #brand { position: fixed; left: 22px; top: 16px; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; pointer-events: none; text-shadow: 0 1px 12px rgba(0,0,0,.6); }
   #brand svg { width: 34px; height: 34px; border-radius: 3px; }
+  #demo { position: fixed; inset: 0; display: none; flex-direction: column; background: #05070d; z-index: 30; }
+  #demo.on { display: flex; }
+  #demobar { flex: none; height: 46px; display: flex; align-items: center; gap: 12px; padding: 0 14px; background: #0a0f1e; border-bottom: 1px solid rgba(255,255,255,.12); font-size: 14px; color: #c9d5ee; }
+  #demobar svg { width: 26px; height: 26px; border-radius: 3px; }
+  #demobar b { color: #fff; font-size: 15px; }
+  #demobar span.live { margin-left: 4px; padding: 3px 10px; border-radius: 999px; background: #ff2d75; color: #fff; font-weight: 700; font-size: 11px; letter-spacing: .08em; }
+  #demobar .grow { flex: 1; }
+  #demobar button { height: 32px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: transparent; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  #demobar button.next { background: #ff2d75; border-color: #ff2d75; }
+  #demo iframe { flex: 1; width: 100%; border: 0; background: #05070d; }
   #dots { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 8px; }
   #dots button { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.28); cursor: pointer; }
   #dots button.on { background: #fff; width: 26px; border-radius: 6px; }
@@ -88,7 +98,7 @@
     <div><i>02</i><b>Ship type in the fit</b>A twelve-metre sailing boat does not leave a thirty-kilometre slick.</div>
     <div><i>03</i><b>A chance check</b>The slick is copied to a hundred places nearby. If traffic alone fits as well, the lead is weak.</div>
   </div>
-  <a class="go" href="../atlas-offline/atlas.html" target="_blank" rel="noopener">Open the live demo &rarr;</a>
+  <a class="go" id="go-demo" href="#">See it live &rarr;</a>
   <p class="small">Built on Copernicus Sentinel-1 radar, Copernicus Marine currents, ERA5 and ECMWF wind, and open AIS. Slick detections: SkyTruth Cerulean.</p>
 </div></div>
 
@@ -112,6 +122,14 @@
   <p class="small">Clients are hypotheses from desk research and a mentor session. A ranking is a lead for an inspector, not a finding.</p>
 </div></div>
 
+<div id="demo">
+  <div id="demobar"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Second Look"><rect width="512" height="512" fill="#0a0a0c"/>
+<path fill="#f4f1ea" d="M36 256 C 120 130, 392 130, 476 256 C 392 382, 120 382, 36 256Z"/>
+<circle cx="256" cy="256" r="104" fill="#0a0a0c"/>
+<path fill="#ff2d75" d="M256 180 C 286 224, 304 246, 304 274 a48 48 0 0 1 -96 0 C 208 246, 226 224, 256 180Z"/></svg><b>Second Look</b><span class="live">LIVE DEMO</span><span>drift from physics &middot; ship type in the fit &middot; chance check</span>
+    <span class="grow"></span><button id="demo-back">&larr; Back</button><button class="next" id="demo-next">Next &rarr;</button></div>
+  <iframe id="demo-frame" title="Second Look live demo"></iframe>
+</div>
 <div id="dots"></div>
 <div id="hint">Click or press &rarr;</div>
 
@@ -134,6 +152,7 @@ const STEPS = [
   {scene: 'radar', h: 'But dozens of ships passed. Which one was it?', p: 'A real 28 km slick, 26 Sept 2024. And <b>8,270</b> possible slicks were flagged worldwide last week. An officer has to choose whom to inspect.'},
   {scene: 'orbit', card: 'c-why'},
   {scene: 'orbit', card: 'c-idea'},
+  {scene: 'orbit', demo: true},
   {scene: 'orbit', card: 'c-team'},
   {scene: 'orbit', card: 'c-next'},
 ];
@@ -561,6 +580,11 @@ function show(i, instant) {
   const s = STEPS[i], was = step; step = i; segs = []; busy = true;
   document.querySelectorAll('.card').forEach(c => c.classList.toggle('on', c.id === s.card));
   $('cap').style.opacity = 0;
+  // The live demo is the map view itself, in a frame: next to this page in a checkout
+  // (app/atlas-offline/atlas.html), or beside it when both are published together (atlas.html).
+  const frameEl = $('demo-frame');
+  if ((s.demo || s.card === 'c-idea') && !frameEl.src) frameEl.src = /\/pitch\/[^/]*$/.test(location.pathname) ? '../atlas-offline/atlas.html' : 'atlas.html';
+  $('demo').classList.toggle('on', !!s.demo); $('dots').style.display = $('hint').style.display = s.demo ? 'none' : '';
   const caption = () => { $('cap').querySelector('h1').textContent = s.h || ''; $('cap').querySelector('p').innerHTML = s.p || ''; $('cap').style.opacity = s.h ? 1 : 0; };
   setTimeout(caption, instant ? 0 : 450);
   $('tag').style.display = s.card ? 'none' : ''; $('tag').textContent = s.scene === 'radar' && CASE ? 'Real case' : 'Illustration'; $('brand').style.display = s.card === 'c-idea' ? 'none' : '';
@@ -580,7 +604,9 @@ function show(i, instant) {
 function next() { if (step < STEPS.length - 1) show(step + 1); }
 function back() { if (step > 0) show(step - 1, true); }
 STEPS.forEach((s, i) => { const b = document.createElement('button'); b.title = 'Step ' + (i + 1); b.onclick = e => { e.stopPropagation(); show(i, true); }; $('dots').appendChild(b); });
-addEventListener('click', e => { if (e.target.closest('a, #dots')) return; if (!segs.some(q => q.zoom)) next(); });
+$('go-demo').onclick = e => { e.preventDefault(); e.stopPropagation(); next(); };
+$('demo-back').onclick = e => { e.stopPropagation(); back(); }; $('demo-next').onclick = e => { e.stopPropagation(); next(); };
+addEventListener('click', e => { if (e.target.closest('a, #dots, #demo')) return; if (!segs.some(q => q.zoom)) next(); });
 addEventListener('keydown', e => { if (['ArrowRight', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); next(); } if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) back(); });
 
 function label(el, point, on) { if (!on) { el.style.display = 'none'; return; }
@@ -588,6 +614,7 @@ function label(el, point, on) { if (!on) { el.style.display = 'none'; return; }
   el.style.display = 'block'; el.style.transform = `translate(${(q.x * .5 + .5) * innerWidth + 16}px, ${(-q.y * .5 + .5) * innerHeight - 14}px)`; }
 
 function frame(now) {
+  if (STEPS[step].demo) { requestAnimationFrame(frame); return; }   // the demo covers everything: leave the GPU to it
   const t = (now - t0) / 1000;
   waterUniforms.uTime.value = t; beamUniforms.uTime.value = t;
   // the ship rides the swell; its radar turns
