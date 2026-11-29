@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second Look Pitch</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05070d; color: #fff; overflow: hidden;
+    font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+  #fade { position: fixed; inset: 0; background: #05070d; opacity: 0; pointer-events: none; }
+  #cap { position: fixed; left: 5vw; bottom: 9vh; max-width: min(46vw, 760px); pointer-events: none;
+    text-shadow: 0 2px 24px rgba(0,0,0,.65); transition: opacity .5s; }
+  #cap h1 { margin: 0 0 .35em; font-size: clamp(28px, 4.4vw, 68px); line-height: 1.04; letter-spacing: -.02em; font-weight: 700; }
+  #cap p { margin: 0; font-size: clamp(15px, 1.55vw, 24px); line-height: 1.35; color: #d5def0; }
+  #cap p b { color: #ff7aa6; font-weight: 600; }
+  #tag { position: fixed; right: 22px; top: 18px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+    padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.12); color: #c8d2e6; pointer-events: none; }
+  #brand { position: fixed; left: 22px; top: 16px; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; pointer-events: none; }
+  #brand svg { width: 34px; height: 34px; border-radius: 3px; }
+  #dots { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 8px; }
+  #dots button { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.28); cursor: pointer; }
+  #dots button.on { background: #fff; width: 26px; border-radius: 6px; }
+  #hint { position: fixed; right: 22px; bottom: 20px; font-size: 13px; color: #9fb0d0; pointer-events: none; }
+  .card { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none; }
+  .card.on { display: flex; }
+  .card > div { pointer-events: auto; }
+  #radar { position: fixed; inset: 0; width: 100%; height: 100%; display: none; cursor: pointer; }
+  .panel { width: min(88vw, 1080px); padding: clamp(22px, 3.2vw, 48px); border-radius: 28px; background: rgba(10,16,32,.78);
+    backdrop-filter: blur(14px); box-shadow: 0 30px 90px rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.1); }
+  .panel h2 { margin: 0 0 .5em; font-size: clamp(24px, 3.2vw, 46px); letter-spacing: -.02em; }
+  .panel p.lead { margin: 0 0 1.1em; font-size: clamp(16px, 1.7vw, 25px); line-height: 1.35; color: #d5def0; }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .three div { padding: 18px; border-radius: 18px; background: rgba(255,255,255,.07); font-size: clamp(14px, 1.25vw, 19px); line-height: 1.35; color: #d5def0; }
+  .three b { display: block; color: #fff; font-size: clamp(16px, 1.5vw, 23px); margin-bottom: 6px; }
+  .three i { display: inline-block; font-style: normal; font-weight: 700; color: #ff2d75; margin-bottom: 8px; font-size: 14px; letter-spacing: .08em; }
+  .go { display: inline-block; margin-top: 22px; padding: 14px 26px; border-radius: 999px; background: #ff2d75; color: #fff;
+    font-weight: 700; font-size: clamp(16px, 1.5vw, 22px); text-decoration: none; }
+  .logo { display: flex; align-items: center; gap: 22px; margin: 0 0 10px; font-size: clamp(34px, 5vw, 76px); font-weight: 800; letter-spacing: -.03em; }
+  .logo svg { width: clamp(64px, 8vw, 116px); height: auto; border-radius: 6px; }
+  .chal { margin: 0 0 18px; font-size: clamp(12px, 1.05vw, 16px); letter-spacing: .04em; text-transform: uppercase; color: #ffb3cb; font-weight: 600; }
+  .small { margin-top: 16px; font-size: 13px; color: #8f9dba; }
+  @media (max-width: 760px) { .three { grid-template-columns: 1fr; } #cap { max-width: 88vw; } }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="radar"></canvas>
+<div id="fade"></div>
+<div id="brand">/*MARK*/<span>Second Look</span></div>
+<div id="tag">Illustration</div>
+<div id="cap"><h1></h1><p></p></div>
+
+<div class="card" id="c-idea"><div class="panel">
+  <div class="logo">/*MARK*/<span>Second Look</span></div>
+  <p class="chal">CASSINI Hackathon &middot; Challenge #3 Countering transnational crime with space data &middot; Challenge #2 Crisis response and civil resilience</p>
+  <p class="lead">Second Look ranks the ships that passed a slick, and tells the officer how much that ranking is worth.</p>
+  <div class="three">
+    <div><i>01</i><b>Drift from physics</b>Each ship's track is carried to the image time by the modelled current and wind.</div>
+    <div><i>02</i><b>Ship type in the fit</b>A twelve-metre sailing boat does not leave a thirty-kilometre slick.</div>
+    <div><i>03</i><b>A chance check</b>The slick is copied to a hundred places nearby. If traffic alone fits as well, the lead is weak.</div>
+  </div>
+  <a class="go" href="../atlas-offline/atlas.html" target="_blank" rel="noopener">Open the live demo &rarr;</a>
+  <p class="small">Built on Copernicus Sentinel-1 radar, Copernicus Marine currents, ERA5 and ECMWF wind, and open AIS. Slick detections: SkyTruth Cerulean.</p>
+</div></div>
+
+<div class="card" id="c-team"><div class="panel">
+  <h2>The team</h2>
+  <div class="three">
+    <div><b>Jan Herza</b>AI agentic engineer, data analyst</div>
+    <div><b>Tomas Radek</b>Software developer</div>
+    <div><b>Samuel Sandor</b>Geospatial data, project management, marketing</div>
+  </div>
+  <p class="small">12th CASSINI Hackathon, Prague, 27 to 29 November 2026. Everything shown was built this weekend.</p>
+</div></div>
+
+<div class="card" id="c-next"><div class="panel">
+  <h2>Who needs this, and what comes next</h2>
+  <div class="three">
+    <div><i>TODAY</i><b>Coast guards and pollution authorities</b>Which lead deserves an inspection at the next port.</div>
+    <div><i>ALSO</i><b>Port state control, shipowners, insurers</b>A satellite-based accusation, tested before a ship is detained.</div>
+    <div><i>NEXT</i><b>It grows with data</b>More national AIS feeds, drones and aircraft to confirm a lead, sharper images for ports, fisheries monitoring for closed areas.</div>
+  </div>
+  <p class="small">Clients are hypotheses from desk research and a mentor session. A ranking is a lead for an inspector, not a finding.</p>
+</div></div>
+
+<div id="dots"></div>
+<div id="hint">Click or press &rarr;</div>
+
+<script>/*THREE*/</script>
+<script>
+const MODELS = /*MODELS*/{};
+const $ = id => document.getElementById(id);
+const STEPS = [
+  {scene: 'sea', h: 'A tanker on its way to port.', p: 'Getting rid of oily waste in port costs money and time.'},
+  {scene: 'sea', h: 'Some pump it out at sea instead.', p: 'The slick trails behind the ship for kilometres. <b>Out here, nobody is watching.</b>'},
+  {scene: 'orbit', h: 'Except from orbit.', p: 'Copernicus Sentinel-1 radar sees the slick day and night, through cloud.'},
+  {scene: 'radar', h: 'But dozens of ships passed. Which one was it?', p: '<b>8,270</b> possible slicks were flagged worldwide last week. A coast guard officer has to choose whom to inspect.'},
+  {scene: 'orbit', card: 'c-idea'},
+  {scene: 'orbit', card: 'c-team'},
+  {scene: 'orbit', card: 'c-next'},
+];
+
+// ---------- renderer and helpers ----------
+const renderer = new THREE.WebGLRenderer({canvas: $('gl'), antialias: true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 60000);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(20261129);
+function noiseCanvas(size, draw) { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); return c; }
+// Smooth value noise, tileable, for water normals, clouds and land.
+function valueNoise(n, cells) {
+  const g = []; for (let i = 0; i < cells * cells; i++) g.push(rnd());
+  const at = (x, y) => g[((y % cells + cells) % cells) * cells + ((x % cells + cells) % cells)];
+  const out = new Float32Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const fx = x / n * cells, fy = y / n * cells, x0 = Math.floor(fx), y0 = Math.floor(fy);
+    const sx = fx - x0, sy = fy - y0, u = sx * sx * (3 - 2 * sx), v = sy * sy * (3 - 2 * sy);
+    out[y * n + x] = (at(x0, y0) * (1 - u) + at(x0 + 1, y0) * u) * (1 - v) + (at(x0, y0 + 1) * (1 - u) + at(x0 + 1, y0 + 1) * u) * v;
+  }
+  return out;
+}
+function fbm(n, base, octaves) {
+  const out = new Float32Array(n * n); let amp = 1, total = 0;
+  for (let o = 0; o < octaves; o++) { const layer = valueNoise(n, base << o); for (let i = 0; i < out.length; i++) out[i] += layer[i] * amp; total += amp; amp *= .5; }
+  for (let i = 0; i < out.length; i++) out[i] /= total; return out;
+}
+function modelMesh(doc) {
+  const group = new THREE.Group();
+  for (const part of doc.parts) {
+    let geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(part.pos, 3)); geo.setIndex(part.idx);
+    geo = geo.toNonIndexed(); geo.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({roughness: part.rough ?? .7, metalness: part.metal ?? .1, flatShading: true});
+    mat.color.setRGB(...part.color).convertSRGBToLinear();
+    if (part.emissive && part.emissive.some(v => v > 0)) mat.emissive.setRGB(...part.emissive).convertSRGBToLinear();
+    const mesh = new THREE.Mesh(geo, mat); mesh.name = part.name; group.add(mesh);
+  }
+  return group;
+}
+
+// ---------- scene 1: the sea ----------
+const sea = new THREE.Scene();
+const SKY = new THREE.Color(0x86aed6);
+sea.background = SKY; sea.fog = new THREE.Fog(SKY, 2500, 30000);
+sea.add(new THREE.HemisphereLight(0xbfdcff, 0x06202f, .55));
+const sun = new THREE.DirectionalLight(0xfff0d8, 1.25); sun.position.set(-600, 900, 500); sea.add(sun);
+const waterNormal = new THREE.CanvasTexture(noiseCanvas(256, (g, n) => {
+  const h = fbm(n, 6, 4), img = g.createImageData(n, n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x, dx = h[y * n + (x + 1) % n] - h[i], dy = h[((y + 1) % n) * n + x] - h[i];
+    img.data.set([128 + dx * 900, 128 + dy * 900, 255, 255], i * 4);
+  }
+  g.putImageData(img, 0, 0);
+}));
+waterNormal.wrapS = waterNormal.wrapT = THREE.RepeatWrapping; waterNormal.repeat.set(260, 260);
+const water = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000),
+  new THREE.MeshStandardMaterial({color: 0x06324d, roughness: .3, metalness: .45, normalMap: waterNormal, normalScale: new THREE.Vector2(.9, .9)}));
+water.rotation.x = -Math.PI / 2; sea.add(water);
+
+const shipDoc = MODELS.ship || null;
+const ship = new THREE.Group(); sea.add(ship);
+if (shipDoc) ship.add(modelMesh(shipDoc));
+else {  // stand-in until the model is built
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(180, 16, 30), new THREE.MeshStandardMaterial({color: 0x162033})); hull.position.y = 2; ship.add(hull);
+  const house = new THREE.Mesh(new THREE.BoxGeometry(22, 18, 26), new THREE.MeshStandardMaterial({color: 0xf2f2f2})); house.position.set(-70, 19, 0); ship.add(house);
+}
+const OUT = shipDoc && shipDoc.outlet ? V(...shipDoc.outlet) : V(-84, 1.6, 15.2);
+const side = Math.sign(OUT.z) || 1;
+
+// Foam: a strip of white with soft edges, scrolled backwards so the ship seems to move.
+function stripTexture(draw) { const t = new THREE.CanvasTexture(noiseCanvas(256, draw)); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+const foamTex = stripTexture((g, n) => {
+  const h = fbm(n, 8, 4), img = g.createImageData(n, n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const edge = Math.sin(Math.PI * y / n), a = Math.max(0, h[y * n + x] * 1.9 - .55) * edge;
+    img.data.set([255, 255, 255, Math.min(255, a * 520)], (y * n + x) * 4);
+  }
+  g.putImageData(img, 0, 0);
+});
+function ribbon(length, w0, w1, segments = 60) {  // along -X from 0, lying on the water, widening
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= segments; i++) { const t = i / segments, x = -t * length, w = w0 + (w1 - w0) * Math.sqrt(t);
+    pos.push(x, 0, -w / 2, x, 0, w / 2); uv.push(t * length / 120, 0, t * length / 120, 1);
+    if (i < segments) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+const foamMat = new THREE.MeshBasicMaterial({map: foamTex, transparent: true, opacity: .6, depthWrite: false, side: THREE.DoubleSide});
+const wake = new THREE.Mesh(ribbon(2600, 26, 150), foamMat); wake.position.set(-88, .25, 0); sea.add(wake);
+for (const s of [-1, 1]) { const arm = new THREE.Mesh(ribbon(1500, 6, 40), foamMat); arm.position.set(70, .22, s * 9); arm.rotation.y = s * -.2; sea.add(arm); }
+
+// The slick: dark, glossy, with a faint rainbow sheen; it grows behind the ship from the outlet.
+const oilTex = stripTexture((g, n) => {
+  const h = fbm(n, 5, 4), img = g.createImageData(n, n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const v = h[y * n + x], edge = Math.pow(Math.sin(Math.PI * y / n), .55), k = Math.sin(v * 22);
+    img.data.set([16 + 46 * Math.max(0, k), 12 + 30 * Math.max(0, -k), 16 + 52 * Math.max(0, Math.sin(v * 22 + 2)), Math.min(255, edge * (200 + 160 * v))], (y * n + x) * 4);
+  }
+  g.putImageData(img, 0, 0);
+});
+oilTex.encoding = THREE.sRGBEncoding;
+const SLICK_LEN = 9000;
+const oil = new THREE.Mesh(ribbon(SLICK_LEN, 3, 240, 120), new THREE.MeshStandardMaterial({map: oilTex, color: 0xffffff, transparent: true,
+  roughness: .25, metalness: .3, depthWrite: false, side: THREE.DoubleSide}));
+oil.renderOrder = 2; wake.renderOrder = 1;
+oil.position.set(OUT.x - 4, .32, OUT.z + side * 1.5); oil.scale.x = .0001; oil.visible = false; sea.add(oil);
+// The stream from the outlet: a short arc of dark drops.
+const DROPS = 90, dropGeo = new THREE.BufferGeometry(); dropGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(DROPS * 3), 3));
+const drops = new THREE.Points(dropGeo, new THREE.PointsMaterial({color: 0x140d08, size: 1.5, sizeAttenuation: true})); drops.visible = false; sea.add(drops);
+
+// ---------- scene 2: orbit ----------
+const orbit = new THREE.Scene(); orbit.background = new THREE.Color(0x02030a);
+const R = 100;
+const earthTex = new THREE.CanvasTexture((() => { const w = 1024, h = 512, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'), land = fbm(512, 4, 5), img = g.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const v = land[(y % 512) * 512 + ((x >> 1) % 512)], lat = Math.abs(y / h - .5) * 2, i = (y * w + x) * 4;
+    if (lat > .86) img.data.set([232, 240, 248, 255], i);
+    else if (v > .56) { const t = Math.min(1, (v - .56) * 9); img.data.set([44 + 70 * t, 92 + 30 * t - 40 * lat, 54 + 20 * t, 255], i); }
+    else { const d = Math.max(0, .56 - v); img.data.set([8 + 14 * (1 - d * 3), 44 + 60 * (1 - d * 3.5), 96 + 70 * (1 - d * 3), 255], i); }
+  }
+  g.putImageData(img, 0, 0); return c; })());
+const earth = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), new THREE.MeshStandardMaterial({map: earthTex, roughness: .75, metalness: .05}));
+earthTex.encoding = THREE.sRGBEncoding; orbit.add(earth);
+const cloudTex = new THREE.CanvasTexture(noiseCanvas(512, (g, n) => { const h = fbm(n, 5, 5), img = g.createImageData(n, n);
+  for (let i = 0; i < n * n; i++) img.data.set([255, 255, 255, Math.max(0, h[i] - .5) * 900], i * 4); g.putImageData(img, 0, 0); }));
+cloudTex.wrapS = cloudTex.wrapT = THREE.RepeatWrapping; cloudTex.repeat.set(3, 2);
+const clouds = new THREE.Mesh(new THREE.SphereGeometry(R * 1.008, 64, 48), new THREE.MeshStandardMaterial({map: cloudTex, transparent: true, opacity: .75, depthWrite: false})); orbit.add(clouds);
+const glow = new THREE.Mesh(new THREE.SphereGeometry(R * 1.035, 64, 48), new THREE.MeshBasicMaterial({color: 0x4aa8ff, transparent: true, opacity: .1, side: THREE.BackSide, blending: THREE.AdditiveBlending})); orbit.add(glow);
+{ const n = 1600, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const v = V(rnd() - .5, rnd() - .5, rnd() - .5).normalize().multiplyScalar(9000); p.set([v.x, v.y, v.z], i * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); orbit.add(new THREE.Points(g, new THREE.PointsMaterial({color: 0xffffff, size: 1.6, sizeAttenuation: false}))); }
+orbit.add(new THREE.AmbientLight(0x6b7da8, .55));
+const sun2 = new THREE.DirectionalLight(0xffffff, 1.7); sun2.position.set(-300, 220, 260); orbit.add(sun2);
+const UP = V(.18, .86, .48).normalize();               // the point on Earth below the scene
+const EAST = V(1, 0, 0).sub(UP.clone().multiplyScalar(UP.x)).normalize(), NORTH = UP.clone().cross(EAST).normalize();
+const onEarth = (e, n, alt = 0) => UP.clone().multiplyScalar(R + alt).add(EAST.clone().multiplyScalar(e)).add(NORTH.clone().multiplyScalar(n)).normalize().multiplyScalar(R + alt);
+const SAT = UP.clone().multiplyScalar(R + 13).add(EAST.clone().multiplyScalar(-9));
+const sat = new THREE.Group(); orbit.add(sat);
+const satDoc = MODELS.satellite || null;
+if (satDoc) sat.add(modelMesh(satDoc));
+else { sat.add(new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.5, 4), new THREE.MeshStandardMaterial({color: 0xc9a14a, metalness: .8, roughness: .4})));
+  const ant = new THREE.Mesh(new THREE.BoxGeometry(12, .15, .9), new THREE.MeshStandardMaterial({color: 0xe8e8e8})); ant.position.y = -1.6; sat.add(ant);
+  for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(2, .08, 10), new THREE.MeshStandardMaterial({color: 0x1b2f6b})); w.position.z = s * 7; sat.add(w); } }
+sat.scale.setScalar(.32); sat.position.copy(SAT);
+sat.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(NORTH, SAT.clone().normalize(), NORTH.clone().cross(SAT.clone().normalize()).normalize()));
+// The radar looks sideways: a thin fan from the antenna to a swath on the sea, and the slick inside it.
+const FOOT = onEarth(7, 0, .12);
+const beamGeo = new THREE.BufferGeometry();
+{ const a = SAT.clone(), p = [], idx = [], N = 24;
+  for (let i = 0; i <= N; i++) { const q = onEarth(3 + 9 * i / N, 0, .1); p.push(q.x, q.y, q.z); }
+  p.push(a.x, a.y, a.z); for (let i = 0; i < N; i++) idx.push(N + 1, i, i + 1);
+  beamGeo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); beamGeo.setIndex(idx); }
+const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({color: 0x5fd0ff, transparent: true, opacity: .22, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false})); orbit.add(beam);
+function surfaceStrip(e0, e1, n0, n1, color, opacity) { const p = [], idx = [], N = 20;
+  for (let i = 0; i <= N; i++) { const e = e0 + (e1 - e0) * i / N; for (const n of [n0, n1]) { const q = onEarth(e, n, .14); p.push(q.x, q.y, q.z); }
+    if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx);
+  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({color, transparent: true, opacity, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false})); }
+const swath = surfaceStrip(3, 12, -30, 14, 0x5fd0ff, .16); orbit.add(swath);
+const slickMark = (() => { const p = []; for (let i = 0; i <= 30; i++) { const t = i / 30, q = onEarth(6.2 + 1.9 * t + .25 * Math.sin(t * 7), -1.2 + 2.6 * t, .2); p.push(q.x, q.y, q.z); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  return new THREE.Line(g, new THREE.LineBasicMaterial({color: 0xff2d75})); })(); orbit.add(slickMark);
+const ping = new THREE.Mesh(new THREE.RingGeometry(.5, .62, 48), new THREE.MeshBasicMaterial({color: 0xff2d75, transparent: true, side: THREE.DoubleSide, depthWrite: false}));
+ping.position.copy(onEarth(7.6, 1.2, .22)); ping.lookAt(ping.position.clone().multiplyScalar(2)); orbit.add(ping);
+
+// ---------- the radar picture (2D, illustration) ----------
+const radar = $('radar');
+function drawRadar(t) {
+  const w = radar.width = innerWidth, h = radar.height = innerHeight, g = radar.getContext('2d');
+  if (!drawRadar.bg || drawRadar.bg.width !== w || drawRadar.bg.height !== h) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const b = c.getContext('2d'), img = b.createImageData(w, h), r = rnd;
+    for (let i = 0; i < w * h; i++) { const v = 34 + r() * 46; img.data.set([v, v * 1.04, v * 1.1, 255], i * 4); } b.putImageData(img, 0, 0);
+    b.filter = 'blur(6px)'; b.strokeStyle = 'rgba(6,8,12,.95)'; b.lineCap = 'round'; b.lineWidth = Math.max(10, h * .022);
+    b.beginPath(); for (let i = 0; i <= 40; i++) { const k = i / 40, x = w * (.42 + .34 * k), y = h * (.5 - .2 * k + .03 * Math.sin(k * 9)); i ? b.lineTo(x, y) : b.moveTo(x, y); } b.stroke(); b.filter = 'none';
+    drawRadar.bg = c;
+  }
+  g.drawImage(drawRadar.bg, 0, 0);
+  const ships = [[.78, .27, -18, 'A'], [.6, .16, 150, 'B'], [.5, .62, 20, 'C'], [.88, .56, -100, 'D'], [.4, .22, 70, 'E'], [.7, .72, 200, 'F'], [.93, .2, 240, 'G']];
+  const show = Math.min(ships.length, Math.floor(t * 3.2));
+  g.font = `700 ${Math.max(15, h * .024)}px 'Segoe UI', Arial`; g.textBaseline = 'middle';
+  ships.slice(0, show).forEach(([x, y, dir, name]) => { const px = x * w, py = y * h, a = dir * Math.PI / 180, len = h * .28;
+    g.setLineDash([7, 9]); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(px, py); g.lineTo(px - Math.cos(a) * len, py - Math.sin(a) * len); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 16; g.beginPath(); g.arc(px, py, Math.max(4, h * .007), 0, 7); g.fill(); g.shadowBlur = 0;
+    g.fillStyle = '#0b1020'; g.beginPath(); g.arc(px + 22, py - 20, Math.max(13, h * .019), 0, 7); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(name, px + 22, py - 19); });
+  g.textAlign = 'left'; g.fillStyle = '#ff7aa6'; g.fillText('slick', w * .43, h * .5 + h * .06);
+}
+
+// ---------- steps ----------
+let step = 0, t0 = performance.now(), from = null, busy = false;
+const cam = {pos: V(0, 0, 0), look: V(0, 0, 0)};
+const SEA_VIEWS = [
+  {pos: V(150, 250, 330), look: V(0, 12, 0)},
+  {pos: OUT.clone().add(V(-46, 15, side * 62)), look: OUT.clone().add(V(-14, 0, side * 3))},
+];
+const SEA_RISE = {pos: V(-900, 4200, 900), look: V(-2600, 0, 0)};
+const ORBIT_NEAR = {pos: onEarth(7.2, -3, 7), look: FOOT.clone()};
+const ORBIT_VIEW = {pos: SAT.clone().add(UP.clone().multiplyScalar(5.5)).add(EAST.clone().multiplyScalar(-11)).add(NORTH.clone().multiplyScalar(-9)), look: onEarth(4.5, 1, 2)};
+let active = sea, oilStart = null, segs = [];
+function setCam(v) { cam.pos.copy(v.pos); cam.look.copy(v.look); }
+function tween(a, b, dur, done) { segs.push({a: {pos: a.pos.clone(), look: a.look.clone()}, b, dur, done}); }
+function fade(to, dur, mid) { segs.push({fade: to, dur, done: mid}); }
+function show(i, instant) {
+  const s = STEPS[i], prev = STEPS[step], was = step; step = i; segs = []; busy = true;
+  document.querySelectorAll('.card').forEach(c => c.classList.toggle('on', c.id === s.card));
+  $('cap').style.opacity = 0;
+  const caption = () => { $('cap').querySelector('h1').textContent = s.h || ''; $('cap').querySelector('p').innerHTML = s.p || ''; $('cap').style.opacity = s.h ? 1 : 0; };
+  setTimeout(caption, instant ? 0 : 450);
+  $('tag').style.display = s.card ? 'none' : ''; $('brand').style.display = s.card === 'c-idea' ? 'none' : '';
+  $('hint').style.opacity = i === STEPS.length - 1 ? 0 : 1;
+  [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k === i));
+  const toRadar = s.scene === 'radar'; radar.style.display = toRadar ? 'block' : 'none'; if (toRadar) drawRadar.t0 = performance.now();
+  if (i >= 1 && oilStart === null) oilStart = performance.now();
+  if (i === 0) { oilStart = null; oil.visible = drops.visible = false; }
+  if (s.scene === 'sea') {
+    if (active !== sea || instant) { active = sea; setCam(SEA_VIEWS[i]); $('fade').style.opacity = 0; }
+    else tween(cam, SEA_VIEWS[i], 2.4);
+  } else if (!instant && was === 1 && i === 2) {   // the zoom out: rise from the sea, cut through black, pull back to the satellite
+    tween(cam, SEA_RISE, 2.2); fade(1, .45, () => { active = orbit; setCam(ORBIT_NEAR); }); fade(0, .45); tween(ORBIT_NEAR, ORBIT_VIEW, 3.2);
+  } else { active = orbit; setCam(ORBIT_VIEW); $('fade').style.opacity = 0; }
+  orbitDim(!!s.card);
+  if (!segs.length) busy = false; else segs[0].start = performance.now();
+}
+function orbitDim(on) { renderer.toneMappingExposure = on ? .55 : 1.05; }
+function next() { if (step < STEPS.length - 1) show(step + 1); }
+function back() { if (step > 0) show(step - 1, true); }
+STEPS.forEach((s, i) => { const b = document.createElement('button'); b.title = 'Step ' + (i + 1); b.onclick = e => { e.stopPropagation(); show(i, true); }; $('dots').appendChild(b); });
+addEventListener('click', e => { if (e.target.closest('a, #dots')) return; next(); });
+addEventListener('keydown', e => { if (['ArrowRight', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); next(); } if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) back(); });
+
+function frame(now) {
+  const t = (now - t0) / 1000;
+  // sea: the water and foam slide backwards, the ship rides the swell
+  waterNormal.offset.x = t * .05; foamTex.offset.x = -t * .14; oilTex.offset.x = -t * .05;
+  ship.position.y = Math.sin(t * .7) * .5; ship.rotation.z = Math.sin(t * .5) * .012; ship.rotation.x = Math.sin(t * .37) * .015;
+  if (oilStart !== null) { const k = (now - oilStart) / 1000;
+    oil.visible = drops.visible = true; oil.scale.x = Math.min(1, .004 + k * .035);
+    const p = dropGeo.attributes.position.array;
+    for (let i = 0; i < DROPS; i++) { const u = (i / DROPS + k * .9) % 1, wob = Math.sin(i * 12.9898) * .35;
+      p[i * 3] = OUT.x - u * 5 + wob * .4; p[i * 3 + 1] = Math.max(.3, OUT.y - u * u * (OUT.y + .2)) + wob * .15; p[i * 3 + 2] = OUT.z + side * (.4 + u * 2.2) + wob * .3; }
+    dropGeo.attributes.position.needsUpdate = true; }
+  // orbit: clouds drift, the beam and the ping pulse
+  clouds.rotation.y = t * .004; beam.material.opacity = .16 + .08 * Math.sin(t * 2.2); swath.material.opacity = .12 + .05 * Math.sin(t * 2.2);
+  const pulse = (t * .7) % 1; ping.scale.setScalar(.6 + pulse * 2.4); ping.material.opacity = .9 * (1 - pulse);
+  // the running camera move
+  if (segs.length) { const s = segs[0], k = Math.min(1, (now - s.start) / 1000 / s.dur);
+    if (s.fade !== undefined) $('fade').style.opacity = s.fade ? k : 1 - k;
+    else { const e = ease(k); cam.pos.lerpVectors(s.a.pos, s.b.pos, e); cam.look.lerpVectors(s.a.look, s.b.look, e); }
+    if (k >= 1) { segs.shift(); if (s.done) s.done(); if (segs.length) segs[0].start = now; else busy = false; } }
+  if (STEPS[step].scene === 'radar') drawRadar((now - drawRadar.t0) / 1000);
+  camera.up.copy(active === orbit ? UP : V(0, 1, 0));
+  camera.position.copy(cam.pos); camera.lookAt(cam.look);
+  renderer.render(active, camera);
+  requestAnimationFrame(frame);
+}
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); drawRadar.bg = null; }
+addEventListener('resize', resize); resize(); show(0, true); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

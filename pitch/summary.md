@@ -1,6 +1,7 @@
 # Second Look
 
-**Challenge 3 · Countering transnational crime and terrorism with space data**
+**Challenge 3 · Countering transnational crime and terrorism with space data**, with
+**Challenge 2 · Space-enabled crisis response and civil resilience**
 
 ## The decision
 

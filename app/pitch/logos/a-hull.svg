@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Second Look">
+  <!-- A hard square. A ship's hull seen from above, cut out of it in white, heading for the
+       corner; the slick it leaves is the one stroke of colour. The two brackets are the
+       second look: a frame put around the scene again. -->
+  <rect width="512" height="512" fill="#0a0a0c"/>
+  <!-- the slick: a heavy slash that breaks up towards the tail -->
+  <g fill="#ff2d75">
+    <polygon points="256,300 212,256 150,318 194,362"/>
+    <polygon points="178,378 134,334 96,372 140,416"/>
+    <polygon points="124,432 80,388 62,406 106,450"/>
+  </g>
+  <!-- the hull: a blunt stern, straight sides, a pointed bow -->
+  <polygon fill="#f4f1ea" points="226,330 182,286 314,154 408,104 358,198"/>
+  <!-- the wheelhouse, punched out -->
+  <polygon fill="#0a0a0c" points="236,296 216,276 250,242 270,262"/>
+  <!-- the frame of the second look: two opposite corners only -->
+  <g fill="none" stroke="#f4f1ea" stroke-width="26" stroke-linecap="square">
+    <polyline points="330,46 466,46 466,182"/>
+    <polyline points="182,466 46,466 46,330"/>
+  </g>
+</svg>

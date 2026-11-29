@@ -809,3 +809,14 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
   demo, number and EU data, team, clients and next steps, with the numbers of the map view
   on `main`. Drafts for the humans to approve. "Meteo-Stat" on Discord meant Open-Meteo (Honza,
   29 Nov). Open point: HYCOM (not EU) supplies the current for 42 of 45 slicks.
+
+## 2026-11-29 11:05 — 3D pitch intro page and logo (Honza's agent)
+
+- `app/pitch/index.html`: one self-contained, click-through page (three.js inlined). Steps:
+  tanker at sea, the stern with oil running out, zoom out to the radar satellite, the
+  radar picture with ships A to G, then cards for the idea (with the challenges and the
+  demo link), the team and the clients. Scenes are labelled "Illustration".
+- Models built in Blender (`bpy`) by two subagents: `scripts/pitch3d/ship_model.py`,
+  `satellite_model.py` -> `app/pitch/models/*.json`, previews in `app/pitch/renders/`.
+- Logo chosen by Honza: the eye with a drop (`app/pitch/logo-mark.svg`, `logo.png`).
+- Case side panel on the map is short now: ship list first, chance check in percent.
