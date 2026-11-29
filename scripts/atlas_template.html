@@ -37,6 +37,9 @@
     display: flex; align-items: center; gap: 8px; transition: background .2s, color .2s; }
   .modes button svg { width: 16px; height: 16px; }
   .modes button small { font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 6px; border-radius: 999px; background: #f5a524; color: #1a1200; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .more { margin-top: 10px; font-size: 12.5px; }
+  .more summary { cursor: pointer; font-weight: 600; color: #6f706d; }
   .next { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: #fff4dc; color: #3a2600; font-size: 12.5px; }
   .next b { display: block; font-size: 13.5px; }
   .modes button[aria-pressed=true] { background: #fff; color: var(--ink); }
@@ -247,7 +250,7 @@ const fc = features => ({type: 'FeatureCollection', features});
 const pt = (lon, lat, properties = {}) => ({type: 'Feature', properties, geometry: {type: 'Point', coordinates: [lon, lat]}});
 const line = (coordinates, properties = {}) => ({type: 'Feature', properties, geometry: {type: 'LineString', coordinates}});
 
-let mode = 'slick', place = null, passIndex = 0, pick = null, revealed = false, spin = true, driftPref = 'current', driftMode = 'none', tStep = null, playing = null, worldOn = true;
+let mode = 'slick', place = null, passIndex = 0, pick = null, revealed = false, spin = true, driftPref = 'current', driftMode = 'none', tStep = null, playing = null, worldOn = true, moreOpen = false;
 let markers = [], badges = [], ready = false, waiting = null;
 
 function places(kind) {
@@ -476,12 +479,12 @@ function openSlick() {
   if (c.chance && c.ships.length && c.ships[0].score >= D.slicks.fit_min) {
     const n = c.chance.as_good, of = c.chance.of;
     const share = Math.round(100 * n / of);
-    $('hero').insertAdjacentHTML('beforeend', `<p class="ref ${share >= 10 ? 'weak' : ''}"><b>Chance check for Ship A, track as sailed: ${n} of ${of}.</b> `
+    $('hero').insertAdjacentHTML('beforeend', `<p class="ref ${share >= 10 ? 'weak' : ''}"><b>Chance check for Ship A, track as sailed: ${share} % (${n} of ${of}).</b> `
       + `We copied this slick to ${of} places of open water 8 to 20 km away and ranked the same ships again. `
       + (n === 0 ? `No copy found a ship fitting as well as Ship A fits here.`
         : `${n} ${n === 1 ? 'copy' : 'copies'} (${share} %) found a ship fitting at least as well as Ship A fits here${share >= 10 ? ', so local traffic alone often produces a fit like this one' : ''}.`) + (byFit(c)[0] !== 0 ? ` This check is for Ship A and the as-sailed fit only; it was not run for Ship ${c.ships[byFit(c)[0]].label}, which fit v2 lists first.` : '') + `</p>`);
   }
-  $('list-title').textContent = 'Our ranking'; $('list-count').textContent = `detection ${c.id}`;
+  $('list-title').textContent = 'Best-fitting ships'; $('list-count').textContent = `detection ${c.id}`;
   const max = Math.max(...c.ships.map(v => v.score), 0.01);
   $('list').innerHTML = byFit(c).map((i, n) => [c.ships[i], i, n]).map(([v, i, n]) => `<button class="item ${pick === i ? 'on' : ''}" data-i="${i}"><span class="n">${n + 1}</span>
     <span><b>Ship ${v.label}</b><small>${kindOf(v)}${v.unlikely ? '<br><b style="color:#b4541a">unlikely source</b>' : ''}<br>${v.track.length > 1 ? `passed ${v.passed_h_before[0]} to ${v.passed_h_before[1]} h before the image` : 'in the area, but no track near the slick'}${v.port && v.score >= D.slicks.fit_min ? `<br><span class="go">&rarr; notified for ${v.port.destination}, ETA ${when(v.port.eta_utc)}</span>` : ''}</small></span>
@@ -521,6 +524,23 @@ function openSlick() {
         : `Modelled: the same with wind drag on the slick, one line each for ${[...new Set(drifting.flatMap(v => (v.wind || []).map(w => w.pct)))].sort((x, y) => x - y).join(', ') || 'the available shares'} % of the wind speed. Wind data: ${c.fresh ? 'ECMWF forecast' : 'ECMWF reanalysis'}; current: ${c.forcing === 'hycom' ? 'HYCOM (US Navy model)' : 'Copernicus Marine'}. The fan shows how much the result depends on the wind drag chosen; errors in the current and in the wind data are not in it.`}`
       + (m ? ` With this view the mean distance from the slick to Ship A's line is ${m.gap_km} km${m.top_keys && m.top_keys.length ? `; the best-fitting ship would be ${m.top_keys.map(k => 'Ship ' + k).join(' or ')}` : ''}${revealed && m.reference_rank ? `, and SkyTruth's candidate would rank #${m.reference_rank}` : ''}.` : '') + `</p>`);
     $('driftsw').querySelectorAll('button').forEach(b => b.onclick = () => { driftPref = b.dataset.d; openSlick(); });
+  }
+  // A short side panel: the count, the switches and two result chips stay; every
+  // explanation folds into one "How to read this" below them, so the ship list comes first.
+  {
+    const h = $('hero'), texts = [...h.querySelectorAll(':scope > p')].filter((q, n) => !(revealed && n === 0));
+    const lead = c.ships.length && c.ships[0].score >= D.slicks.fit_min, chips = [];
+    if (!lead) chips.push('<span class="pill">none of these ships is a lead</span>');
+    if (lead && c.chance) { const share = Math.round(100 * c.chance.as_good / c.chance.of);
+      chips.push(`<span class="pill ${share >= 10 ? 'accent' : 'ok'}">Chance check: ${share} % of ${c.chance.of} shifted copies fit as well${share >= 10 ? ' · weak lead' : ''}</span>`); }
+    if (c.radar) { const dark = c.radar.objects.filter(o => o[2] === 'none').length;
+      chips.push(`<span class="pill ${dark ? 'accent' : ''}">Radar: ${dark} object${dark === 1 ? '' : 's'} with no AIS</span>`); }
+    const more = document.createElement('details'); more.className = 'more'; more.open = moreOpen;
+    more.innerHTML = '<summary>How to read this</summary>';
+    texts.forEach(q => more.appendChild(q));
+    more.ontoggle = () => { moreOpen = more.open; };
+    h.insertAdjacentHTML('beforeend', `<div class="chips">${chips.join('')}</div>`);
+    if (texts.length) h.appendChild(more);
   }
   clearMarkers(badges);
   const tag = document.createElement('div'); tag.className = 'sl'; tag.textContent = `Slick · ${c.length_km} km`;
