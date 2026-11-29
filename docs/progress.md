@@ -807,5 +807,5 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
 
 - `pitch/deck-text.md` and `pitch/summary.md` now follow the order problem (coast guard),
   demo, number and EU data, team, clients and next steps, with the numbers of the map view
-  on `main`. Drafts for the humans to approve. Open point: "Meteo-Stat" on Discord; we use
-  no EUMETSAT data, and HYCOM (not EU) supplies the current for 42 of 45 slicks.
+  on `main`. Drafts for the humans to approve. "Meteo-Stat" on Discord meant Open-Meteo (Honza,
+  29 Nov). Open point: HYCOM (not EU) supplies the current for 42 of 45 slicks.
