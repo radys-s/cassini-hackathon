@@ -32,18 +32,21 @@ from pathlib import Path
 import bpy  # must come first: it makes bmesh and mathutils importable
 import bmesh
 from mathutils import Matrix, Vector, noise
+from mathutils.bvhtree import BVHTree
 # isort: on
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_JSON = ROOT / "app" / "pitch" / "models" / "satellite.json"
 OUT_PNG = ROOT / "app" / "pitch" / "renders" / "satellite.png"
 OUT_PNG_BELOW = ROOT / "app" / "pitch" / "renders" / "satellite-below.png"
-MAX_TRIS, MAX_BYTES = 45_000, 2_000_000
+MAX_TRIS, MAX_BYTES = 70_000, 3_500_000
 
 # Materials: sRGB colour, roughness, metalness, emissive (sRGB).
+# The per-vertex `col` (ambient occlusion x surface variation, see bake_colours) can only
+# darken, so foils, cells and tiles have a slightly brighter base than they appear on average.
 MATERIALS = {
-    "foil_gold": ((0.86, 0.63, 0.25), 0.32, 0.85, (0, 0, 0)),
-    "foil_silver": ((0.8, 0.81, 0.83), 0.28, 0.9, (0, 0, 0)),
+    "foil_gold": ((1.0, 0.78, 0.36), 0.32, 0.85, (0, 0, 0)),
+    "foil_silver": ((0.9, 0.91, 0.94), 0.28, 0.9, (0, 0, 0)),
     "tape": ((0.9, 0.9, 0.88), 0.45, 0.6, (0, 0, 0)),
     "bus_radiator": ((0.9, 0.91, 0.92), 0.5, 0.05, (0, 0, 0)),
     "louvre": ((0.85, 0.86, 0.88), 0.18, 0.95, (0, 0, 0)),
@@ -54,13 +57,13 @@ MATERIALS = {
     "dish": ((0.93, 0.93, 0.92), 0.5, 0.0, (0, 0, 0)),
     "structure": ((0.62, 0.64, 0.67), 0.35, 0.85, (0, 0, 0)),
     "cable": ((0.1, 0.1, 0.11), 0.7, 0.1, (0, 0, 0)),
-    "cell": ((0.04, 0.09, 0.3), 0.22, 0.5, (0.0, 0.01, 0.04)),
+    "cell": ((0.05, 0.1, 0.33), 0.22, 0.5, (0.0, 0.01, 0.04)),
     "busbar": ((0.82, 0.84, 0.87), 0.3, 0.9, (0, 0, 0)),
     "solar_frame": ((0.78, 0.8, 0.83), 0.3, 0.9, (0, 0, 0)),
     "panel_back": ((0.2, 0.21, 0.23), 0.7, 0.2, (0, 0, 0)),
     "hinge": ((0.12, 0.12, 0.13), 0.5, 0.6, (0, 0, 0)),
     "sar_panel": ((0.93, 0.93, 0.91), 0.6, 0.0, (0, 0, 0)),
-    "sar_tile": ((0.72, 0.74, 0.77), 0.4, 0.4, (0, 0, 0)),
+    "sar_tile": ((0.78, 0.8, 0.83), 0.4, 0.4, (0, 0, 0)),
     "sar_frame": ((0.22, 0.23, 0.25), 0.55, 0.4, (0, 0, 0)),
     "truss": ((0.5, 0.52, 0.55), 0.4, 0.8, (0, 0, 0)),
 }
@@ -96,6 +99,19 @@ def box(mat, center, size, rot=None):
 def slab(mat, x0, x1, y0, y1, z0, z1):
     """Box given by its min/max corners."""
     box(mat, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0))
+
+
+def solar_cell(x0, x1, y0, y1, z0, z1):
+    """Cell box whose top face is inset once, so the vertex colours can draw a dark edge."""
+    bm = BMS["cell"]
+    before = set(bm.faces)
+    slab("cell", x0, x1, y0, y1, z0, z1)
+    top = [f for f in bm.faces if f not in before and all(abs(v.co.z - z1) < 1e-6 for v in f.verts)]
+    bottom = [
+        f for f in bm.faces if f not in before and all(abs(v.co.z - z0) < 1e-6 for v in f.verts)
+    ]
+    bmesh.ops.delete(bm, geom=bottom, context="FACES_ONLY")  # sits inside the busbar sheet
+    bmesh.ops.inset_individual(bm, faces=top, thickness=0.016)
 
 
 def _basis(axis):
@@ -248,6 +264,9 @@ def fasteners(center, u, v, n, nu, nv, h=0.012, r=0.009, mat="structure"):
 # ---------------------------------------------------------------- MLI blankets
 SEAM = 0.012  # depth of the crease where two blankets meet
 CRINKLE = 0.014
+# (face, blanket u, blanket v) wrapped in silver foil; the faces the top three-quarter
+# view sees (+Z = 0, +X = 2, -Y = 5) stay mostly gold
+SILVER_BLANKETS = {(0, 0, 1), (1, 0, 0), (3, 1, 0), (4, 1, 1), (5, 1, 2)}
 
 
 def mli_face(origin, U, V, N, spacing, splits_u, splits_v, face_id):
@@ -265,7 +284,7 @@ def mli_face(origin, U, V, N, spacing, splits_u, splits_v, face_id):
         for bv in range(len(splits_v) - 1):
             u0, u1 = splits_u[bu], splits_u[bu + 1]
             v0, v1 = splits_v[bv], splits_v[bv + 1]
-            silver = (face_id * 7 + bu * 3 + bv * 5) % 5 == 0
+            silver = (face_id, bu, bv) in SILVER_BLANKETS
             bm = BMS["foil_silver" if silver else "foil_gold"]
             nu = max(2, round((u1 - u0) * Lu / spacing))
             nv = max(2, round((v1 - v0) * Lv / spacing))
@@ -835,7 +854,7 @@ def build_wing(s):
             for cy in range(ny):
                 xa = -PANEL_W / 2 + 0.05 + cx * cw + g / 2
                 ya = y0 + 0.05 + cy * ch + g / 2
-                slab("cell", xa, xa + cw - g, *ys(ya, ya + ch - g), z + 0.012, z + 0.03)
+                solar_cell(xa, xa + cw - g, *ys(ya, ya + ch - g), z + 0.012, z + 0.03)
         # frame, slightly larger than the substrate so no faces coincide
         fw = 0.045
         for sx in (-1, 1):
@@ -1140,13 +1159,249 @@ def build_antenna():
         )
 
 
+def build_extras():
+    """Thin antenna whips on the top face and a wire harness along the antenna truss."""
+    top = BZ
+    for x, y, lean in ((1.22, 0.45, 0.12), (-0.1, 0.02, -0.06), (0.38, -1.05, 0.1)):
+        cylinder("equipment", (x, y, top - 0.01), (x, y, top + 0.05), 0.022, seg=10)
+        tip = (x + lean, y + lean * 0.5, top + 0.95)
+        cylinder("structure", (x, y, top + 0.05), tip, 0.005, seg=6)
+        ball("structure", tip, 0.01, seg=6)
+    zl = ANT_TOP + 0.09 + 0.28  # upper longeron height (see build_antenna)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            y = sy * 0.255
+            sweep("cable", [(sx * 0.7, y, zl - 0.02), (sx * 5.5, y, zl - 0.02)], 0.007)
+            for k in range(7):  # cable clamps
+                xc = sx * (1.0 + k * 0.7)
+                cylinder(
+                    "hinge", (xc - 0.012, y, zl - 0.02), (xc + 0.012, y, zl - 0.02), 0.012, seg=6
+                )
+
+
+# ---------------------------------------------------------------- surface resolution
+# Max edge length of flat faces per material, so per-vertex AO has enough samples.
+SUBDIVIDE = {
+    "bus_radiator": 0.25,
+    "sar_panel": 0.25,
+    "sar_frame": 0.3,
+    "panel_back": 0.7,
+    "structure": 0.35,
+    "truss": 0.35,
+    "equipment": 0.3,
+    "panel": 0.3,
+    "solar_frame": 0.4,
+}
+
+
+def cull_hidden():
+    """Drop the backs of the SAR tiles: they sit inside the dark backplane."""
+    bm = BMS["sar_tile"]
+    zb = ANT_BOTTOM + 0.005
+    hidden = [f for f in bm.faces if all(abs(v.co.z - zb) < 1e-6 for v in f.verts)]
+    bmesh.ops.delete(bm, geom=hidden, context="FACES_ONLY")
+
+
+def subdivide_flat():
+    """Split long edges of flat faces until no edge is longer than the material limit."""
+    for name, limit in SUBDIVIDE.items():
+        bm = BMS[name]
+        for _ in range(6):
+            long_edges = [
+                e
+                for e in bm.edges
+                if e.calc_length() > limit and not any(f.smooth for f in e.link_faces)
+            ]
+            if not long_edges:
+                break
+            bmesh.ops.subdivide_edges(bm, edges=long_edges, cuts=1, use_grid_fill=True)
+
+
+# ---------------------------------------------------------------- baked vertex colours
+AO_RAYS, AO_DIST, AO_MIN = 20, 1.2, 0.4
+THRUSTERS = [
+    Vector((sx * (BX + 0.05), sy * (BY - 0.22), -BZ + 0.18)) for sx in (-1, 1) for sy in (-1, 1)
+]
+
+
+def _hemisphere(n):
+    """Fixed cosine-weighted directions (golden-angle spiral) around +Z."""
+    golden = math.pi * (3 - math.sqrt(5))
+    out = []
+    for k in range(n):
+        u = (k + 0.5) / n
+        r, a = math.sqrt(u), k * golden
+        out.append((r * math.cos(a), r * math.sin(a), math.sqrt(1 - u)))
+    return out
+
+
+def _hash(*vals):
+    """Deterministic pseudo-random number in [0, 1) from a few floats."""
+    h = 0.0
+    for i, v in enumerate(vals):
+        h += v * (12.9898 + 78.233 * i)
+    return (math.sin(h) * 43758.5453) % 1.0
+
+
+def _islands(me):
+    """Connected component id per vertex (each primitive is its own island)."""
+    parent = list(range(len(me.vertices)))
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    for poly in me.polygons:
+        vs = poly.vertices
+        ra = find(vs[0])
+        for v in vs[1:]:
+            rb = find(v)
+            if rb != ra:
+                parent[rb] = ra
+    return [find(i) for i in range(len(parent))]
+
+
+def _clamp(x, lo=0.0, hi=1.0):
+    return max(lo, min(hi, x))
+
+
+def surface_variation(name, p, rv, ri, ri2, edge, panel_r):
+    """Multiplicative sRGB tint (each channel 0..1) for one vertex of material `name`.
+
+    rv: random per vertex, ri/ri2: random per island (cell, tile, box), edge: True on the
+    rim of a solar cell, panel_r: random per SAR panel.
+    """
+    if name == "foil_gold":
+        blot = noise.noise(p * 1.7)
+        v = _clamp(0.8 + 0.44 * (rv - 0.5) + 0.07 * blot, 0.45)  # bright and dark facets
+        copper = _clamp(0.45 + 0.7 * noise.noise(p * 2.3 + Vector((7, 3, 1))) + 0.5 * (ri2 - 0.5))
+        copper = _clamp(copper + 0.5 * (_hash(p.x * 31, p.y * 17, p.z * 23) - 0.5))
+        return (v, v * (1 - 0.17 * copper), v * (1 - 0.38 * copper))
+    if name == "foil_silver":
+        v = _clamp(0.8 + 0.36 * (rv - 0.5) + 0.06 * noise.noise(p * 1.9), 0.45)
+        return (v * 0.95, v * 0.97, v)
+    if name == "tape":
+        return (0.9 + 0.1 * rv,) * 3
+    if name == "cell":
+        v = 0.9 + 0.1 * ri
+        t = (ri2 - 0.5) * 2
+        if t > 0:  # towards violet
+            c = (v, v * (1 - 0.16 * t), v)
+        else:  # towards teal
+            c = (v * (1 + 0.3 * t), v, v * (1 + 0.08 * t))
+        if edge:
+            c = tuple(x * 0.62 for x in c)
+        return c
+    if name == "sar_tile":
+        v = 0.88 + 0.07 * ri + 0.05 * panel_r
+        return (v, v, v * (0.98 + 0.02 * ri2))
+    if name in ("bus_radiator", "sar_panel", "dish"):
+        v = 0.95 + 0.05 * (0.5 + 0.5 * noise.noise(p * 2.5))
+        # exhaust staining: brownish haze near the thruster clusters
+        stain = max(_clamp(1 - (p - t).length / 1.1) ** 2 for t in THRUSTERS)
+        return (v * (1 - 0.22 * stain), v * (1 - 0.3 * stain), v * (1 - 0.42 * stain))
+    if name in ("panel_back", "equipment", "panel", "structure", "truss"):
+        v = 0.93 + 0.07 * ri
+        return (v, v, v)
+    return (1.0, 1.0, 1.0)
+
+
+def vertex_key(vi, poly):
+    """Export vertex identity. Smooth faces share vertices; flat faces share them only
+    with coplanar neighbours (same normal), so edges stay crisp while subdivided or
+    inset flat faces do not duplicate every vertex."""
+    if poly.use_smooth:
+        return vi
+    return (vi, *(round(c, 2) for c in poly.normal))
+
+
+def bake_colours(objs):
+    """Per export-vertex sRGB colour = ambient occlusion x surface variation.
+
+    AO: from each vertex, AO_RAYS cosine-weighted rays over the normal hemisphere are
+    cast against one BVH of the whole satellite; a hit at distance d occludes with
+    weight 1 - d / AO_DIST. The result is mapped to AO_MIN..1. Returns, per object,
+    a dict keyed like export_json (vertex index for smooth faces, (vertex, face) for
+    flat ones), and writes the same colours (linear) into a corner colour attribute
+    `col` so the Cycles preview shows exactly what the page shows.
+    """
+    verts, polys = [], []
+    for ob in objs:
+        off = len(verts)
+        verts.extend(v.co.copy() for v in ob.data.vertices)
+        polys.extend([off + i for i in p.vertices] for p in ob.data.polygons)
+    bvh = BVHTree.FromPolygons(verts, polys)
+    dirs = _hemisphere(AO_RAYS)
+
+    def ao(p, n):
+        _, u, w = _basis(n)
+        o = p + n * 0.003
+        occ = 0.0
+        for x, y, z in dirs:
+            hit = bvh.ray_cast(o, u * x + w * y + n * z, AO_DIST)
+            if hit[0] is not None:
+                occ += 1 - hit[3] / AO_DIST
+        return 1 - (1 - AO_MIN) * min(1.0, occ / len(dirs))
+
+    result = {}
+    for ob in objs:
+        me, name = ob.data, ob.name
+        isl = _islands(me)
+        # island bounding boxes (for the dark rim of solar cells)
+        bbox = {}
+        for v in me.vertices:
+            lo, hi = bbox.setdefault(isl[v.index], [v.co.copy(), v.co.copy()])
+            for a in range(3):
+                lo[a], hi[a] = min(lo[a], v.co[a]), max(hi[a], v.co[a])
+        cache, colours = {}, {}
+        attr = me.color_attributes.new("col", "FLOAT_COLOR", "CORNER")
+        for poly in me.polygons:
+            for li in poly.loop_indices:
+                vi = me.loops[li].vertex_index
+                key = vertex_key(vi, poly)
+                if key not in colours:
+                    v = me.vertices[vi]
+                    p = v.co
+                    n = (v.normal if poly.use_smooth else poly.normal).normalized()
+                    ck = (vi, tuple(round(c, 3) for c in n))
+                    if ck not in cache:
+                        cache[ck] = ao(p, n)
+                    lo, hi = bbox[isl[vi]]
+                    edge = (
+                        name == "cell"
+                        and min(p.x - lo.x, hi.x - p.x, p.y - lo.y, hi.y - p.y) < 0.004
+                    )
+                    c0 = (lo + hi) / 2
+                    ri = _hash(c0.x * 7.1, c0.y * 3.3, c0.z * 5.7)
+                    ri2 = _hash(c0.x * 2.9, c0.y * 8.3, c0.z * 1.7 + 4)
+                    rv = _hash(p.x * 13.1, p.y * 7.7, p.z * 9.3)
+                    panel_r = _hash(math.floor((p.x + ANT_LEN / 2) / 2.4), 3.0)
+                    var = surface_variation(name, p, rv, ri, ri2, edge, panel_r)
+                    colours[key] = tuple(round(_clamp(cache[ck] * c), 2) + 0.0 for c in var)
+                attr.data[li].color = (*[srgb_to_linear(c) for c in colours[key]], 1.0)
+        result[name] = colours
+    return result
+
+
 # ---------------------------------------------------------------- scene
 def make_material(name, spec, render_scale_metal=1.0):
     col, rough, metal, emis = spec
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes["Principled BSDF"]
-    bsdf.inputs["Base Color"].default_value = (*[srgb_to_linear(c) for c in col], 1)
+    # base colour x baked vertex colour `col`, as the page does
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    attr = nodes.new("ShaderNodeVertexColor")
+    attr.layer_name = "col"
+    mix = nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MULTIPLY"
+    mix.inputs["Factor"].default_value = 1.0
+    mix.inputs[6].default_value = (*[srgb_to_linear(c) for c in col], 1)  # A
+    links.new(attr.outputs["Color"], mix.inputs[7])  # B
+    links.new(mix.outputs[2], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = rough
     # Preview only: the render world is black, so pure metals would look nearly black.
     bsdf.inputs["Metallic"].default_value = metal * render_scale_metal
@@ -1177,23 +1432,24 @@ def b2t(v):
     return (v[0], v[2], -v[1])
 
 
-def export_json(objs):
+def export_json(objs, colours):
     deps = bpy.context.evaluated_depsgraph_get()
     parts = []
     for ob in objs:
         ev = ob.evaluated_get(deps)
-        me = ev.to_mesh()  # modifiers applied
+        me = ev.to_mesh()  # modifiers applied (there are none, so indices match ob.data)
         me.transform(ob.matrix_world)  # transforms applied
         me.calc_loop_triangles()
-        pos, idx, remap = [], [], {}
+        pos, idx, remap, cols = [], [], {}, []
+        vcol = colours[ob.name]
         for tri in me.loop_triangles:
             poly = me.polygons[tri.polygon_index]
             for vi in tri.vertices:
-                # smooth faces share vertices, flat faces get their own (crisp normals)
-                key = vi if poly.use_smooth else (vi, tri.polygon_index)
+                key = vertex_key(vi, poly)
                 if key not in remap:
                     remap[key] = len(remap)
                     pos.extend(round(c, 3) + 0.0 for c in b2t(me.vertices[vi].co))
+                    cols.extend(vcol[key])
                 idx.append(remap[key])
         ev.to_mesh_clear()
         col, rough, metal, emis = MATERIALS[ob.name]
@@ -1206,6 +1462,7 @@ def export_json(objs):
                 "emissive": list(emis),
                 "pos": pos,
                 "idx": idx,
+                "col": cols,
             }
         )
     antenna = [round(c, 3) + 0.0 for c in b2t((0.0, 0.0, TILE_FACE))]
@@ -1219,6 +1476,8 @@ def export_json(objs):
         nv = len(p["pos"]) // 3
         assert len(p["pos"]) % 3 == 0 and len(p["idx"]) % 3 == 0, p["name"]
         assert all(0 <= i < nv for i in p["idx"]), f"index out of range in {p['name']}"
+        assert len(p["col"]) == len(p["pos"]), f"col/pos length mismatch in {p['name']}"
+        assert all(0.0 <= c <= 1.0 for c in p["col"]), f"col out of 0..1 in {p['name']}"
     assert ntri <= MAX_TRIS, f"{ntri} triangles > {MAX_TRIS}"
     assert len(text) <= MAX_BYTES, f"{len(text)} bytes > {MAX_BYTES}"
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
@@ -1303,8 +1562,11 @@ def main():
     build_wing(1)
     build_wing(-1)
     build_antenna()
+    build_extras()
+    cull_hidden()
+    subdivide_flat()
     objs = build_objects()
-    export_json(objs)
+    export_json(objs, bake_colours(objs))
     if "--no-render" not in sys.argv:
         cam, target, sun = setup_render()
         # three-quarter view from above
