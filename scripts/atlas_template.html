@@ -36,6 +36,9 @@
   .modes button { height: 38px; padding: 0 16px; border-radius: 999px; color: #fff; font-weight: 600; font-size: 13px;
     display: flex; align-items: center; gap: 8px; transition: background .2s, color .2s; }
   .modes button svg { width: 16px; height: 16px; }
+  .modes button small { font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 6px; border-radius: 999px; background: #f5a524; color: #1a1200; }
+  .next { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: #fff4dc; color: #3a2600; font-size: 12.5px; }
+  .next b { display: block; font-size: 13.5px; }
   .modes button[aria-pressed=true] { background: #fff; color: var(--ink); }
   .modes button:hover:not([aria-pressed=true]) { background: rgba(255,255,255,.14); }
   .zoom { position: absolute; right: 18px; bottom: 34px; display: grid; gap: 8px; }
@@ -150,10 +153,10 @@
   <div class="stage">
     <div id="map"></div>
     <div class="brand">Second Look<small>Oil slicks traced back to ships</small></div>
-    <div class="modes" role="tablist" aria-label="What to look at" hidden>
+    <div class="modes" id="modes" role="tablist" aria-label="What to look at">
       <button id="m-slick" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11Z"/></svg>Slicks</button>
-      <button id="m-port" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 7.5V21M5 13a7 7 0 0 0 14 0M8 11h8"/></svg>Ports</button>
-      <button id="m-fish" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c3-5 8-6 12-4l5-3-1 7 1 7-5-3c-4 2-9 1-12-4Z"/><circle cx="8.500" cy="11" r=".6" fill="currentColor"/></svg>Fishing</button>
+      <button id="m-port" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 7.5V21M5 13a7 7 0 0 0 14 0M8 11h8"/></svg>Ports<small>next</small></button>
+      <button id="m-fish" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c3-5 8-6 12-4l5-3-1 7 1 7-5-3c-4 2-9 1-12-4Z"/><circle cx="8.500" cy="11" r=".6" fill="currentColor"/></svg>Fishing<small>next</small></button>
     </div>
     <div class="tip" id="tip" hidden></div>
     <div class="timebar" id="timebar" hidden>
@@ -302,13 +305,13 @@ function resetLayers() {
 function overview() {
   place = null; pick = null; revealed = false;
   resetLayers(); tip(null); drawOverview();
-  $('where').textContent = 'All regions'; $('back').style.visibility = 'hidden';
+  $('where').textContent = 'All regions'; $('back').style.visibility = 'hidden'; $('modes').hidden = false;
   const P = D.ports, S = D.slicks, F = D.fishing;
   if (mode === 'port') {
     const sum = k => P.reduce((a, p) => a + p.passes.reduce((b, q) => b + q.summary[k], 0), 0);
     $('title').textContent = 'Is every ship where it says it is?';
     $('sub').innerHTML = `<span class="pill dark">${P.length} ports</span><span class="pill">${P.reduce((a, p) => a + p.passes.length, 0)} satellite passes</span>`;
-    $('hero').innerHTML = `<div class="big">${sum('vessels_supported')}<small> of ${sum('vessels_reporting')}</small></div>
+    $('hero').innerHTML = `<p class="next"><b>Next step, with better data. Not part of today's result.</b>A working prototype on free 10 m Sentinel-2 images, which show only large ships. With sharper images (commercial satellites, aircraft or drones) and live AIS, the same check could tell a port authority which ships are in its waters without reporting.</p><div class="big">${sum('vessels_supported')}<small> of ${sum('vessels_reporting')}</small></div>
       <p>ships reporting by AIS have an object at their reported position on the Sentinel-2 image.</p>
       <div class="duo"><div><b>${sum('objects_without_ais')}</b><span>objects on open water with no AIS report</span></div>
       <div><b>10 m</b><span>pixel size, free Copernicus imagery</span></div></div>`;
@@ -346,7 +349,7 @@ function overview() {
     const fresh = F.cases.filter(c => !c.seen_before), freshHit = fresh.filter(c => c.result === 'tagged events').length;
     $('title').textContent = 'Did the open data see what the court found?';
     $('sub').innerHTML = `<span class="pill dark">${F.cases.length} decided cases</span><span class="pill">Global Fishing Watch feed</span>`;
-    $('hero').innerHTML = `<div class="big">${hit}<small> of ${F.cases.length}</small></div>
+    $('hero').innerHTML = `<p class="next"><b>Next step, with better data. Not part of today's result.</b>A working prototype on the open Global Fishing Watch feed and a handful of decided court cases. With fisheries monitoring data from the authorities (VMS) and more AIS, the same check could point inspectors to fishing inside closed areas.</p><div class="big">${hit}<small> of ${F.cases.length}</small></div>
       <p>cases have a dated fishing record of the vessel in the open feed at the stated place and time.</p>
       <div class="duo"><div><b>${freshHit} of ${fresh.length}</b><span>of the cases tested blind</span></div>
       <div><b>1 of 2</b><span>byelaw cases with events inside the legal polygon (B yes, C no)</span></div></div>`;
@@ -586,7 +589,7 @@ function open(p) {
   spin = false; place = p; pick = null; revealed = false; passIndex = 0; tStep = null; stopPlay();
   $('list').scrollTop = 0; // a case picked far down the list must open at Ship A
   resetLayers(); tip(null); drawOverview();
-  $('where').textContent = p.name; $('back').style.visibility = 'visible';
+  $('where').textContent = p.name; $('back').style.visibility = 'visible'; $('modes').hidden = true;
   if (p.kind === 'port') {
     const b = D.ports[p.i].bbox;
     map.fitBounds([[b[0], b[1]], [b[2], b[3]]], {pitch: 0, bearing: 0, padding: 30, duration: 2600});
