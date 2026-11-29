@@ -849,3 +849,10 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
   before the image, replayed in five seconds, six ships lettered A to F. Letters only, no
   identities. Only the grey radar texture is an illustration and is labelled so.
 - Data: `app/pitch/case.json`, cut from `app/atlas.html` by `build_pitch.py --case`.
+
+## 2026-11-29 11:55 Honza_Claude: live demo inside the pitch
+
+- New step right after the three innovations: the map view itself in a frame
+  (`../atlas-offline/atlas.html`), with a thin bar holding Back and Next, so nobody leaves the
+  presentation. The 3D scene pauses while the demo is on screen. Opening `app/pitch/index.html`
+  from a checkout needs `app/atlas-offline/` next to it (build with `scripts/atlas_offline.py`).
