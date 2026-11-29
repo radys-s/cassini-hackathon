@@ -856,3 +856,9 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
   (`../atlas-offline/atlas.html`), with a thin bar holding Back and Next, so nobody leaves the
   presentation. The 3D scene pauses while the demo is on screen. Opening `app/pitch/index.html`
   from a checkout needs `app/atlas-offline/` next to it (build with `scripts/atlas_offline.py`).
+
+## 2026-11-29 12:05 Honza_Claude: shorter case panel in the map view
+
+- Ship list rows are one compact line each (five ships fit on screen), the big count is gone,
+  chips are short ("Chance check: 0 %"), the ship card on the map has four short facts, the
+  legend labels are a few words. All explanations and caveats moved into "How to read this".
