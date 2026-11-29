@@ -752,3 +752,14 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
   leaves the ranking at 3 to 4 % wind. A one-case difference is inside noise.
 - Decision unchanged: the page score stays the sailed-track score. Changing it now would be
   tuning on the cases we report. This is a sensitivity result, not a new headline number.
+
+## Sun 29 Nov, 05:00: experimental drift-in-score, and the decision (Honza's agent)
+
+- `scripts/slick_drift_score.py` (asked by Samko, tuning on the reported cases allowed):
+  each ship's track carried by the current with 0 to 4 % wind drag, scored with the frozen
+  likelihood, combined three ways. On the 25 reviewed cases with the candidate in our AIS:
+  as sailed 20 first / 23 top three; average over the scenarios 21 / 23; each ship's best
+  scenario 20 / 23; one wind drag per slick 20 / 23. Single scenarios: 20, 21, 21, 21, 20.
+- No way of adding drift moves more than one case. Honza decided again: the score stays
+  frozen on the sailed track. The table is a sensitivity result, tuned on the reported
+  cases, and not a headline number. Output: data/slicks/drift-score.json (git-ignored).
