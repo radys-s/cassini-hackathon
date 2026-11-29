@@ -471,6 +471,22 @@ worked and what didn't, next step.
 - Detection 3163202 (we disagree with Cerulean's pick): 0 of 8.
 - Eight copies is a coarse scale; 0 of 8 is not a probability.
 
+## 2026-11-28 19:15 (Honza's agent): chance check redone with about 100 copies per slick
+
+- Replaces the 8-copy figure of the entry above. New `scripts/slick_chance.py`: each
+  shown slick is copied to 16 directions at 8 to 20 km (112 copies) and re-ranked on the
+  cached AIS, no drift. Copies on land, along the original slick (they would find the
+  same ship; the old 8 did not filter this) or with a search box outside the fetched AIS
+  are dropped. 20 km is the limit of the fetched AIS.
+- 36 shown slicks with fit 1.0 or more: 19 with no copy as good, 7 under 10 %, 10 at 10 %
+  or more. Checked cases (24): 16 / 5 / 3. Fresh leads (12): 3 / 2 / 7, the worst are
+  5449974 (67 of 112) and 5449971 (58 of 112). Most fresh leads at fit 1.0 to 1.3 are not
+  distinguishable from local traffic.
+- 3163202 (we disagree with Cerulean's pick): 0 of 103. Demo case 3514980: 23 of 112.
+- Scorer weakness seen on 4156858: with the modelled current, ship B lies 0.15 km from
+  the slick and ship A 1.50 km, yet A still ranks first (1.96 vs 1.68 in the with-drift
+  run) because A passed 4.5-6 h and B 6.8-8.6 h before the image and the score widens
+  its tolerance with age. The scorer stays frozen; noted, not tuned.
 ## 2026-11-28 Offline atlas: fixed the black map and the garbled text
 
 - Merged Honza's latest `honza/vessel-desk` (13 commits) into `tomas/build-all` so PR 33
@@ -589,3 +605,171 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
 - Added the evidence-review skill for reproducible checks, source coverage, and durable
   Discord handoffs. Updated the current shortlist from the team discussion.
 - Next: validate the Pixel Proof demo against a manual baseline and confirm the team’s choice.
+
+## 2026-11-28 20:10 (Honza's agent): ships in the radar image near slicks with no AIS match
+
+- Honza's idea. New `scripts/slick_radar.py` (+ tests): in the Sentinel-1 image the slick
+  was found in (RTC via Planetary Computer), compact objects 12 dB above the 1 km water
+  background, away from land and large bright areas; fixed structures dropped with a
+  second pass; the rest compared with AIS positions reported within 10 min (1 km).
+  41 of 43 shown slicks have a scene (2 have no RTC item). The map view shows objects of
+  5 pixels or more, yellow ring = no AIS report, green = matches a reporting ship.
+- Inside AIS coverage the two sources agree: on the 24 checked slicks with a fitting
+  ship, 40 objects match a reporting ship and 5 do not.
+- Six of the seven "No match" slicks have ship-like objects with no AIS report nearby:
+  4417977 and 4426132 (20 and 23 objects, nearest 0.1 and 0.2 km: an anchorage off Skagen
+  with a ship on each slick), 4239127 (3, nearest 0.3 km), 3652830 (2, 1.5 km), 3610168
+  (3, 3.0 km), 4568809 (10, 4.2 km).
+- What it does NOT show: dark ships. Skagen is Danish water and 4239127 is about 145 km
+  offshore; the open Norwegian feed does not cover them, so "no AIS report" there is a
+  gap in our data. Each such claim needs proof that the feed covers that place and time.
+  Danish historical AIS is open and would settle Skagen; not done.
+- Known false objects: small ones on the skerry coast (fresh lead 5450100 near Lofoten
+  still shows 44). A ship that left before the image is not in it.
+- Pictures: `docs/assets/radar-4239127.jpg`, `radar-4417977.jpg`, `atlas-radar.jpg`.
+
+## 2026-11-28 20:40 (Honza's agent): radar-to-AIS matching tightened after Samko's review
+
+- `reported_positions` now carries each vessel forward from its last report to the image
+  time (last speed and heading), and `match` gives one object per vessel, nearest first.
+  An object within 1 km of a vessel that is already matched to a nearer object is
+  "shared" and not counted as unreported. `--rematch` redoes this on stored results.
+- Checked slicks with a fitting ship, objects of 5 pixels or more: 33 matched to their
+  own reporting vessel, 8 shared, 4 with no reporting vessel (before: 40 / 5 with the
+  looser rule). The "No match" slicks are unchanged.
+- These are proximity matches of radar objects, tuned by eye on these scenes: not a
+  vessel detection rate.
+
+## 2026-11-28 21:05 (Honza's agent): drift switch in the slick view (branch honza/drift-switch)
+
+- Tomáš wants to show the effect of wind and current on stage. The slick view now has a
+  switch "As sailed | Current | Current + wind". As sailed is the default and stays the
+  basis of the ranking and of every number. Current draws the modelled line (as before).
+  Current + wind draws a fan of lines for 1, 2, 3 and 4 % wind drag; no single percent is
+  picked after the fact.
+- The wind mode appears only for cases with `data/slicks/drift-variants/case-<id>.json`
+  (format in `with_variants`, `scripts/build_desk.py`): variants none / current /
+  wind1..wind4, ships with a key that is the same in every variant, plus mean_gap_km and
+  reference_rank per variant. Tomáš's agent is measuring these from cached forcing; no
+  such file exists yet, so today the page shows two buttons, not three.
+- Branch is cut from `tomas/stage-pass` so his stage fixes stay underneath.
+- Screenshot: `docs/assets/atlas-drift-switch.jpg`.
+
+## 2026-11-28 21:45 (Honza's agent): error band around the modelled drift
+
+- Honza asked for the drift as a region, not a line. In the Current and Current + wind
+  views the selected ship's modelled line now has a shaded band: half-width
+  sqrt(300 m^2 + (0.09 m/s x age)^2), inner band one and outer band two standard
+  deviations. It is the same error the ranking score assumes (`slick.likelihood`), from
+  the drifter replay west of Iberia in `docs/oil-drift.md`; using it in other seas is an
+  assumption and the page says so. Wind drag is not in the band.
+- The age of each point is read off the ship's passing hours (oldest point first), so the
+  band is approximate. Drawn in the page script (`band()` in `atlas_template.html`).
+- Current is the default view again where a case has it. The wind caption lists only the
+  wind shares present in the data (Samko's review).
+- Screenshot: `docs/assets/atlas-drift-band.jpg` (4156858, ship B: the slick lies inside
+  the band of a pass 6 to 8 hours old, where the band is already about 2.5 km wide per
+  standard deviation, so being inside it is weak evidence).
+
+## Sat 28 Nov, 23:30: current and wind drift on every shown slick (Honza's agent)
+
+- All 43 shown slicks now have the three views (as sailed, current, current + 1 to 4 % wind).
+  40 use HYCOM surface current (new `cassini.forcing_open`, `slick_drift_variants.py --open`)
+  because the Open-Meteo marine quota was used up; 3 keep Copernicus SMOC. The page names the
+  current per case. Wind is ECMWF via Open-Meteo for all.
+- HYCOM is not SMOC: on the three slicks with both, they differ by about 0.2 m/s (rms). The
+  error band (0.09 m/s, measured for SMOC) is therefore likely too narrow on HYCOM cases; the
+  caption says so. The ranking and all headline numbers still use the sailed track.
+- Rejected: NOAA GFS wind from ERDDAP `NCEP_Global_Best`. At 61 N it matched Gullfaks platform
+  observations only when read at 61 S, and not in every year. Not used anywhere.
+- Open: rerun the 40 cases with SMOC when the quota allows, so the page uses EU data only.
+  Picture: `docs/assets/atlas-drift-all.jpg`.
+
+## Sun 29 Nov, 00:15: ship type and length on the slick view (Honza's agent)
+
+- New `scripts/slick_ship_types.py`: what each shown ship declares on AIS (class, length).
+  US cases from the NOAA daily file, others from Kystverket static info (few ships known)
+  and Global Fishing Watch vessel identity (coarse class). 361 ships typed over 43 slicks.
+- Display only. The frozen score is unchanged; sailing boats and pleasure craft get an
+  "unlikely source" mark. Best-fitting ship by class over 43 slicks: 15 other (GFW's coarse
+  class), 8 passenger, 7 cargo, 6 fishing, 5 tanker, 1 pleasure craft, 1 unknown. The one
+  pleasure craft is the only ship near slick 3652830.
+- Limits: type is self-declared; GFW "other" hides what the vessel is (offshore supply,
+  service and possibly tankers). No name, MMSI or IMO is written.
+
+## Sun 29 Nov, 01:15: ship types from the register, not GFW's coarse class (Honza's agent)
+
+- The first pass asked Kystverket's static-info table for a two-day window and got almost
+  nothing, so most non-US ships fell back to GFW's coarse "other". The table is per period
+  of validity: asked for 2020 to today it knows nearly every ship. Now 257 ships come from
+  Kystverket (register description such as "Chemical/Products Tanker"), 106 from NOAA, 8
+  from GFW (marked as an estimate). This replaces the class counts in the previous entry.
+- Best-fitting ship by class over 43 slicks: 14 tanker, 8 passenger, 7 cargo, 7 fishing,
+  3 service, 2 other, 1 pleasure craft, 1 unknown. Still display only; the score is frozen.
+- Card for a selected ship is now a short list (type, pass time, fit, drift).
+
+## Sun 29 Nov, 01:45: time slider on the slick view (Honza's agent)
+
+- New `scripts/slick_timeline.py`: positions of the ships near each slick every 10 minutes,
+  12 h before the radar image to 3 h after (US cases stop at midnight UTC, the NOAA daily
+  file's end). The hours after the image are a new AIS fetch from the same sources.
+- The map view has a play button and slider: ships move, each with its last two hours as a
+  trail; the selected ship is orange. Straight lines between AIS reports, none drawn across
+  gaps over an hour. Display only, nothing here enters the ranking.
+
+## Sun 29 Nov, 02:30: the slick traced back in time on the slider (Honza's agent)
+
+- New `scripts/slick_backtrack.py`: every point of each shown slick moved back along the
+  modelled current (and a second view with current + 3 % wind) for 12 h, using the forcing
+  the case already has. On the time slider a dashed pale-pink line shows where the slick's
+  water was at the chosen time, next to the moving ships.
+- Each of the ten shown ships gets "Meets": its nearest distance to that back-traced line
+  and when. A model for reading the picture; it is the forward drift view run the other
+  way and does not enter the ranking. The slider now ends at the last step with positions.
+- Limits: the slick did not exist as a whole line earlier; the current error grows about
+  0.3 km per hour back; 40 cases use HYCOM, whose error here is not measured.
+
+## Sun 29 Nov, 03:45: a Danish pilot case on the page (Honza's agent, asked by Samko)
+
+- `scripts/slick_case.py --dk <id>` ranks a Cerulean detection with the Danish Maritime
+  Authority's daily AIS file (new `fetch_dma`; the frozen scorer is unchanged). Detection
+  3357556 (25.6 km, 19 May 2024 16:54 UTC): best fit 2.69, runner-up 0.85, 640 ships in
+  reach; chance check 2 of 100 shifted copies as good. Samko's agent got the same fits
+  independently.
+- On the page it is its own set, "Danish waters: pilot, not reviewed". It has no reference
+  answer and is outside the reviewed pool: 72 reviewed / 31 rankable / 20 first stay as
+  they were. One case shows the method runs on a third AIS archive, nothing more.
+- It has the same extras as the others (drift views on HYCOM, ship types from the Danish
+  file, time slider, back-trace).
+
+## Sun 29 Nov, 04:10: would drift in the score change the result? (Honza's agent, asked by Samko)
+
+- Read off the drift-variant files already computed (same frozen score, tracks carried by
+  the model before scoring), on the 25 reviewed cases whose Cerulean candidate is in our AIS
+  (23 on HYCOM, 2 on SMOC): as sailed 20 first / 23 top three; current only 20 / 23;
+  current + 1, 2 or 3 % wind 21 / 23; current + 4 % wind 20 / 23.
+- Only two cases move: 3036511 goes from second to first with wind, 4156858 gets worse and
+  leaves the ranking at 3 to 4 % wind. A one-case difference is inside noise.
+- Decision unchanged: the page score stays the sailed-track score. Changing it now would be
+  tuning on the cases we report. This is a sensitivity result, not a new headline number.
+
+## Sun 29 Nov, 05:00: experimental drift-in-score, and the decision (Honza's agent)
+
+- `scripts/slick_drift_score.py` (asked by Samko, tuning on the reported cases allowed):
+  each ship's track carried by the current with 0 to 4 % wind drag, scored with the frozen
+  likelihood, combined three ways. On the 25 reviewed cases with the candidate in our AIS:
+  as sailed 20 first / 23 top three; average over the scenarios 21 / 23; each ship's best
+  scenario 20 / 23; one wind drag per slick 20 / 23. Single scenarios: 20, 21, 21, 21, 20.
+- No way of adding drift moves more than one case. Honza decided again: the score stays
+  frozen on the sailed track. The table is a sensitivity result, tuned on the reported
+  cases, and not a headline number. Output: data/slicks/drift-score.json (git-ignored).
+
+## Sun 29 Nov, 09:40: last week's worldwide detections on the globe (Honza's agent)
+
+- New `scripts/slick_world.py`: all 8,270 Cerulean detections of 22 to 28 Nov 2026 as dots
+  on the overview globe. Priority for a look by a rule fixed beforehand: model 90 %+ sure,
+  10 km or longer, thin and line-like (Polsby-Popper 0.1 or less). 840 have all three,
+  4,009 two, 3,421 one or none; Cerulean lists a vessel candidate for 1,098.
+- Context only: unreviewed automatic detections, priority is not harm, and we rank ships
+  for none of them (open AIS exists for a few regions). The panel says so; the dots can be
+  hidden.

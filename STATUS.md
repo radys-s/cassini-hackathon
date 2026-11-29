@@ -16,8 +16,11 @@
 ## State of `main` (2c02e56)
 - All open PRs merged on Sat evening (#16, #20, #22, #25, #26, #28, #29, #30, #32–#35).
   Fresh clone: 188 tests pass, ruff and format clean.
-- `honza/vessel-desk` is the only active branch, 2 commits ahead (Honza: chance check
-  with about 100 shifted copies per slick, the follow-up to muelsa's "more than 8 copies").
+- `honza/vessel-desk` is the only active branch, PR 37 to `main` (Honza): chance check
+  with about 100 shifted copies per slick (`scripts/slick_chance.py`), and ship-like
+  objects in the slick's own Sentinel-1 image with their AIS status
+  (`scripts/slick_radar.py`, 41 of 43 scenes). "No AIS report" means no report in the
+  open feed we use; off Skagen and far offshore that is a coverage gap, not a dark ship.
 - **Atlas:** 43 slick scenes, 17 with a modelled drift track, 12 fresh leads from a 7-day
   Cerulean scan. Historical replay: SkyTruth's top candidate ranked first in 20 of 31
   rankable cases (72 reviewed), top 3 in 23. This is agreement with SkyTruth, not proof.

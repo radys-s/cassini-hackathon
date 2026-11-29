@@ -91,6 +91,14 @@ Sentinel cheat sheet:
   credit Open-Meteo and "Generated using E.U. Copernicus Marine Service Information".
 - **Wind at 10 m:** ECMWF reanalysis through the Open-Meteo Archive API
   (`https://archive-api.open-meteo.com/v1/archive`, `cell_selection=sea`). No key. CC BY 4.0.
+- **Second current source, used where the Open-Meteo daily quota ran out**
+  (`cassini.forcing_open`, `scripts/slick_drift_variants.py --open`): HYCOM, the US Navy
+  global ocean model (GOFS 3.1 GLBy0.08 expt_93.0 to 4 Sep 2024, ESPC-D-V02 after), through
+  `https://ncss.hycom.org/thredds/ncss`. No key. US government work, public domain; credit
+  the HYCOM Consortium. Not EU data and a different model: on three slicks with both, it
+  differs from SMOC by about 0.2 m/s. Each case on the page names the current it used.
+  NOAA GFS wind from the ERDDAP dataset `NCEP_Global_Best` was tried and rejected (values
+  did not match platform observations).
 - **Coastline:** ESA WorldCover 2021 v200 (10 m, from Sentinel-1 and Sentinel-2) via the
   Microsoft Planetary Computer collection `esa-worldcover`. CC BY 4.0, credit
   "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021)".
@@ -141,6 +149,34 @@ Sentinel cheat sheet:
 - **Turów NDVI replay:** same-tile Sentinel-2 L2A scenes `S2B_33UVS_20210724_1_L2A`
   and `S2B_33UVS_20240721_0_L2A`. Red, near infrared and scene classification
   assets were used on a 10 m grid. [Replay evidence](ideas/border-triage.md#verified-historical-replay).
+
+## Worldwide slick detections of one week (`scripts/slick_world.py`)
+
+- SkyTruth Cerulean API, collection `public.slick_plus`, all detections of 22 to 28 Nov 2026
+  (8,270; read 29 Nov 2026 08:12 UTC) with bounding box, length, area, model confidence and
+  compactness. CC BY-SA 4.0, credit SkyTruth Cerulean; derived from Copernicus Sentinel-1.
+  Shown as unreviewed context dots only.
+
+## Danish AIS for the pilot slick case (`scripts/slick_case.py --dk`)
+
+- Danish Maritime Authority historical AIS, one ZIP per UTC day
+  (`http://aisdata.ais.dk.s3.eu-central-1.amazonaws.com/2024/aisdk-2024-05-19.zip`, kept in
+  the git-ignored `data/ais/`). Free to use with attribution to the Danish Maritime
+  Authority. Read by `cassini.slick.read_ais`; raw rows hold vessel identities and stay
+  local, the page shows letters only.
+
+## Ship type and length for the slick view (`scripts/slick_ship_types.py`)
+
+- **US cases:** `VesselType` and `Length` columns of the NOAA MarineCadastre daily AIS file
+  already used for the positions (public domain).
+- **Other cases:** Kystverket Kystdatahuset `ais/statinfo/for-mmsis-time` (NLOD, same as the
+  positions), asked for 2020 to today because the table has one row per period of validity;
+  it gives the register ship type, the AIS type code and the length. The few ships it does
+  not know come from Global Fishing Watch vessel identity (`/v3/vessels/search`, dataset
+  `public-global-vessel-identity:latest`; free token, non-commercial terms, attribution
+  required), whose class is partly a model estimate and is shown as such.
+- Type and length are self-declared by the crew and can be wrong. Only the class and the
+  length are written (`data/slicks/ship-types/`, git-ignored); no name, MMSI or IMO.
 
 ## Global Fishing Watch Events API (apparent-fishing events)
 
@@ -197,3 +233,4 @@ Sentinel cheat sheet:
   notifications, Norwegian Coastal Administration, NLOD licence): origin, destination, ETD,
   ETA and ship type per notified voyage. Used for the next port of call of ranked ships.
 
+- **Sentinel-1 RTC (radar backscatter, 10 m)** for `scripts/slick_radar.py`: Copernicus Sentinel data via Microsoft Planetary Computer (`sentinel-1-rtc`), free, full and open, attribution required.

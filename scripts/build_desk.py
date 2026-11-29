@@ -654,6 +654,12 @@ FISHING_PLACES = {
 LEAD_FIT = 1.0
 
 
+# Radar objects smaller than this are not shown: on 28 Nov the 2 to 4 pixel ones were
+# mostly skerries and sea clutter near the coast (86 in one Lofoten box). Chosen after
+# looking at the pictures; it also hides small boats.
+RADAR_MIN_PIXELS = 5
+
+
 def modelled_drift(case_id: int, fresh: bool) -> list[dict]:
     """Ships of the with-drift run of a case, if one exists: each track there is where a
     discharge from that ship would have drifted to by image time (wind and current,
@@ -677,31 +683,133 @@ def track_gap_km(a: list, b: list) -> float:
     ) / len(a)
 
 
-def with_drift(ships: list[dict], drifted: list[dict]) -> list[dict]:
-    """Attach the modelled track to the same ship of the displayed (no-drift) ranking.
+def pair_by_shape(ships: list[dict], others: list[dict], reach_km: float = 8.0) -> dict[int, int]:
+    """Index of each displayed ship -> index of the same ship in another run's list.
 
-    Ships carry no identity and their letters are local to each run, so the two runs are
-    paired by shape: a modelled track is its sailed track moved by a few kilometres. A
-    pair is accepted only if each is the other's nearest track, they lie within 8 km, and
-    the next-nearest track is at least 1.5 times farther. Otherwise no modelled track.
+    Ships carry no identity and their letters are local to each run, so runs are paired by
+    track shape. A pair is accepted only if each is the other's nearest track, they lie
+    within `reach_km`, and the next-nearest track is at least 1.5 times farther.
     """
-    usable = [d for d in drifted if len(d["track"]) > 1]
     gap = {
         (i, j): track_gap_km(d["track"], s["track"])
         for i, s in enumerate(ships)
         if len(s["track"]) > 1
-        for j, d in enumerate(usable)
+        for j, d in enumerate(others)
+        if len(d["track"]) > 1
     }
-    out = []
-    for i, s in enumerate(ships):
+    pairs = {}
+    for i in range(len(ships)):
         mine = sorted((g, j) for (a, j), g in gap.items() if a == i)
-        if not mine or mine[0][0] > 8 or (len(mine) > 1 and mine[1][0] < 1.5 * mine[0][0]):
-            out.append(s)
+        if not mine or mine[0][0] > reach_km:
+            continue
+        if len(mine) > 1 and mine[1][0] < 1.5 * mine[0][0]:
             continue
         j = mine[0][1]
         theirs = sorted((g, a) for (a, b), g in gap.items() if b == j)
-        clear = len(theirs) == 1 or theirs[1][0] >= 1.5 * theirs[0][0]
-        out.append({**s, "drift": usable[j]["track"]} if theirs[0][1] == i and clear else s)
+        if theirs[0][1] == i and (len(theirs) == 1 or theirs[1][0] >= 1.5 * theirs[0][0]):
+            pairs[i] = j
+    return pairs
+
+
+def with_drift(ships: list[dict], drifted: list[dict]) -> list[dict]:
+    """Attach the modelled (current only) track of another run to the same displayed ship:
+    a modelled track is its sailed track moved by a few kilometres."""
+    pairs = pair_by_shape(ships, drifted)
+    return [
+        {**s, "drift": drifted[pairs[i]]["track"]} if i in pairs else s for i, s in enumerate(ships)
+    ]
+
+
+WIND_VARIANTS = ("wind1", "wind2", "wind3", "wind4")  # 1 to 4 % of the 10 m wind
+
+
+def _span(values: list) -> str | None:
+    """'0.4' or '0.3 to 0.9' for the page."""
+    values = sorted(v for v in values if v is not None)
+    if not values:
+        return None
+    return f"{values[0]}" if values[0] == values[-1] else f"{values[0]} to {values[-1]}"
+
+
+def with_variants(case: dict) -> dict:
+    """Attach the drift variants of one case (data/slicks/drift-variants/case-<id>.json):
+    the same ships carried by the current alone and by the current plus 1 to 4 % wind.
+
+    The file's ships have a key that is the same in every variant. Its "none" variant is
+    the sailed track, so it is paired to the displayed ships by shape (the tracks are the
+    same, reach 0.5 km) and the other variants follow by key.
+    """
+    f = ROOT / "data" / "slicks" / "drift-variants" / f"case-{case['id']}.json"
+    if not f.exists():
+        return case
+    doc = json.loads(f.read_text(encoding="utf-8"))
+    variants = doc["variants"]
+    if "none" not in variants:
+        return case
+    base = variants["none"]["ships"]
+    # Type and length each ship declares on AIS (slick_ship_types.py), by the same key.
+    types = ROOT / "data" / "slicks" / "ship-types" / f"case-{case['id']}.json"
+    kinds = json.loads(types.read_text(encoding="utf-8"))["ships"] if types.exists() else {}
+    pairs = pair_by_shape(case["ships"], base, reach_km=0.5)
+    by_key = {
+        name: {s["key"]: s["track"] for s in v["ships"] if len(s["track"]) > 1}
+        for name, v in variants.items()
+    }
+    # The slick carried backwards in time and each ship's nearest approach to it
+    # (slick_backtrack.py); a model, for the time slider only.
+    traced = ROOT / "data" / "slicks" / "backtrack" / f"case-{case['id']}.json"
+    back = json.loads(traced.read_text(encoding="utf-8")) if traced.exists() else {}
+    ships, labels = [], {}
+    for i, s in enumerate(case["ships"]):
+        key = base[pairs[i]]["key"] if i in pairs else None
+        s = dict(s)
+        if key is not None and key in by_key.get("current", {}):
+            s["drift"] = by_key["current"][key]
+        fan = [
+            {"pct": int(name[4:]), "track": by_key[name][key]}
+            for name in WIND_VARIANTS
+            if key is not None and key in by_key.get(name, {})
+        ]
+        if fan:
+            s["wind"] = fan
+        if key is not None:
+            labels[key] = s["label"]
+            if key in back.get("meets", {}):
+                s["meet"] = back["meets"][key]
+        declared = kinds.get(key)
+        if declared:
+            s["kind"] = declared.get("label")
+            s["length_m"] = declared.get("length_m")
+            s["unlikely"] = bool(declared.get("unlikely"))
+        ships.append(s)
+    shown = {}
+    for mode, names in (("none", ("none",)), ("current", ("current",)), ("wind", WIND_VARIANTS)):
+        have = [variants[n] for n in names if n in variants]
+        gap = _span([v.get("mean_gap_km") for v in have])
+        if gap:
+            shown[mode] = {
+                "gap_km": gap,
+                "reference_rank": _span([v.get("reference_rank") for v in have]),
+                "top_keys": sorted({v["top_key"] for v in have if v.get("top_key")}),
+            }
+    # Which current and wind data the modelled lines used; the page names it.
+    forcing = "hycom" if "HYCOM" in doc.get("forcing", "") else "smoc"
+    out = {**case, "ships": ships, "variants": shown, "forcing": forcing}
+    # Ship positions every few minutes around the image time (slick_timeline.py), for the
+    # time slider. A keyed ship takes the letter of the displayed ship it was paired to.
+    if back.get("views"):
+        out["back"] = {"step_min": back["step_min"], "wind_pct": back["wind_pct"], **back["views"]}
+    timed = ROOT / "data" / "slicks" / "timeline" / f"case-{case['id']}.json"
+    if timed.exists():
+        t = json.loads(timed.read_text(encoding="utf-8"))
+        moving = [{"label": labels.get(s["key"]), "p": s["p"]} for s in t["ships"]]
+        if moving:
+            out["timeline"] = {
+                "step_min": t["step_min"],
+                "from_min": t["from_min"],
+                "after_h": t["after_h"],
+                "ships": moving,
+            }
     return out
 
 
@@ -795,7 +903,36 @@ def atlas(look: dict) -> dict | None:
     for c in fresh:
         for ship in c["ships"]:
             ship["is_source"] = False  # Cerulean's own guess is not shown as an answer
-    cases = fresh + [dict(c) for c in look["cases"]["cases"]]
+    # Detections in Danish waters ranked with the Danish AIS archive (slick_case.py --dk):
+    # a pilot outside the reviewed pool. Leads only, never counted in any score.
+    pilot, listing = [], ROOT / "data" / "slicks" / "dk-list.json"
+    for case_id in (
+        json.loads(listing.read_text(encoding="utf-8"))["ids"] if listing.exists() else []
+    ):
+        f = ROOT / "data" / "slicks" / f"dk-{case_id}-nodrift.json"
+        if not f.exists():
+            continue
+        r = json.loads(f.read_text(encoding="utf-8"))
+        if "scene" in r and r["scene"]["ships"] and r["likelihood_top"][0]["score"] >= LEAD_FIT:
+            pilot.append(
+                {
+                    "id": r["case"],
+                    "image_utc": r["image_utc"],
+                    "length_km": r["length_km"],
+                    "label": "not reviewed",
+                    "vessels": r["vessels_within_reach"],
+                    "named_in_ais": False,
+                    "rank": None,
+                    "fresh": True,  # shown the way fresh leads are: no reference, no score
+                    "region": "Danish waters",
+                    "top_score": r["likelihood_top"][0]["score"],
+                    **r["scene"],
+                }
+            )
+    for c in pilot:
+        for ship in c["ships"]:
+            ship["is_source"] = False
+    cases = fresh + pilot + [dict(c) for c in look["cases"]["cases"]]
     for c in cases:  # next port of call of the best-ranked ships (scripts/slick_ports.py)
         port_file = ROOT / "data" / "slicks" / f"ports-{c['id']}.json"
         if not port_file.exists():
@@ -806,18 +943,31 @@ def atlas(look: dict) -> dict | None:
         c["ships"] = [{**s, "port": by_label.get(s["label"])} for s in c["ships"]]
         stamp = datetime.fromtimestamp(port_file.stat().st_mtime, UTC)
         c["ports_checked"] = f"{stamp:%Y-%m-%d %H:%M}"  # when the register was read
-    for c in cases:  # chance check per slick: do shifted copies find as good a ship?
-        kind = "fresh" if c.get("fresh") else "case"
-        run = ROOT / "data" / "slicks" / f"{kind}-{c['id']}-nodrift.json"
-        if not run.exists():
-            continue
-        r = json.loads(run.read_text(encoding="utf-8"))
-        if r.get("controls") and r.get("likelihood_top"):
-            best = r["likelihood_top"][0]["score"]
-            c["chance"] = {
-                "as_good": sum(k["top"] >= best for k in r["controls"]),
-                "of": len(r["controls"]),
+    for c in cases:  # what the radar image itself shows (scripts/slick_radar.py)
+        run = ROOT / "data" / "slicks" / f"radar-{c['id']}.json"
+        if run.exists():
+            r = json.loads(run.read_text(encoding="utf-8"))
+            c["radar"] = {
+                "image_utc": r["image"]["datetime"][:16].replace("T", " "),
+                "other_pass": (r["fixed_checked_against"] or "")[:10],
+                "reporting": r["vessels_reporting"],
+                "objects": [
+                    [
+                        o["lon"],
+                        o["lat"],
+                        "fixed" if o["fixed"] else o["ais"],
+                        o["km_to_slick"],
+                    ]
+                    for o in r["objects"]
+                    if o["pixels"] >= RADAR_MIN_PIXELS
+                ],
             }
+    for c in cases:  # chance check per slick (scripts/slick_chance.py)
+        run = ROOT / "data" / "slicks" / f"chance-{c['id']}.json"
+        if run.exists():
+            r = json.loads(run.read_text(encoding="utf-8"))
+            if r["copies"]:
+                c["chance"] = {"as_good": r["as_good"], "of": r["copies"]}
     for c in cases:  # how sure SkyTruth itself is of its best candidate (score only)
         listed = ROOT / "data" / "slicks" / f"case-{c['id']}-sources.json"
         if c.get("fresh") or not listed.exists():
@@ -829,15 +979,28 @@ def atlas(look: dict) -> dict | None:
             c["ref_listed"] = len(rows)
     for c in cases:
         c["ships"] = with_drift(c["ships"], modelled_drift(c["id"], bool(c.get("fresh"))))
+    cases = [with_variants(c) for c in cases]
     slicks = {
         **look["cases"],
         "cases": cases,
         "drift_cases": sum(any("drift" in s for s in c["ships"]) for c in cases),
         "fresh": len(fresh),
+        "pilot": len(pilot),
         "fresh_scan": {k: scan[k] for k in ("scanned_utc", "days")} if scan else None,
         "fresh_scanned": len(scan["ids"]) if scan else 0,
         "fit_min": LEAD_FIT,
     }
+    # Every Cerulean detection worldwide in one week (scripts/slick_world.py): context on
+    # the globe. Unreviewed, and no ships are ranked for them.
+    world_file = ROOT / "data" / "slicks" / "world-week.json"
+    if world_file.exists():
+        world = json.loads(world_file.read_text(encoding="utf-8"))
+        slicks["world"] = {
+            **{k: world[k] for k in ("from", "to", "read_utc", "count", "tiers", "rule")},
+            "with_vessel_candidate": world["with_vessel_candidate"],
+            # lon, lat, tier (h/m/l), length km
+            "points": [[p[0], p[1], p[2][0], p[3]] for p in world["points"]],
+        }
     return {"built": look["built"], "ports": ports, "slicks": slicks, "fishing": fishing}
 
 

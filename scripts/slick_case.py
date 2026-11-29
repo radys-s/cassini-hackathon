@@ -152,6 +152,40 @@ def fetch_noaa(box: tuple, t_from: float, t_to: float, cache: Path) -> list[list
     return rows
 
 
+def fetch_dma(box: tuple, t_from: float, t_to: float, cache: Path) -> list[list]:
+    """The same rows as fetch_ais, from the Danish Maritime Authority's daily AIS files
+    (data/ais/aisdk-<date>.zip, one per UTC day; download lines in scripts/slick_leads.py).
+    Three more columns follow: "dk", then the ship type and length the ship broadcast."""
+    if cache.exists():
+        return json.loads(cache.read_text(encoding="utf-8"))
+    rows = []
+    day = datetime.fromtimestamp(t_from, UTC).date()
+    while day <= datetime.fromtimestamp(t_to, UTC).date():
+        source = ROOT / "data" / "ais" / f"aisdk-{day.isoformat()}.zip"
+        if not source.exists():
+            raise ValueError(f"Danish AIS file missing: {source.name}")
+        for mmsi, track in slick.read_ais(source, box, t_from, t_to).items():
+            for t, lat, lon, sog in zip(track["t"], track["lat"], track["lon"], track["sog"], strict=True):  # fmt: skip
+                stamp = datetime.fromtimestamp(float(t), UTC).strftime("%Y-%m-%dT%H:%M:%S")
+                speed = None if np.isnan(sog) else float(sog)
+                rows.append([mmsi, stamp, float(lon), float(lat), None, speed, "dk",
+                             track["ship_type"] or None, track["length_m"]])  # fmt: skip
+        day += timedelta(days=1)
+    cache.write_text(json.dumps(rows), encoding="utf-8")
+    return rows
+
+
+def listed_detection(case_id: int) -> dict | None:
+    """A detection's record from a Cerulean day listing already on disk
+    (data/slicks/cerulean-<date>.json, written by slick_survey.py)."""
+    for listing in sorted(OUT.glob("cerulean-2*.json")):
+        for feature in json.loads(listing.read_text(encoding="utf-8")):
+            item = feature.get("properties", feature)
+            if item.get("id") == case_id:
+                return item
+    return None
+
+
 def us_cases() -> list[dict]:
     """Analyst-labelled vessel slicks of 2023 in US waters whose image is at 13:00 UTC or
     later, so that one NOAA daily file covers the look-back."""
@@ -476,6 +510,23 @@ def main() -> None:
             print(result["case"], result["image_utc"][:16], f"{result['length_km']} km",
                   "ais", result["vessels_in_fetch"], "in reach", result["vessels_within_reach"],
                   "scene", "scene" in result, flush=True)  # fmt: skip
+        return
+    if "--dk" in sys.argv:  # chosen detections in Danish waters: leads, never scored
+        done = []
+        for case_id in [int(a) for a in sys.argv[1:] if a.isdigit()]:
+            item = listed_detection(case_id)
+            if item is None:
+                print(f"{case_id}: not in a Cerulean day listing on disk")
+                continue
+            result = run_case(item, lik, survey, False, fetch_dma, prefix="dk")
+            done.append(result["case"])
+            tops = result.get("likelihood_top") or []
+            print(result["case"], result["image_utc"][:16], f"{result['length_km']} km",
+                  "in reach", result["vessels_within_reach"], "scene", "scene" in result,
+                  "top fits", [t["score"] for t in tops[:2]], flush=True)  # fmt: skip
+        manifest = OUT / "dk-list.json"
+        ids = json.loads(manifest.read_text(encoding="utf-8"))["ids"] if manifest.exists() else []
+        manifest.write_text(json.dumps({"ids": sorted(set(ids) | set(done))}), encoding="utf-8")
         return
     wanted = {int(a) for a in sys.argv[1:] if a.isdigit()}
     items = [i for i in (us_cases() if us else cases()) if not wanted or i["id"] in wanted]
