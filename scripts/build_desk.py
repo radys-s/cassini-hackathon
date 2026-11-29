@@ -903,7 +903,36 @@ def atlas(look: dict) -> dict | None:
     for c in fresh:
         for ship in c["ships"]:
             ship["is_source"] = False  # Cerulean's own guess is not shown as an answer
-    cases = fresh + [dict(c) for c in look["cases"]["cases"]]
+    # Detections in Danish waters ranked with the Danish AIS archive (slick_case.py --dk):
+    # a pilot outside the reviewed pool. Leads only, never counted in any score.
+    pilot, listing = [], ROOT / "data" / "slicks" / "dk-list.json"
+    for case_id in (
+        json.loads(listing.read_text(encoding="utf-8"))["ids"] if listing.exists() else []
+    ):
+        f = ROOT / "data" / "slicks" / f"dk-{case_id}-nodrift.json"
+        if not f.exists():
+            continue
+        r = json.loads(f.read_text(encoding="utf-8"))
+        if "scene" in r and r["scene"]["ships"] and r["likelihood_top"][0]["score"] >= LEAD_FIT:
+            pilot.append(
+                {
+                    "id": r["case"],
+                    "image_utc": r["image_utc"],
+                    "length_km": r["length_km"],
+                    "label": "not reviewed",
+                    "vessels": r["vessels_within_reach"],
+                    "named_in_ais": False,
+                    "rank": None,
+                    "fresh": True,  # shown the way fresh leads are: no reference, no score
+                    "region": "Danish waters",
+                    "top_score": r["likelihood_top"][0]["score"],
+                    **r["scene"],
+                }
+            )
+    for c in pilot:
+        for ship in c["ships"]:
+            ship["is_source"] = False
+    cases = fresh + pilot + [dict(c) for c in look["cases"]["cases"]]
     for c in cases:  # next port of call of the best-ranked ships (scripts/slick_ports.py)
         port_file = ROOT / "data" / "slicks" / f"ports-{c['id']}.json"
         if not port_file.exists():
@@ -956,6 +985,7 @@ def atlas(look: dict) -> dict | None:
         "cases": cases,
         "drift_cases": sum(any("drift" in s for s in c["ships"]) for c in cases),
         "fresh": len(fresh),
+        "pilot": len(pilot),
         "fresh_scan": {k: scan[k] for k in ("scanned_utc", "days")} if scan else None,
         "fresh_scanned": len(scan["ids"]) if scan else 0,
         "fit_min": LEAD_FIT,

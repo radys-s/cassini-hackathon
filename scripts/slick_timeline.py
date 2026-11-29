@@ -109,9 +109,10 @@ def main() -> None:
         after_h = round((t_to - t_image) / 3600, 1)
         later = []
         try:
-            fetch = case.fetch_noaa if us else case.fetch_ais
+            danish = len(rows[0]) == 9
+            fetch = case.fetch_noaa if us else case.fetch_dma if danish else case.fetch_ais
             later = fetch(tuple(result["box"]), t_image, t_to, TARGET / f"after-{case_id}.json")
-        except (requests.RequestException, ValueError, SystemExit) as error:
+        except (requests.RequestException, ValueError, SystemExit, OSError) as error:
             print(f"{case_id}: nothing after the image ({type(error).__name__})", flush=True)
             after_h = 0.0
         tracks = case.to_tracks(rows + later)

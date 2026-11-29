@@ -258,7 +258,16 @@ def main() -> None:
         keys = {str(mmsi): chr(65 + i) for i, (mmsi, _score) in enumerate(ranked[:KEEP])}
         wanted = set(keys)
         us = len(rows[0]) == 6  # NOAA rows; Kystdatahuset rows have twelve columns
-        found = from_noaa(wanted, when) if us else from_kystverket(wanted)
+        if len(rows[0]) == 9:  # Danish rows carry the broadcast type and length
+            found = {}
+            for row in rows:
+                if str(row[0]) in wanted and str(row[0]) not in found and (row[7] or row[8]):
+                    info = described(kind_of_text(row[7]), row[8], "AIS static data (DMA)",
+                                     label=row[7] if kind_of_text(row[7]) else None)  # fmt: skip
+                    if info:
+                        found[str(row[0])] = info
+        else:
+            found = from_noaa(wanted, when) if us else from_kystverket(wanted)
         for mmsi in sorted(wanted - set(found)):
             info = from_gfw(mmsi, token) if token else None
             if info:

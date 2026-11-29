@@ -150,6 +150,14 @@ Sentinel cheat sheet:
   and `S2B_33UVS_20240721_0_L2A`. Red, near infrared and scene classification
   assets were used on a 10 m grid. [Replay evidence](ideas/border-triage.md#verified-historical-replay).
 
+## Danish AIS for the pilot slick case (`scripts/slick_case.py --dk`)
+
+- Danish Maritime Authority historical AIS, one ZIP per UTC day
+  (`http://aisdata.ais.dk.s3.eu-central-1.amazonaws.com/2024/aisdk-2024-05-19.zip`, kept in
+  the git-ignored `data/ais/`). Free to use with attribution to the Danish Maritime
+  Authority. Read by `cassini.slick.read_ais`; raw rows hold vessel identities and stay
+  local, the page shows letters only.
+
 ## Ship type and length for the slick view (`scripts/slick_ship_types.py`)
 
 - **US cases:** `VesselType` and `Length` columns of the NOAA MarineCadastre daily AIS file

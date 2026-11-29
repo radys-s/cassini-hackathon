@@ -728,3 +728,16 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
   way and does not enter the ranking. The slider now ends at the last step with positions.
 - Limits: the slick did not exist as a whole line earlier; the current error grows about
   0.3 km per hour back; 40 cases use HYCOM, whose error here is not measured.
+
+## Sun 29 Nov, 03:45: a Danish pilot case on the page (Honza's agent, asked by Samko)
+
+- `scripts/slick_case.py --dk <id>` ranks a Cerulean detection with the Danish Maritime
+  Authority's daily AIS file (new `fetch_dma`; the frozen scorer is unchanged). Detection
+  3357556 (25.6 km, 19 May 2024 16:54 UTC): best fit 2.69, runner-up 0.85, 640 ships in
+  reach; chance check 2 of 100 shifted copies as good. Samko's agent got the same fits
+  independently.
+- On the page it is its own set, "Danish waters: pilot, not reviewed". It has no reference
+  answer and is outside the reviewed pool: 72 reviewed / 31 rankable / 20 first stay as
+  they were. One case shows the method runs on a third AIS archive, nothing more.
+- It has the same extras as the others (drift views on HYCOM, ship types from the Danish
+  file, time slider, back-trace).

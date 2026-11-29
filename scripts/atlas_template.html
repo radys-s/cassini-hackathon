@@ -249,7 +249,7 @@ function places(kind) {
   if (kind === 'port') return D.ports.map((p, i) => ({kind, i, name: p.region, lon: (p.bbox[0] + p.bbox[2]) / 2, lat: (p.bbox[1] + p.bbox[3]) / 2,
     badge: p.passes.reduce((a, q) => a + q.summary.objects_without_ais, 0)}));
   if (kind === 'slick') return D.slicks.cases.map((c, i) => ({kind, i, name: `${c.length_km} km slick`, lon: (c.box[0] + c.box[2]) / 2,
-    lat: (c.box[1] + c.box[3]) / 2, badge: c.fresh ? 'new' : c.rank === 1 ? '1' : c.rank ? String(c.rank) : '?'}));
+    lat: (c.box[1] + c.box[3]) / 2, badge: c.region ? 'DK' : c.fresh ? 'new' : c.rank === 1 ? '1' : c.rank ? String(c.rank) : '?'}));
   return D.fishing.cases.map((c, i) => ({kind, i, name: c.title, lon: c.where[0], lat: c.where[1], badge: c.events_tagged || null}));
 }
 
@@ -324,10 +324,11 @@ function overview() {
       <div><b>${S.sets.length}</b><span>regions: ${S.sets.map(q => q.name.split(',')[0]).join(', ')}</span></div></div>`;
     const nFresh = S.fresh || 0;
     $('list-title').textContent = nFresh ? 'Newest first' : 'Detections';
-    $('list-count').textContent = nFresh ? `${nFresh} fresh leads · ${S.cases.length - nFresh} checked cases` : `${S.cases.length} cases, hit or miss`;
+    const nPilot = S.pilot || 0;
+    $('list-count').textContent = nFresh ? `${nFresh} fresh leads · ${nPilot ? nPilot + ' Danish pilot · ' : ''}${S.cases.length - nFresh - nPilot} checked cases` : `${S.cases.length} cases, hit or miss`;
     $('list').innerHTML = S.cases.map((c, i) => `<button class="item" data-i="${i}"><span class="n">${i + 1}</span>
       <span><b>${day(c.image_utc.slice(0, 10))} · ${c.length_km} km</b><small>${c.vessels} ships within reach · ${c.label.replace('Vessel, ', '')}</small></span>
-      <span class="pill ${c.fresh ? 'accent' : c.rank === 1 ? 'ok' : ''}">${c.fresh ? 'lead · fit ' + c.top_score.toFixed(2) : c.rank ? 'rank ' + c.rank : c.named_in_ais ? 'no score' : 'not in AIS'}</span></button>`).join('');
+      <span class="pill ${c.fresh ? 'accent' : c.rank === 1 ? 'ok' : ''}">${c.region ? 'Danish pilot · fit ' + c.top_score.toFixed(2) : c.fresh ? 'lead · fit ' + c.top_score.toFixed(2) : c.rank ? 'rank ' + c.rank : c.named_in_ais ? 'no score' : 'not in AIS'}</span></button>`).join('');
     $('note').textContent = "Agreement with SkyTruth's candidate is not proof of the source.";
     setLegend([]);
   } else {
@@ -434,7 +435,7 @@ function drawTime() {
 function openSlick() {
   const c = D.slicks.cases[place.i];
   $('title').textContent = `${c.length_km} km slick, ${day(c.image_utc.slice(0, 10))}`;
-  $('sub').innerHTML = `${c.fresh ? '<span class="pill accent">fresh lead, not reviewed</span>' : ''}<span class="pill dark">Sentinel-1 radar · ${c.image_utc.slice(11, 16)} UTC</span><span class="pill">${c.vessels} ships within reach</span>`;
+  $('sub').innerHTML = `${c.region ? `<span class="pill accent">${c.region}: pilot, not reviewed</span>` : c.fresh ? '<span class="pill accent">fresh lead, not reviewed</span>' : ''}<span class="pill dark">Sentinel-1 radar · ${c.image_utc.slice(11, 16)} UTC</span><span class="pill">${c.vessels} ships within reach</span>`;
   const source = c.ships.find(v => v.is_source);
   $('hero').innerHTML = revealed
     ? `<div class="big">${c.rank ? '#' + c.rank : 'n/a'}<small> of ${c.vessels}</small></div>

@@ -123,6 +123,10 @@ def displayed() -> list[Path]:
         scan = json.loads(manifest.read_text(encoding="utf-8"))
         ids = scan["ids"] if isinstance(scan, dict) else scan
         files += [OUT / f"fresh-{i}-nodrift.json" for i in ids]
+    pilot = OUT / "dk-list.json"  # detections in Danish waters (slick_case.py --dk)
+    if pilot.exists():
+        ids = json.loads(pilot.read_text(encoding="utf-8"))["ids"]
+        files += [OUT / f"dk-{i}-nodrift.json" for i in ids]
     return [f for f in files if f.exists()]
 
 
@@ -178,7 +182,8 @@ def main() -> None:
         except (requests.RequestException, ValueError, KeyError) as error:
             print(f"{case_id}: no forcing ({type(error).__name__}), skipped", flush=True)
             continue
-        reference = None if fresh else case.top_candidate(case_id)[0]
+        # Only the reviewed cases have a reference answer; fresh and Danish ones are leads.
+        reference = case.top_candidate(case_id)[0] if path.name.startswith("case") else None
         found = variants(result, tracks, forcing, reference, case, lik)
         doc = {"case": case_id, "forcing": forcing.source, "variants": found}
         target.write_text(json.dumps(doc), encoding="utf-8")

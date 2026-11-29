@@ -258,6 +258,10 @@ def displayed() -> list[Path]:
         scan = json.loads(manifest.read_text(encoding="utf-8"))
         ids = scan["ids"] if isinstance(scan, dict) else scan
         files += [OUT / f"fresh-{i}-nodrift.json" for i in ids]
+    pilot = OUT / "dk-list.json"  # detections in Danish waters (slick_case.py --dk)
+    if pilot.exists():
+        ids = json.loads(pilot.read_text(encoding="utf-8"))["ids"]
+        files += [OUT / f"dk-{i}-nodrift.json" for i in ids]
     return [f for f in files if f.exists()]
 
 
