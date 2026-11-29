@@ -871,3 +871,14 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
   is invented, the fit numbers come from a simple formula, and the page says "SIMULATED, not
   real data" on the marker, the list row, the title, the panel and the slick label. It is added
   after all counts, so it is in no number. In the pitch it must be introduced as simulated.
+
+## 2026-11-29 Sun afternoon Tomáš_Claude: public release and wrap-up
+
+- Repo made public by Tomáš. Full git history scanned for keys, tokens and private keys:
+  none found. Ships appear as letters only; no AIS cache is committed.
+- README rewritten for outside readers (problem, method, results with limits, how to run,
+  credits). Code licence: PolyForm Noncommercial 1.0.0 (commercial use needs permission),
+  replacing a short-lived MIT file. GitHub Pages serves `main`; the live map view and the
+  method page load in headless Chromium with no JS errors and no failed requests.
+- Merged the offline-atlas guard test (PR 41); closed the stale Saturday handoff (PR 38),
+  superseded by this STATUS. `main`: 225 tests pass, ruff clean.
