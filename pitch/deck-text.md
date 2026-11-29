@@ -112,7 +112,7 @@ Data honesty, for Q&A:
 On slide, over the map:
 
 > **Jan Herza**: AI agentic engineer, data analyst
-> **Tomas Radek**: software developer
+> **Filip Findorak**: software developer
 > **Samuel Sandor**: geospatial data, project management, marketing
 
 Notes (about 30 words):
