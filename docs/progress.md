@@ -802,3 +802,10 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
   "next" and opening with a banner: a working prototype on today's open data, what better
   data would make of it, and that it is not part of today's result. Tabs hide while a case
   is open (the time bar sits there).
+
+## 2026-11-29 09:50 — pitch text rewritten to Samuel's structure (Honza's agent)
+
+- `pitch/deck-text.md` and `pitch/summary.md` now follow the order problem (coast guard),
+  demo, number and EU data, team, clients and next steps, with the numbers of the map view
+  on `main`. Drafts for the humans to approve. Open point: "Meteo-Stat" on Discord; we use
+  no EUMETSAT data, and HYCOM (not EU) supplies the current for 42 of 45 slicks.
