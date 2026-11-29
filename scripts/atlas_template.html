@@ -438,10 +438,14 @@ function drawTime() {
     if (now && path.length > 1) trails.push(line(path, {kind}));
   }
   map.getSource('moving').setData(fc(dots)); map.getSource('trail').setData(fc(trails));
+  // the simulated case also knows how its slick grew: show it as it was at the chosen time
+  if (c.growth) { const a = c.growth[Math.floor(tStep)] || [], b = c.growth[Math.min(c.growth.length - 1, Math.floor(tStep) + 1)] || [], f = tStep - Math.floor(tStep);
+    const now = a.length === b.length ? a.map((q, i) => [q[0] + (b[i][0] - q[0]) * f, q[1] + (b[i][1] - q[1]) * f]) : a;
+    map.getSource('slick').setData(fc(now.length > 1 ? [line(now)] : [])); }
   const min = Math.round(Math.abs(tStep - image) * T.step_min), span = `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`;
   $('t-range').max = last; $('t-range').value = tStep;
   $('t-label').textContent = min === 0 ? 'Radar image taken' : tStep < image ? `${span} before the image` : `${span} after the image`;
-  $('t-note').textContent = `AIS positions, straight lines between reports · ${-T.from_min / 60} h before to ${Math.round((last - image) * T.step_min / 6) / 10} h after`;
+  $('t-note').textContent = c.simulated ? 'Simulated: play to watch the ship discharge and the slick drift' : `AIS positions, straight lines between reports · ${-T.from_min / 60} h before to ${Math.round((last - image) * T.step_min / 6) / 10} h after`;
   $('timebar').hidden = false;
 }
 function openSlick() {

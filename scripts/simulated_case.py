@@ -171,6 +171,25 @@ def simulated_case() -> dict:
     timeline = [
         {"label": s["label"], "p": [lonlat(at(s["_ship"], k / 6)) for k in steps]} for s in out
     ]
+    # The slick as it grows and drifts, one line per timeline step: the water released so far,
+    # carried from its release to that moment. At the image time it is the slick above.
+    releases = [DISCHARGE[0] + (DISCHARGE[1] - DISCHARGE[0]) * i / 40 for i in range(41)]
+    growth = []
+    for k in steps:
+        hour = k / 6
+        line = []
+        for i, released in enumerate(releases):
+            if released > hour:
+                break
+            age = hour - released
+            x, y = carried(*at(ship_a, released), age, TRUE_WIND_SHARE)
+            ragged = min(1.0, age / 3.0)
+            line.append(
+                lonlat(
+                    (x + 0.15 * math.sin(i * 0.9) * ragged, y + 0.12 * math.cos(i * 0.6) * ragged)
+                )
+            )
+        growth.append(line if len(line) > 1 else [])
     xs = [p[0] for p in slick]
     ys = [p[1] for p in slick]
     box = [*lonlat((min(xs) - 14, min(ys) - 12)), *lonlat((max(xs) + 8, max(ys) + 10))]
@@ -201,6 +220,7 @@ def simulated_case() -> dict:
         "forcing": "simulated",
         "fit2_drift": True,
         "timeline": {"step_min": 10, "from_min": -720, "after_h": 3.0, "ships": timeline},
+        "growth": growth,
     }
 
 
