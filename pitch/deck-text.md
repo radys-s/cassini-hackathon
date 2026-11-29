@@ -60,7 +60,7 @@ On slide:
 > **8** under 10 % · **11** at 10 % or more: the weak leads we tell the officer about.
 >
 > **EU space data:** Copernicus Sentinel-1 radar (the slicks) · Copernicus Sentinel-2
-> (ships in port) · Copernicus Marine currents · ERA5 and ECMWF wind
+> (ships in port) · Copernicus Marine currents · ERA5 and ECMWF wind via Open-Meteo
 
 Small line: "Agreement with another system, not accuracy: nobody has verified who
 discharged. Slick detections: SkyTruth Cerulean. Ship positions: open AIS from Norway
@@ -80,8 +80,10 @@ Data honesty, for Q&A:
   HYCOM currents" if asked which model.
 - Wind is ERA5 (Copernicus Climate Change Service) for past cases and the ECMWF forecast
   for last week's, both read through Open-Meteo.
-- Samuel wrote "Meteo-Stat". We use no EUMETSAT data. If that was meant, it is a next
-  step, not something to put on the slide. **TO FILL: confirm what was meant.**
+- "Meteo-Stat" on Discord meant Open-Meteo. It is the open API we read the wind (and, for
+  3 cases, the Copernicus Marine current) through, not a data producer: the data behind it
+  are ERA5 from the Copernicus Climate Change Service and the ECMWF forecast. On a slide,
+  name the Copernicus and ECMWF data and credit Open-Meteo as the access route.
 - AIS is not space data.
 
 ## 4. The team (15 s, demo stays on screen)
