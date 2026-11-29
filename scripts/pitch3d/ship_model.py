@@ -31,8 +31,7 @@ from pathlib import Path
 # isort: off
 import bpy
 import bmesh
-from mathutils import Euler, Matrix, Vector, noise
-from mathutils.bvhtree import BVHTree
+from mathutils import Euler, Matrix, Vector
 import itertools
 
 # isort: on
@@ -44,15 +43,13 @@ OUT_PNG_CLOSE = ROOT / "app" / "pitch" / "renders" / "ship-close.png"
 
 # name: (sRGB colour, roughness, metalness, emissive sRGB). One exported part each.
 MATERIALS = {
-    # hull and deck base colours are the brightest (cleanest) tone; the baked vertex
-    # colours only ever darken or tint them, so the average lands a little lower
-    "hull_lower": ((0.54, 0.11, 0.08), 0.8, 0.1, (0, 0, 0)),
-    "boot_top": ((0.12, 0.12, 0.13), 0.7, 0.2, (0, 0, 0)),
-    "hull_upper": ((0.08, 0.105, 0.165), 0.6, 0.2, (0, 0, 0)),
+    "hull_lower": ((0.45, 0.08, 0.07), 0.8, 0.1, (0, 0, 0)),
+    "boot_top": ((0.11, 0.11, 0.12), 0.7, 0.2, (0, 0, 0)),
+    "hull_upper": ((0.06, 0.08, 0.13), 0.6, 0.2, (0, 0, 0)),
     "hull_seam": ((0.035, 0.045, 0.075), 0.7, 0.2, (0, 0, 0)),
     "rust": ((0.32, 0.14, 0.07), 0.9, 0.1, (0, 0, 0)),
     "draft_marks": ((0.90, 0.90, 0.86), 0.6, 0.0, (0, 0, 0)),
-    "deck": ((0.56, 0.21, 0.14), 0.85, 0.1, (0, 0, 0)),
+    "deck": ((0.50, 0.18, 0.12), 0.85, 0.1, (0, 0, 0)),
     "deck_marking": ((0.95, 0.78, 0.10), 0.7, 0.0, (0, 0, 0)),
     "superstructure": ((0.92, 0.92, 0.90), 0.6, 0.05, (0, 0, 0)),
     "window_frame": ((0.55, 0.58, 0.60), 0.5, 0.3, (0, 0, 0)),
@@ -85,14 +82,7 @@ TIERS = [
 ]
 RADAR_PIVOT = Vector((-70.0, 0.0, 31.75))  # Blender coordinates (z up, port = +y)
 LIGHTS = []  # (Blender position, rgb), filled while building
-SCUPPERS = []  # (x, side) of each deck-edge scupper, used by the grime streaks
 RNG = random.Random(7)
-
-# Large faces of these materials are cut into a grid with at most this edge length
-# (metres) so the baked per-vertex shading has enough resolution.
-TESSELLATE = {"superstructure": 2.0, "deck": 2.6, "hull_upper": 2.6, "funnel_band": 2.0}
-AO_RAYS = 20
-AO_DIST = 6.0
 
 
 def srgb_to_linear(c):
@@ -333,8 +323,7 @@ def on_hull(x, z, side, out=0.05):
 
 
 def build_hull():
-    # about 1.2 m between stations so the baked vertex shading has resolution
-    xs = [-90 + 180 * (i / 150) for i in range(151)]
+    xs = [-90 + 180 * (i / 80) for i in range(81)]
     # extra stations packed at both ends, where curvature is highest
     xs = sorted(set([round(x, 3) for x in xs] + [-89.6, -89.2, -88.6, -87.8, 88.6, 89.2, 89.6]))
     zs = [
@@ -364,23 +353,16 @@ def build_hull():
         -5.9,
         -5.98,
     ]
-    # Ring around a station: starboard side top to keel, port side back up, then
-    # ND - 1 deck points across the beam (port to starboard) so the deck is not one
-    # 30 m wide strip per station. Entries are (z, y factor, is_deck).
-    nd = 14
-    ring = [(z, -1, False) for z in zs] + [(KEEL_Z, 0, False)]
-    ring += [(z, 1, False) for z in reversed(zs)]
-    n_hull = len(ring)
-    ring += [(DECK_Z, 1 - 2 * i / nd, True) for i in range(1, nd)]
+    ring = [(z, -1) for z in zs] + [(KEEL_Z, 0)] + [(z, 1) for z in reversed(zs)]
     n = len(ring)
     verts, grid, widths = [], [], []
     for xs_i in xs:
         s = (xs_i + 90) / 180.0
         row, wrow = [], []
-        for z, side, is_deck in ring:
+        for z, side in ring:
             x0, x1 = max(stern_x(z), -90.0), stem_x(z)
             x = x0 + s * (x1 - x0)
-            w = half_width(x, z) if (side or is_deck) else 0.0
+            w = half_width(x, z) if side else 0.0
             row.append(len(verts))
             verts.append(Vector((x, side * w, z)))
             wrow.append(w)
@@ -401,7 +383,7 @@ def build_hull():
             if len(f2) < 3:
                 continue
             zc = sum(verts[v].z for v in f2) / len(f2)
-            if j >= n_hull - 1:  # faces between the deck points (and the wrap-around)
+            if k == 0:
                 m = "deck"
             elif zc < -0.6:
                 m = "hull_lower"
@@ -483,7 +465,6 @@ def build_hull_details():
         # scuppers at the deck edge and rust streaks running down from them
         for x in range(-56, 44, 8):
             xr = x + RNG.uniform(-2, 2)
-            SCUPPERS.append((xr, side))
             box("dark_steel", (xr, side * 15.04, 9.55), (0.35, 0.06, 0.18))
             ln = RNG.uniform(1.2, 3.6)
             box("rust", (xr, side * 15.05, 9.45 - ln / 2), (RNG.uniform(0.12, 0.3), 0.04, ln))
@@ -1168,21 +1149,12 @@ def build_accommodation():
 
 # ---------------------------------------------------------------- build objects
 def make_materials():
-    """Preview materials: base colour multiplied by the baked "col" attribute, which
-    is what the page does with the exported per-vertex colours."""
     mats = {}
     for name, (col, rough, metal, emi) in MATERIALS.items():
         m = bpy.data.materials.new(name)
         m.use_nodes = True
-        nt = m.node_tree
-        p = nt.nodes["Principled BSDF"]
-        attr = nt.nodes.new("ShaderNodeVertexColor")
-        attr.layer_name = "col"
-        mul = nt.nodes.new("ShaderNodeVectorMath")
-        mul.operation = "MULTIPLY"
-        mul.inputs[1].default_value = [srgb_to_linear(c) for c in col]
-        nt.links.new(attr.outputs["Color"], mul.inputs[0])
-        nt.links.new(mul.outputs["Vector"], p.inputs["Base Color"])
+        p = m.node_tree.nodes["Principled BSDF"]
+        p.inputs["Base Color"].default_value = (*[srgb_to_linear(c) for c in col], 1)
         p.inputs["Roughness"].default_value = rough
         p.inputs["Metallic"].default_value = metal
         if any(emi):
@@ -1192,253 +1164,18 @@ def make_materials():
     return mats
 
 
-def tessellate(acc, max_len):
-    """Cut every quad whose edges exceed max_len into a bilinear grid. Edge points are
-    cached per (edge, cut count) so neighbouring quads that cut a shared edge the same
-    way share its vertices (no cracks on smooth surfaces)."""
-    v = acc["v"]
-    cache = {}
-
-    def add(p):
-        v.append(tuple(p))
-        return len(v) - 1
-
-    def edge_pts(a, b, n):
-        if (a, b, n) in cache:
-            return cache[(a, b, n)]
-        if (b, a, n) in cache:
-            return cache[(b, a, n)][::-1]
-        pa, pb = Vector(v[a]), Vector(v[b])
-        pts = [a] + [add(pa.lerp(pb, i / n)) for i in range(1, n)] + [b]
-        cache[(a, b, n)] = pts
-        return pts
-
-    def ln(i, j):
-        return (Vector(v[i]) - Vector(v[j])).length
-
-    out = []
-    for f in acc["f"]:
-        if len(f) != 4:
-            out.append(f)
-            continue
-        a, b, c, d = f
-        nu = max(1, math.ceil(max(ln(a, b), ln(d, c)) / max_len))
-        nv = max(1, math.ceil(max(ln(b, c), ln(a, d)) / max_len))
-        if nu == 1 and nv == 1:
-            out.append(f)
-            continue
-        pa, pb, pc, pd = (Vector(v[i]) for i in f)
-        g = [[None] * (nv + 1) for _ in range(nu + 1)]
-        e0, e1 = edge_pts(a, b, nu), edge_pts(d, c, nu)
-        e2, e3 = edge_pts(a, d, nv), edge_pts(b, c, nv)
-        for i in range(nu + 1):
-            g[i][0], g[i][nv] = e0[i], e1[i]
-        for j in range(nv + 1):
-            g[0][j], g[nu][j] = e2[j], e3[j]
-        for i in range(1, nu):
-            for j in range(1, nv):
-                u, w = i / nu, j / nv
-                g[i][j] = add(pa.lerp(pb, u).lerp(pd.lerp(pc, u), w))
-        for i in range(nu):
-            for j in range(nv):
-                out.append([g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]])
-    acc["f"] = out
-
-
 def build_objects():
-    """One mesh object per material, vertices split at sharp edges (35 degrees) so the
-    exported vertex list already carries the hard edges."""
     mats = make_materials()
     for name, acc in ACC.items():
-        if name in TESSELLATE:
-            tessellate(acc, TESSELLATE[name])
         me = bpy.data.meshes.new(name)
         me.from_pydata([tuple(v) for v in acc["v"]], [], acc["f"])
         me.validate()
-        bm = bmesh.new()
-        bm.from_mesh(me)
-        sharp = [e for e in bm.edges if e.calc_face_angle(0.0) > math.radians(35)]
-        bmesh.ops.split_edges(bm, edges=sharp)
-        bm.to_mesh(me)
-        bm.free()
         me.materials.append(mats[name])
         me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
         obj = bpy.data.objects.new(name, me)
         bpy.context.scene.collection.objects.link(obj)
-
-
-# ---------------------------------------------------------------- baked shading
-def hemisphere_dirs(n):
-    """Fixed cosine-weighted directions around +Z (golden-angle spiral). The same set
-    is used at every vertex so neighbouring vertices get coherent, noise-free AO."""
-    dirs = []
-    for i in range(n):
-        r = math.sqrt((i + 0.5) / n)
-        a = i * 2.399963
-        dirs.append(Vector((r * math.cos(a), r * math.sin(a), math.sqrt(max(0.0, 1 - r * r)))))
-    return dirs
-
-
-def bake_ao(objs):
-    """Ambient occlusion per vertex by ray casting against the whole ship: AO_RAYS rays
-    over the normal's hemisphere, a hit at distance d occludes by (1 - d / AO_DIST)."""
-    verts, tris = [], []
-    for obj in objs:
-        me = obj.data
-        me.calc_loop_triangles()
-        off = len(verts)
-        verts.extend(v.co.copy() for v in me.vertices)
-        tris.extend([off + i for i in t.vertices] for t in me.loop_triangles)
-    tree = BVHTree.FromPolygons(verts, tris, all_triangles=True)
-    dirs = hemisphere_dirs(AO_RAYS)
-    result = {}
-    for obj in objs:
-        aos = []
-        for v in obj.data.vertices:
-            nrm = v.normal
-            if nrm.length < 0.5:
-                aos.append(1.0)
-                continue
-            t = nrm.cross(Vector((0, 0, 1)) if abs(nrm.z) < 0.9 else Vector((1, 0, 0)))
-            t.normalize()
-            b = nrm.cross(t)
-            org = v.co + nrm * 0.03
-            occ = 0.0
-            for d in dirs:
-                hit = tree.ray_cast(org, t * d.x + b * d.y + nrm * d.z, AO_DIST)
-                if hit[0] is not None:
-                    occ += 1.0 - hit[3] / AO_DIST
-            aos.append(1.0 - occ / len(dirs))
-        result[obj.name] = aos
-    return result
-
-
-def smoothstep(e0, e1, x):
-    t = clamp((x - e0) / (e1 - e0))
-    return t * t * (3 - 2 * t)
-
-
-def fbm(p, s):
-    """Two-octave Perlin noise, roughly -1..1."""
-    return 0.65 * noise.noise(p * s) + 0.35 * noise.noise(p * (s * 2.3) + Vector((7.1, 3.3, 1.7)))
-
-
-def plate_shift(x, z, side):
-    """Value shift of a few percent per hull plate (about 9 m x 3.2 m)."""
-    ix, iz = math.floor((x + 90) / 9.0), math.floor((z + 6) / 3.2)
-    h = ((ix * 73856093) ^ (iz * 19349663) ^ ((side + 2) * 83492791)) & 0xFFFF
-    return (h / 65535.0 - 0.5) * 0.09
-
-
-def tint(m, c, k):
-    """Blend multiplier m towards colour c by k."""
-    return [a + (b - a) * k for a, b in zip(m, c)]
-
-
-# grease spots: manifold, mooring winches and windlasses (Blender x, y, radius)
-GREASE = [(0, 11.5, 6), (0, -11.5, 6), (0, 0, 5)]
-GREASE += [(70.5, s * 5.8, 3.5) for s in (-1, 1)] + [(77, s * 3.2, 3.5) for s in (-1, 1)]
-GREASE += [(-62, s * 11.5, 3.5) for s in (-1, 1)] + [(-87, s * 6.8, 3.5) for s in (-1, 1)]
-HULL_MATS = ("hull_upper", "hull_lower", "boot_top", "hull_seam")
-
-
-def weather(mat, p, nrm):
-    """RGB multiplier for one vertex (before AO). Blender coordinates, z up."""
-    x, y, z = p
-    side = 1 if y >= 0 else -1
-    m = [1.0, 1.0, 1.0]
-    if mat in HULL_MATS and abs(y) > 1.0 and z > -5.5:
-        s = 1 + plate_shift(x, z, side)
-        m = [c * s for c in m]
-    if mat == "hull_upper":
-        # salt bleaching rises towards the bow and the deck edge; the rest is duller
-        bleach = smoothstep(10, 75, x) * smoothstep(3, 9.5, z) * (0.75 + 0.25 * fbm(p, 0.15))
-        m = [c * (0.8 + 0.2 * bleach) for c in m]
-        # dirty band just above the boot-top (oily scum line)
-        band = 1 - smoothstep(0.8, 2.8, z)
-        m = tint(m, [m[0] * 0.75, m[1] * 0.7, m[2] * 0.6], band)
-        # grime streaks down from the scuppers, fading with drop
-        for xs, sd in SCUPPERS:
-            if sd == side and abs(x - xs) < 2.5 and z < 9.6:
-                k = math.exp(-(((x - xs) / 0.9) ** 2)) * math.exp(-(9.6 - z) / 3.5)
-                m = tint(m, [m[0] * 0.85, m[1] * 0.7, m[2] * 0.55], 0.8 * k)
-        # rust run from the hawse pocket and anchor
-        if abs(x - 80.5) < 3 and z < 6.6:
-            k = math.exp(-(((x - 80.5) / 1.1) ** 2)) * smoothstep(-1, 6.0, z)
-            m = tint(m, [m[0] * 0.95, m[1] * 0.65, m[2] * 0.45], k)
-    elif mat == "hull_seam" and x > 78:
-        m = tint(m, [0.8, 0.6, 0.45], 0.6)  # stained hawse pocket plate
-    elif mat == "boot_top":
-        m = [c * (0.88 + 0.1 * fbm(p, 0.25)) for c in m]
-    elif mat == "hull_lower":
-        # faded, uneven antifouling: patchy value, sun-faded browner near the waterline
-        f = fbm(p, 0.12)
-        m = [c * (0.82 + 0.12 * f) for c in m]
-        fade = smoothstep(-3.0, -0.6, z) * (0.5 + 0.5 * fbm(p + Vector((3, 0, 0)), 0.3))
-        m = tint(m, [m[0] * 0.85, m[1] * 1.25, m[2] * 1.15], 0.6 * fade)
-    elif mat == "deck":
-        m = [c * (0.9 + 0.06 * fbm(p, 0.2)) for c in m]
-        # rust blooming at the deck edge, around fittings and in noise blotches
-        hw = half_width(clamp(x, -89.9, 89.9), DECK_Z)
-        edge = 1 - smoothstep(0.3, 1.6, hw - abs(y))
-        blot = smoothstep(0.2, 0.65, fbm(p, 0.35))
-        weld = 0.5 * smoothstep(0.55, 0.8, abs(noise.noise(Vector((x * 0.08, y * 1.7, 0.3)))))
-        rust = clamp(max(edge * (0.6 + 0.4 * blot), blot * 0.6, weld) + (0.3 if z > DECK_Z + 0.1 else 0))
-        m = tint(m, [m[0] * 0.62, m[1] * 0.74, m[2] * 0.48], 0.75 * rust)
-        # darker, greasy deck round the manifold and the winches
-        g = 0.0
-        for gx, gy, gr in GREASE:
-            d = math.hypot(x - gx, y - gy)
-            g = max(g, 1 - smoothstep(gr * 0.3, gr, d))
-        g *= 0.75 + 0.25 * fbm(p, 0.6)
-        m = tint(m, [m[0] * 0.5, m[1] * 0.58, m[2] * 0.62], g)
-    elif mat in ("superstructure", "funnel_band", "window_frame", "doors"):
-        m = [c * (0.95 + 0.03 * fbm(p, 0.3)) for c in m]
-        # thin rust runs down the white walls (noise stretched vertically)
-        if abs(nrm.z) < 0.5:
-            r = smoothstep(0.35, 0.65, noise.noise(Vector((x * 1.1 + y * 1.1, 0.5, z * 0.07))))
-            m = tint(m, [m[0] * 0.86, m[1] * 0.78, m[2] * 0.68], 0.7 * r)
-        # soot on the house's aft face, rising towards the funnel
-        if nrm.x < -0.6 and x < -79:
-            k = smoothstep(11, 27, z) * (0.6 + 0.4 * fbm(p, 0.5))
-            m = tint(m, [0.55, 0.53, 0.5], 0.6 * k)
-        if p.z > 29 and abs(x + 80.5) < 6 and abs(y) < 6:
-            m = tint(m, [0.3, 0.29, 0.28], smoothstep(29, 33, z))
-        # dirt where the walls meet the decks below
-        m = [c * (0.92 + 0.08 * smoothstep(0.0, 1.2, (z - DECK_Z) % TIER_H)) for c in m]
-    elif mat == "dark_steel" and p.z > 31 and abs(x + 80.5) < 4:
-        m = [0.6, 0.58, 0.56]  # soot on the exhaust pipes and funnel top
-    elif mat in ("pipes", "dark_steel", "valves", "cranes", "railing", "radar_bar"):
-        m = [c * (0.9 + 0.08 * fbm(p, 0.4)) for c in m]
-        r = smoothstep(0.4, 0.75, fbm(p, 0.9))
-        if mat in ("pipes", "cranes", "railing"):
-            m = tint(m, [m[0] * 0.8, m[1] * 0.64, m[2] * 0.5], 0.6 * r)
-    return m
-
-
-def bake_colours():
-    """Store AO x weathering as a POINT colour attribute "col" (linear, for the preview
-    render) and return the sRGB triples per object for the export."""
-    objs = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name in MATERIALS]
-    aos = bake_ao(objs)
-    out = {}
-    for obj in objs:
-        me = obj.data
-        flat = obj.name in ("lamp", "glass")
-        cols = []
-        for v, ao in zip(me.vertices, aos[obj.name]):
-            if obj.name == "lamp":
-                rgb = [1.0, 1.0, 1.0]
-            else:
-                a = 0.45 + 0.55 * ao ** 1.3
-                if flat:
-                    a = 0.7 + 0.3 * a
-                rgb = [clamp(c * a) for c in weather(obj.name, v.co, v.normal)]
-            cols.append(rgb)
-        attr = me.color_attributes.new("col", "FLOAT_COLOR", "POINT")
-        attr.data.foreach_set("color", [c for rgb in cols for c in (*map(srgb_to_linear, rgb), 1.0)])
-        out[obj.name] = cols
-    return out
+        es = obj.modifiers.new("split", "EDGE_SPLIT")
+        es.split_angle = math.radians(35)
 
 
 # ---------------------------------------------------------------- export
@@ -1446,53 +1183,60 @@ def to_three(v):
     return (v[0], v[2], -v[1])
 
 
-def export_json(outlet, prop, cols):
+def export_json(outlet, prop):
+    dg = bpy.context.evaluated_depsgraph_get()
     parts = {}
     for obj in bpy.context.scene.objects:
         if obj.type != "MESH" or obj.name not in MATERIALS:
             continue
-        me = obj.data
+        ev = obj.evaluated_get(dg)
+        me = ev.to_mesh()
         me.calc_loop_triangles()
-        part = parts.setdefault(obj.name, {"pos": [], "idx": [], "col": []})
+        part = parts.setdefault(obj.name, {"pos": [], "idx": []})
         pmap = {}
         for tri in me.loop_triangles:
             for vi in tri.vertices:
                 if vi not in pmap:
                     pmap[vi] = len(part["pos"]) // 3
                     part["pos"].extend(to_three(me.vertices[vi].co))
-                    part["col"].extend(cols[obj.name][vi])
                 part["idx"].append(pmap[vi])
+        ev.to_mesh_clear()
 
-    def rr(v, nd=2):
-        v = round(v, nd)
-        return 0 if v == 0 else (int(v) if v == int(v) else v)
+    def build(nd):
+        def rr(v):
+            v = round(v, nd)
+            return 0 if v == 0 else (int(v) if v == int(v) else v)
 
-    out_parts = []
-    for name, (col, rough, metal, emi) in MATERIALS.items():
-        if name not in parts:
-            continue
-        out_parts.append(
-            {
-                "name": name,
-                "color": list(col),
-                "rough": rough,
-                "metal": metal,
-                "emissive": list(emi),
-                "pos": [rr(c) for c in parts[name]["pos"]],
-                "idx": parts[name]["idx"],
-                "col": [rr(c) for c in parts[name]["col"]],
-            }
-        )
-    data = {
-        "name": "ship",
-        "length": 180,
-        "outlet": [rr(c) for c in to_three(outlet)],
-        "prop": [rr(c) for c in to_three(prop)],
-        "radar": [rr(c) for c in to_three(RADAR_PIVOT)],
-        "lights": [{"pos": [rr(c) for c in to_three(p)], "color": list(col)} for p, col in LIGHTS],
-        "parts": out_parts,
-    }
-    text = json.dumps(data, separators=(",", ":"))
+        out_parts = []
+        for name, (col, rough, metal, emi) in MATERIALS.items():
+            if name not in parts:
+                continue
+            out_parts.append(
+                {
+                    "name": name,
+                    "color": list(col),
+                    "rough": rough,
+                    "metal": metal,
+                    "emissive": list(emi),
+                    "pos": [rr(c) for c in parts[name]["pos"]],
+                    "idx": parts[name]["idx"],
+                }
+            )
+        return {
+            "name": "ship",
+            "length": 180,
+            "outlet": [rr(c) for c in to_three(outlet)],
+            "prop": [rr(c) for c in to_three(prop)],
+            "radar": [rr(c) for c in to_three(RADAR_PIVOT)],
+            "lights": [
+                {"pos": [rr(c) for c in to_three(p)], "color": list(col)} for p, col in LIGHTS
+            ],
+            "parts": out_parts,
+        }
+
+    text = json.dumps(build(3), separators=(",", ":"))
+    if len(text) > 2.9e6:  # centimetre precision is plenty for a 180 m ship
+        text = json.dumps(build(2), separators=(",", ":"))
     data = json.loads(text)
     # validate before overwriting the file the page reads
     ntri = 0
@@ -1500,11 +1244,9 @@ def export_json(outlet, prop, cols):
         nv = len(p["pos"]) // 3
         assert len(p["pos"]) % 3 == 0 and len(p["idx"]) % 3 == 0, p["name"]
         assert all(0 <= i < nv for i in p["idx"]), p["name"]
-        assert len(p["col"]) == len(p["pos"]), p["name"]
-        assert all(0 <= c <= 1 for c in p["col"]), p["name"]
         ntri += len(p["idx"]) // 3
-    assert ntri <= 130000, ntri
-    assert len(text) < 5.5e6, len(text)
+    assert ntri <= 70000, ntri
+    assert len(text) < 3e6, len(text)
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUT_JSON.write_text(text)
     print(f"wrote {OUT_JSON} ({len(text) / 1e6:.2f} MB, {ntri} tris)")
@@ -1572,8 +1314,7 @@ def main():
     build_accommodation()
     outlet, prop = build_stern_gear()
     build_objects()
-    cols = bake_colours()
-    export_json(outlet, prop, cols)
+    export_json(outlet, prop)
     if "--no-render" not in sys.argv:
         scene, cam = setup_scene()
         if "--close-only" not in sys.argv:
