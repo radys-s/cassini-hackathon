@@ -741,3 +741,14 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
   they were. One case shows the method runs on a third AIS archive, nothing more.
 - It has the same extras as the others (drift views on HYCOM, ship types from the Danish
   file, time slider, back-trace).
+
+## Sun 29 Nov, 04:10: would drift in the score change the result? (Honza's agent, asked by Samko)
+
+- Read off the drift-variant files already computed (same frozen score, tracks carried by
+  the model before scoring), on the 25 reviewed cases whose Cerulean candidate is in our AIS
+  (23 on HYCOM, 2 on SMOC): as sailed 20 first / 23 top three; current only 20 / 23;
+  current + 1, 2 or 3 % wind 21 / 23; current + 4 % wind 20 / 23.
+- Only two cases move: 3036511 goes from second to first with wind, 4156858 gets worse and
+  leaves the ranking at 3 to 4 % wind. A one-case difference is inside noise.
+- Decision unchanged: the page score stays the sailed-track score. Changing it now would be
+  tuning on the cases we report. This is a sensitivity result, not a new headline number.
