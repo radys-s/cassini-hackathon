@@ -260,7 +260,7 @@ let markers = [], badges = [], ready = false, waiting = null;
 function places(kind) {
   if (kind === 'port') return D.ports.map((p, i) => ({kind, i, name: p.region, lon: (p.bbox[0] + p.bbox[2]) / 2, lat: (p.bbox[1] + p.bbox[3]) / 2,
     badge: p.passes.reduce((a, q) => a + q.summary.objects_without_ais, 0)}));
-  if (kind === 'slick') return D.slicks.cases.map((c, i) => ({kind, i, name: c.simulated ? 'Simulated example' : `${c.length_km} km slick`, lon: (c.box[0] + c.box[2]) / 2,
+  if (kind === 'slick') return D.slicks.cases.map((c, i) => ({kind, i, name: `${c.length_km} km slick`, lon: (c.box[0] + c.box[2]) / 2,
     lat: (c.box[1] + c.box[3]) / 2, badge: c.simulated ? 'SIM' : c.region ? 'DK' : c.fresh ? 'new' : c.rank === 1 ? '1' : c.rank ? String(c.rank) : '?'}));
   return D.fishing.cases.map((c, i) => ({kind, i, name: c.title, lon: c.where[0], lat: c.where[1], badge: c.events_tagged || null}));
 }
@@ -496,13 +496,13 @@ function openSlick() {
       + (n === 0 ? `No copy found a ship fitting as well as Ship A fits here.`
         : `${n} ${n === 1 ? 'copy' : 'copies'} (${share} %) found a ship fitting at least as well as Ship A fits here${share >= 10 ? ', so local traffic alone often produces a fit like this one' : ''}.`) + (byFit(c)[0] !== 0 ? ` This check is for Ship A and the as-sailed fit only; it was not run for Ship ${c.ships[byFit(c)[0]].label}, which fit v2 lists first.` : '') + `</p>`);
   }
-  $('list-title').textContent = 'Best-fitting ships'; $('list-count').textContent = c.simulated ? 'fit score · simulated' : `fit score · detection ${c.id}`;
+  $('list-title').textContent = 'Best-fitting ships'; $('list-count').textContent = c.simulated ? 'fit score' : `fit score · detection ${c.id}`;
   const max = Math.max(...c.ships.map(v => v.score), 0.01);
   $('list').innerHTML = byFit(c).map((i, n) => [c.ships[i], i, n]).map(([v, i, n]) => `<button class="item slim ${pick === i ? 'on' : ''}" data-i="${i}"><span class="n">${n + 1}</span>
     <span><b>Ship ${v.label} <i>${kindOf(v)}</i></b><small>${v.unlikely ? '<b style="color:#ffb37a">unlikely source</b> &middot; ' : ''}${v.track.length > 1 ? `passed ${v.passed_h_before[0]} to ${v.passed_h_before[1]} h before` : 'no track near the slick'}${v.port && v.score >= D.slicks.fit_min ? ` &middot; <span class="go">&rarr; ${v.port.destination}</span>` : ''}</small></span>
     <span class="pill ${revealed && v.is_source ? 'ok' : ''}">${revealed && v.is_source ? 'SkyTruth' : (v.fit2 ? v.fit2.v2 : v.score).toFixed(2)}</span></button>`).join('');
   $('list').querySelectorAll('.item').forEach(b => b.onclick = () => { pick = +b.dataset.i; openSlick(); });
-  $('note').textContent = c.simulated ? 'Simulated example, not counted in any number on this page.' : c.fresh ? 'No ship identities. A lead to check, not an accusation.' : 'No ship identities. A lead, not a finding.';
+  $('note').textContent = c.simulated ? 'No ship identities. Simulated, not counted in any number.' : c.fresh ? 'No ship identities. A lead to check, not an accusation.' : 'No ship identities. A lead, not a finding.';
   const SHOWN = 5, flat = c.lines.flat();
   const mid = [flat.reduce((s, q) => s + q[0], 0) / flat.length, flat.reduce((s, q) => s + q[1], 0) / flat.length];
   const k = Math.cos(mid[1] * Math.PI / 180);
