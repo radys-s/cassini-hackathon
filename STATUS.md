@@ -22,8 +22,10 @@ deadline (Sun 29 Nov 15:00) has passed; results are pending.
 
 ## If work continues
 - Measuring accuracy needs an authority's past cases with known outcomes (a pilot).
-- The drift-variant comparison (sailed vs current vs current + 1–4 % wind) was never run on
-  the full set; method in the 28 Nov evening entry of `docs/progress.md`.
+- Drift in the score was tested on the 25 reviewed cases with the candidate in our AIS:
+  current + 1–3 % wind gives 21 first instead of 20, inside noise, so the page keeps the
+  sailed-track score (`docs/progress.md`, Sun 29 Nov 04:10 and 05:00). A real test needs
+  cases outside the ones we report.
 - Known gaps: the atlas phone layout (ship card covers the map); the dotted drift line is
   hard to see on top of the track; Manrope falls back to a system font offline; the learned
   ship detector ties the brightness rule, so it is not an improvement.
