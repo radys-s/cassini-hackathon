@@ -7,7 +7,7 @@
 <style>
   html, body { margin: 0; height: 100%; background: #05070d; color: #fff; overflow: hidden;
     font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; -webkit-font-smoothing: antialiased; }
-  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+  canvas#gl, canvas#gl2 { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
   #fade { position: fixed; inset: 0; background: #dfe8f2; opacity: 0; pointer-events: none; }
   #vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,.5) 100%); }
   #cap { position: fixed; left: 5vw; bottom: 9vh; max-width: min(46vw, 760px); pointer-events: none;
@@ -50,6 +50,7 @@
 </style>
 </head>
 <body>
+<canvas id="gl2"></canvas>
 <canvas id="gl"></canvas>
 <canvas id="radar"></canvas>
 <div id="vig"></div>
@@ -118,7 +119,12 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const camera = new THREE.PerspectiveCamera(40, 1, 1, 120000);
+const camera = new THREE.PerspectiveCamera(40, 1, 1, 200000);
+// The orbit has its own canvas under the sea's, so the two can be cross-faded while one camera move runs through both.
+const renderer2 = new THREE.WebGLRenderer({canvas: $('gl2'), antialias: true});
+renderer2.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer2.outputEncoding = THREE.sRGBEncoding;
+renderer2.toneMapping = THREE.ACESFilmicToneMapping;
+const camera2 = new THREE.PerspectiveCamera(40, 1, .05, 900);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(20261129);
@@ -168,7 +174,7 @@ const SKY_GLSL = `
     c += vec3(1.0, 0.82, 0.55) * (pow(s, 6.0) * 0.22 + pow(s, 60.0) * 0.5);
     return c;
   }`;
-const dome = new THREE.Mesh(new THREE.SphereGeometry(90000, 48, 24), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false,
+const dome = new THREE.Mesh(new THREE.SphereGeometry(1000000, 48, 24), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false,
   uniforms: {uSun: {value: SUN_DIR}},
   vertexShader: `varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `varying vec3 vDir; ${SKY_GLSL}
@@ -206,7 +212,7 @@ noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
 const SPEED = 7.0;  // metres a second: how fast the water goes by
 const waterUniforms = {uTime: {value: 0}, uSun: {value: SUN_DIR}, uNoise: {value: noiseTex}, uOut: {value: new THREE.Vector2(OUT.x, OUT.z)}, uSide: {value: side},
   uOilLen: {value: 0}, uStern: {value: -88}, uBow: {value: 88}, uBeam: {value: 15}};
-const water = new THREE.Mesh(new THREE.PlaneGeometry(180000, 180000), new THREE.ShaderMaterial({uniforms: waterUniforms,
+const water = new THREE.Mesh(new THREE.PlaneGeometry(4000000, 4000000), new THREE.ShaderMaterial({uniforms: waterUniforms,
   vertexShader: `varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
   fragmentShader: `precision highp float;
     varying vec3 vW; uniform float uTime, uOilLen, uSide, uStern, uBow, uBeam; uniform vec2 uOut; uniform sampler2D uNoise;
@@ -239,7 +245,7 @@ const water = new THREE.Mesh(new THREE.PlaneGeometry(180000, 180000), new THREE.
       // --- wake: the churned strip behind the stern and the two arms off the bow
       float xs = uStern - p.x, xb = uBow - p.x;
       float ww = uBeam * 0.85 + max(xs, 0.0) * 0.085;
-      float strip = smoothstep(ww, ww * 0.45, abs(p.y)) * step(0.0, xs) * exp(-xs / 1100.0);
+      float strip = smoothstep(ww, ww * 0.45, abs(p.y)) * step(0.0, xs) * exp(-xs / 600.0);
       float prop = smoothstep(uBeam * 0.6, 0.0, abs(p.y)) * step(0.0, xs) * exp(-xs / 160.0);
       float armAt = uBeam * 0.6 + max(xb, 0.0) * 0.33;
       float arm = exp(-pow((abs(p.y) - armAt) / (2.5 + max(xb, 0.0) * 0.035), 2.0)) * step(8.0, xb) * exp(-xb / 620.0);
@@ -251,13 +257,19 @@ const water = new THREE.Mesh(new THREE.PlaneGeometry(180000, 180000), new THREE.
 
       // --- the slick: starts at the outlet, swings into the wake's edge and spreads
       float xo = uOut.x - p.x;
-      float zc = uOut.y + uSide * (1.0 + 7.0 * (1.0 - exp(-max(xo, 0.0) / 70.0))) + sin(max(xo, 0.0) / 240.0) * min(max(xo, 0.0) * 0.012, 20.0);
-      float wo = 0.9 + 30.0 * sqrt(max(xo, 0.0) / 500.0);
-      float ragged = (n1.b - 0.5) * wo * 0.7 + (n3.r - 0.5) * wo * 0.6;
-      float oil = smoothstep(wo, wo * 0.55, abs(p.y - zc) + ragged) * step(0.0, xo) * smoothstep(uOilLen, uOilLen - 60.0, xo);
-      oil *= 0.82 + 0.18 * smoothstep(0.35, 0.6, n2.g);
-      slope *= 1.0 - oil * 0.85;  // oil calms the small waves
-      foam *= 1.0 - oil * 0.8;
+      float xp = max(xo, 0.0);
+      float zc = uOut.y + uSide * (1.0 + 7.0 * (1.0 - exp(-xp / 70.0)) + 70.0 * (1.0 - exp(-xp / 1800.0))) + sin(xp / 240.0) * min(xp * 0.012, 20.0) + sin(xp / 5200.0) * min(xp * 0.02, 260.0);
+      float wo = 1.6 + 95.0 * sqrt(xp / 500.0);            // half-width: 95 m after 500 m, 800 m after 35 km
+      float ragged = (n1.b - 0.5) * wo * 0.55 + (n3.r - 0.5) * wo * 0.7;
+      float off = abs(p.y - zc) + ragged;
+      float live = step(0.0, xo) * smoothstep(uOilLen, uOilLen - 80.0, xo);
+      float oil = smoothstep(wo, wo * 0.72, off) * live;       // the whole sheen
+      float windrow = smoothstep(0.38, 0.62, texture2D(uNoise, vec2(q.x / 520.0, p.y / 11.0)).r);
+      float core = smoothstep(wo * 0.62, wo * 0.2, off) * live * (0.55 + 0.45 * windrow);   // thick oil in the middle, in streaks
+      slope *= 1.0 - oil * 0.9;   // oil calms the small waves
+      foam *= 1.0 - oil * 0.9;
+      // whitecaps on the open sea, none on the oil
+      foam = max(foam, smoothstep(0.71, 0.78, n1.r * 0.55 + n2.g * 0.45) * detail * (1.0 - oil) * 0.8);
 
       vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
       vec3 v = normalize(cameraPosition - vW);
@@ -268,19 +280,23 @@ const water = new THREE.Mesh(new THREE.PlaneGeometry(180000, 180000), new THREE.
       float sunSpec = pow(max(dot(r, uSun), 0.0), 380.0) * 5.0 + pow(max(dot(r, uSun), 0.0), 40.0) * 0.22;
       vec3 deep = vec3(0.004, 0.045, 0.085), lit = vec3(0.01, 0.16, 0.2);
       vec3 body = mix(deep, lit, clamp(0.25 + slope.x * 2.2 + slope.y * 1.4 + n3.g * 0.25, 0.0, 1.0));
+      // light coming through the wave crests that face the sun
+      body += vec3(0.0, 0.11, 0.1) * pow(clamp(dot(normalize(vec3(-slope.x, 0.35, -slope.y)), uSun), 0.0, 1.0), 3.0) * detail;
       vec3 col = mix(body, refl, fres) + vec3(1.0, 0.9, 0.75) * sunSpec;
 
       // oil: nearly black, mirror-smooth, with the thin-film colours where the sky reflects
-      float film = n1.r * 2.2 + n3.b * 1.5 + (1.0 - nv) * 2.4 + xo * 0.004;
+      // thin film at the rim: rainbow bands that follow the thickness; thick core: brown-black and glossy
+      float film = (off / wo) * 3.2 + n1.r * 1.4 + n3.b * 1.2 + (1.0 - nv) * 1.6;
       vec3 irid = 0.5 + 0.5 * cos(6.2831 * (film + vec3(0.0, 0.33, 0.67)));
-      float fresOil = 0.05 + 0.95 * pow(1.0 - nv, 4.0);
-      vec3 oilCol = mix(vec3(0.012, 0.01, 0.012), refl * (0.7 + 0.45 * irid), fresOil) + irid * 0.02 + vec3(1.0, 0.9, 0.75) * sunSpec * 1.4;
-      float thin = smoothstep(0.2, 0.9, oil);
-      col = mix(col, mix(col * 0.6 + irid * 0.05, oilCol, thin), oil);
+      float fresOil = 0.06 + 0.94 * pow(1.0 - nv, 4.0);
+      vec3 sheen = mix(body * 0.16, refl * (0.45 + 0.9 * irid), 0.1 + 0.9 * fresOil) + irid * 0.075;
+      vec3 thick = mix(vec3(0.02, 0.011, 0.004), refl * vec3(0.9, 0.8, 0.65), fresOil * 0.9) + vec3(1.0, 0.9, 0.75) * sunSpec * 2.2;
+      vec3 oilCol = mix(sheen, thick, core);
+      col = mix(col, oilCol, oil * 0.96);
 
       col = mix(col, vec3(0.9, 0.95, 0.97) * (0.75 + 0.25 * dot(n, uSun)), foam * 0.9);
       // distance haze into the horizon colour
-      float haze = 1.0 - exp(-pow(dist / 26000.0, 1.6));
+      float haze = 1.0 - exp(-pow(dist / (26000.0 + cameraPosition.y * 14.0), 1.6));
       col = mix(col, sky(normalize(vec3(-v.x, 0.02, -v.z))), clamp(haze, 0.0, 1.0));
       gl_FragColor = vec4(col, 1.0);
       #include <tonemapping_fragment>
@@ -293,6 +309,9 @@ function puffs(count, color, opacity, blending) { const g = new THREE.BufferGeom
   const m = new THREE.PointsMaterial({map: softDot, color, size: 1, transparent: true, opacity, depthWrite: false, sizeAttenuation: true, blending: blending || THREE.NormalBlending});
   const p = new THREE.Points(g, m); p.frustumCulled = false; return p; }
 const DROPS = 260, drops = puffs(DROPS, 0x0b0705, .95); drops.material.size = 1.1; drops.visible = false; sea.add(drops);
+const streamCurve = new THREE.QuadraticBezierCurve3(OUT.clone(), OUT.clone().add(V(-1.2, .5, side * 2.2)), OUT.clone().add(V(-3.6, -OUT.y + .1, side * 3.4)));
+const stream = new THREE.Mesh(new THREE.TubeGeometry(streamCurve, 24, .34, 10), new THREE.MeshStandardMaterial({color: 0x0a0604, roughness: .12, metalness: .6}));
+stream.visible = false; ship.add(stream);
 const SMOKE = 70, smoke = puffs(SMOKE, 0x6b6f76, .16); smoke.material.size = 26; sea.add(smoke);
 const SPRAY = 120, spray = puffs(SPRAY, 0xffffff, .5); spray.material.size = 2.2; sea.add(spray);
 const sprayAt = Array.from({length: SPRAY}, () => [rnd(), rnd(), rnd(), rnd()]);
@@ -304,7 +323,7 @@ const R = 100, KM = R / 6371;
 const ll = (lon, lat, alt = 0) => { const phi = (lon + 180) * Math.PI / 180, th = lat * Math.PI / 180, r = R + alt;
   return V(-r * Math.cos(phi) * Math.cos(th), r * Math.sin(th), r * Math.sin(phi) * Math.cos(th)); };
 const SUN2 = ll(-38, 24).normalize();
-const earthTex = new THREE.TextureLoader().load(EARTH_IMAGE); earthTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+const earthTex = new THREE.TextureLoader().load(EARTH_IMAGE); earthTex.anisotropy = renderer2.capabilities.getMaxAnisotropy();
 // The Earth: the demo's own Sentinel-2 mosaic, lit by the sun, with a sea glint and a soft terminator.
 const earth = new THREE.Mesh(new THREE.SphereGeometry(R, 192, 128), new THREE.ShaderMaterial({uniforms: {uMap: {value: earthTex}, uSun: {value: SUN2}},
   vertexShader: `varying vec2 vUv; varying vec3 vN, vW; void main() { vUv = uv; vN = normalize(position); vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -336,11 +355,11 @@ const air = new THREE.Mesh(new THREE.SphereGeometry(R * 1.022, 128, 96), new THR
   fragmentShader: `varying vec3 vN, vW; uniform vec3 uSun; void main() { vec3 v = normalize(cameraPosition - vW); float rim = pow(1.0 - abs(dot(normalize(vN), v)), 2.0);
     float k = smoothstep(0.0, 0.5, rim) * smoothstep(1.0, 0.55, rim); float day = smoothstep(-0.25, 0.3, dot(normalize(vN), uSun));
     gl_FragColor = vec4(vec3(0.25, 0.55, 1.0) * k * (0.1 + 0.9 * day) * 1.3, 1.0); }`})); orbit.add(air);
-{ const n = 2600, p = new Float32Array(n * 3), c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const v = V(rnd() - .5, rnd() - .5, rnd() - .5).normalize().multiplyScalar(50000); p.set([v.x, v.y, v.z], i * 3);
+{ const n = 2600, p = new Float32Array(n * 3), c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const v = V(rnd() - .5, rnd() - .5, rnd() - .5).normalize().multiplyScalar(420); p.set([v.x, v.y, v.z], i * 3);
     const b = .35 + rnd() * rnd() * .9, w = rnd(); c.set([b * (.85 + .15 * w), b * .92, b * (1 - .15 * w)], i * 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
   orbit.add(new THREE.Points(g, new THREE.PointsMaterial({size: 1.7, sizeAttenuation: false, vertexColors: true}))); }
-{ const s = new THREE.Sprite(new THREE.SpriteMaterial({map: softDot, color: 0xfff3dd, blending: THREE.AdditiveBlending, depthWrite: false})); s.position.copy(SUN2).multiplyScalar(40000); s.scale.setScalar(9000); orbit.add(s); }
+{ const s = new THREE.Sprite(new THREE.SpriteMaterial({map: softDot, color: 0xfff3dd, blending: THREE.AdditiveBlending, depthWrite: false})); s.position.copy(SUN2).multiplyScalar(400); s.scale.setScalar(90); orbit.add(s); }
 orbit.add(new THREE.AmbientLight(0x5a6b96, .5));
 const sunLight2 = new THREE.DirectionalLight(0xfff6ea, 2.0); sunLight2.position.copy(SUN2).multiplyScalar(500); orbit.add(sunLight2);
 
@@ -348,6 +367,14 @@ const sunLight2 = new THREE.DirectionalLight(0xfff6ea, 2.0); sunLight2.position.
 const LON = 3.4, LAT = 60.6;
 const UP = ll(LON, LAT).normalize(), NORTH = ll(LON, LAT + .5).sub(ll(LON, LAT)).normalize(), EAST = NORTH.clone().cross(UP).normalize();
 const onEarth = (eKm, nKm, altKm = 0) => UP.clone().multiplyScalar(R).add(EAST.clone().multiplyScalar(eKm * KM)).add(NORTH.clone().multiplyScalar(nKm * KM)).normalize().multiplyScalar(R + altKm * KM);
+const NEAR = -125, FAR = 125, ALONG0 = 60;
+// The ship: inside the strip the radar has just imaged. The sea scene's metres map onto the
+// sphere here (x towards the bow, y up, z to starboard), so one camera path runs through both.
+const SHIP = onEarth(14, ALONG0 + 230, 0), U0 = SHIP.clone().normalize();
+const B0 = EAST.clone().multiplyScalar(.5).add(NORTH.clone().multiplyScalar(.87)).sub(U0.clone().multiplyScalar(U0.dot(EAST) * .5 + U0.dot(NORTH) * .87)).normalize(), W0 = B0.clone().cross(U0).normalize();
+const M = KM / 1000;
+const toOrbit = v => SHIP.clone().add(B0.clone().multiplyScalar(v.x * M)).add(U0.clone().multiplyScalar(v.y * M)).add(W0.clone().multiplyScalar(v.z * M));
+const toSea = q => { const d = q.clone().sub(SHIP).divideScalar(M); return V(d.dot(B0), d.dot(U0), d.dot(W0)); };
 // The satellite passes to the west, 693 km up, looking east and down at about 35 degrees.
 const SAT = onEarth(-470, 60, 693);
 const sat = new THREE.Group(); orbit.add(sat);
@@ -367,7 +394,6 @@ sat.scale.setScalar(SAT_SCALE); sat.position.copy(SAT);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
   orbit.add(new THREE.Line(g, new THREE.LineBasicMaterial({color: 0x9fc8ff, transparent: true, opacity: .28}))); }
 // The radar's fan: from the antenna down to a swath 250 km wide on the sea, with pulses running down it.
-const NEAR = -125, FAR = 125, ALONG0 = 60;
 const beamUniforms = {uTime: {value: 0}};
 const beamMat = new THREE.ShaderMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: beamUniforms,
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -375,13 +401,13 @@ const beamMat = new THREE.ShaderMaterial({transparent: true, depthWrite: false, 
     float pulse = pow(0.5 + 0.5 * sin(vUv.y * 46.0 - uTime * 7.0), 10.0); float a = (0.07 + 0.3 * pulse * vUv.y) * (0.35 + 0.65 * edge) + (1.0 - edge) * 0.12;
     gl_FragColor = vec4(vec3(0.35, 0.82, 1.0) * a, 1.0); }`});
 { const p = [], uv = [], idx = [], N = 32; const apex = SAT.clone();
-  for (let i = 0; i <= N; i++) { const k = i / N, q = onEarth(NEAR + (FAR - NEAR) * k, ALONG0, 3); p.push(apex.x, apex.y, apex.z, q.x, q.y, q.z); uv.push(k, 0, k, 1); if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); } }
+  for (let i = 0; i <= N; i++) { const k = i / N, q = onEarth(NEAR + (FAR - NEAR) * k, ALONG0, .6); p.push(apex.x, apex.y, apex.z, q.x, q.y, q.z); uv.push(k, 0, k, 1); if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   orbit.add(new THREE.Mesh(g, beamMat)); }
 // the strip already imaged, behind the beam
-{ const p = [], uv = [], idx = [], N = 60, M = 10;
-  for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const q = onEarth(NEAR + (FAR - NEAR) * j / M, ALONG0 + 1500 * i / N, 4); p.push(q.x, q.y, q.z); uv.push(j / M, i / N); }
-  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j; idx.push(a, a + 1, a + M + 2, a, a + M + 2, a + M + 1); }
+{ const p = [], uv = [], idx = [], N = 60, MM = 10;
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= MM; j++) { const q = onEarth(NEAR + (FAR - NEAR) * j / MM, ALONG0 + 1500 * i / N, .5); p.push(q.x, q.y, q.z); uv.push(j / MM, i / N); }
+  for (let i = 0; i < N; i++) for (let j = 0; j < MM; j++) { const a = i * (MM + 1) + j; idx.push(a, a + 1, a + MM + 2, a, a + MM + 2, a + MM + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   orbit.add(new THREE.Mesh(g, new THREE.ShaderMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -389,11 +415,19 @@ const beamMat = new THREE.ShaderMaterial({transparent: true, depthWrite: false, 
       float line = smoothstep(0.012, 0.0, vUv.y) * 1.2; float grid = step(0.96, fract(vUv.y * 30.0)) * 0.12;
       float a = (0.16 * (1.0 - vUv.y) + grid * (1.0 - vUv.y) + line) * (0.5 + 0.5 * edge) + (1.0 - edge) * 0.3 * (1.0 - vUv.y);
       gl_FragColor = vec4(vec3(0.35, 0.82, 1.0) * a, 1.0); }`}))); }
-// the slick inside the swath: 35 km of it, and a ring that pulses on it
-const SLICK = Array.from({length: 40}, (_, i) => { const t = i / 39; return onEarth(-18 + 30 * t + 4 * Math.sin(t * 5), ALONG0 + 150 + 18 * t, 5); });
-{ const g = new THREE.BufferGeometry().setFromPoints(SLICK); orbit.add(new THREE.Line(g, new THREE.LineBasicMaterial({color: 0xff2d75}))); }
-const SLICK_MID = SLICK[20];
-const ping = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 64), new THREE.MeshBasicMaterial({color: 0xff2d75, transparent: true, side: THREE.DoubleSide, depthWrite: false}));
+// the slick on the sphere: the very line the sea scene paints behind the ship, 35 km of it,
+// drawn far wider than life so it reads from orbit
+const slickZ = xo => OUT.z + side * (8 + 70 * (1 - Math.exp(-xo / 1800))) + Math.sin(xo / 240) * Math.min(xo * .012, 20) + Math.sin(xo / 5200) * Math.min(xo * .02, 260);
+const SLICK_KM = 35, SLICK = Array.from({length: 60}, (_, i) => { const xo = SLICK_KM * 1000 * i / 59; return [OUT.x - xo, slickZ(xo)]; });
+function slickRibbon(halfWidth, alt, color, opacity, blending) { const p = [], idx = [];
+  SLICK.forEach(([x, z], i) => { const w = halfWidth * (.25 + .75 * Math.sqrt(i / 59)); for (const s2 of [-1, 1]) { const q = toOrbit(V(x, alt, z + s2 * w)); p.push(q.x, q.y, q.z); }
+    if (i < SLICK.length - 1) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx);
+  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, blending: blending || THREE.NormalBlending})); }
+const slickGlow = slickRibbon(7000, 900, 0xff2d75, .32, THREE.AdditiveBlending), slickCore = slickRibbon(2200, 1000, 0x06060a, .92), slickEdge = slickRibbon(3000, 950, 0xff2d75, .9);
+orbit.add(slickGlow, slickEdge, slickCore);
+const SLICK_MID = toOrbit(V(SLICK[30][0], 1200, SLICK[30][1]));
+const ping = new THREE.Mesh(new THREE.RingGeometry(.3, .34, 64), new THREE.MeshBasicMaterial({color: 0xff2d75, transparent: true, side: THREE.DoubleSide, depthWrite: false}));
 ping.position.copy(SLICK_MID); ping.lookAt(SLICK_MID.clone().multiplyScalar(2)); orbit.add(ping);
 
 // ---------- the radar picture (2D, illustration) ----------
@@ -437,18 +471,27 @@ function drawRadar(t) {
 }
 
 // ---------- steps ----------
-let step = 0, t0 = performance.now(), busy = false, active = sea, oilStart = null, segs = [];
-const cam = {pos: V(0, 0, 0), look: V(0, 0, 0)};
+let step = 0, t0 = performance.now(), busy = false, oilStart = null, segs = [];
+const cam = {pos: V(0, 0, 0), look: V(0, 0, 0)};   // always in the sea scene's metres
 const SEA_VIEWS = [
   {pos: V(170, 150, 250), look: V(-6, 10, 0)},
   {pos: OUT.clone().add(V(-40, 9, side * 48)), look: OUT.clone().add(V(-16, 1, side * 2))},
 ];
-const SEA_RISE = {pos: V(-900, 5200, 900), look: V(-2600, 0, 200)};
-const ORBIT_NEAR = {pos: onEarth(40, ALONG0 - 250, 260), look: SLICK_MID.clone()};
-const ORBIT_VIEW = {pos: SAT.clone().add(UP.clone().multiplyScalar(2.4)).add(EAST.clone().multiplyScalar(-5.5)).add(NORTH.clone().multiplyScalar(-7.5)), look: SAT.clone().lerp(SLICK_MID, .5)};
+const ORBIT_VIEW = {pos: toSea(SAT.clone().add(UP.clone().multiplyScalar(2.4)).add(EAST.clone().multiplyScalar(-5.5)).add(NORTH.clone().multiplyScalar(-7.5))), look: toSea(SAT.clone().lerp(SLICK_MID, .55))};
 function setCam(v) { cam.pos.copy(v.pos); cam.look.copy(v.look); }
 function tween(a, b, dur, done) { segs.push({a: {pos: a.pos.clone(), look: a.look.clone()}, b, dur, done}); }
-function fade(to, dur, mid) { segs.push({fade: to, dur, done: mid}); }
+// A zoom: the distance to what the camera looks at grows by a constant factor each moment (so the
+// move feels even from 60 m to 900 km), the direction turns steadily, and the point looked at
+// shifts in step with the distance. No cut anywhere.
+function zoom(a, b, dur) { segs.push({zoom: true, a: {pos: a.pos.clone(), look: a.look.clone()}, b, dur}); }
+function zoomAt(s, e) {
+  const da = s.a.pos.clone().sub(s.a.look), db = s.b.pos.clone().sub(s.b.look), la = da.length(), lb = db.length();
+  const d = la * Math.pow(lb / la, e), w = (d - la) / (lb - la);
+  const qa = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), da.clone().normalize()), qb = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), db.clone().normalize());
+  const qm = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), V(-.25, 1, .3).normalize());   // looking almost straight down, mid-way
+  const dir = V(0, 0, 1).applyQuaternion(qa.clone().slerp(qm, e).slerp(qm.clone().slerp(qb, e), e));
+  cam.look.lerpVectors(s.a.look, s.b.look, w); cam.pos.copy(cam.look).add(dir.multiplyScalar(d));
+}
 function show(i, instant) {
   const s = STEPS[i], was = step; step = i; segs = []; busy = true;
   document.querySelectorAll('.card').forEach(c => c.classList.toggle('on', c.id === s.card));
@@ -459,25 +502,24 @@ function show(i, instant) {
   $('hint').style.opacity = i === STEPS.length - 1 ? 0 : 1;
   [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k === i));
   const toRadar = s.scene === 'radar'; radar.style.display = toRadar ? 'block' : 'none'; if (toRadar) drawRadar.t0 = performance.now();
-  if (i >= 1 && oilStart === null) oilStart = performance.now() - (instant && i > 1 ? 60000 : 0);
-  if (i === 0) { oilStart = null; drops.visible = false; waterUniforms.uOilLen.value = 0; }
-  if (s.scene === 'sea') {
-    if (active !== sea || instant) { active = sea; setCam(SEA_VIEWS[i]); $('fade').style.opacity = 0; }
-    else tween(cam, SEA_VIEWS[i], 3.0);
-  } else if (!instant && was === 1 && i === 2) {   // the zoom out: rise from the sea, cut through cloud-white, pull back to the satellite
-    tween(cam, SEA_RISE, 2.6); fade(1, .5, () => { active = orbit; setCam(ORBIT_NEAR); }); fade(0, .6); tween(ORBIT_NEAR, ORBIT_VIEW, 4.2);
-  } else { active = orbit; setCam(ORBIT_VIEW); $('fade').style.opacity = 0; }
-  renderer.toneMappingExposure = s.card ? .5 : 1.0;
+  if (i >= 1 && oilStart === null) oilStart = performance.now() - (instant && i > 1 ? 900000 : 0);
+  if (i === 0) { oilStart = null; drops.visible = stream.visible = false; waterUniforms.uOilLen.value = 0; }
+  const view = s.scene === 'sea' ? SEA_VIEWS[i] : ORBIT_VIEW;
+  if (instant) setCam(view);
+  else if (was === 1 && i === 2) zoom(cam, ORBIT_VIEW, 9);
+  else if (s.scene === 'sea' && cam.pos.y < 3000) tween(cam, view, 3.0);
+  else setCam(view);
+  renderer2.toneMappingExposure = s.card ? .5 : 1.0;
   if (!segs.length) busy = false; else segs[0].start = performance.now();
 }
 function next() { if (step < STEPS.length - 1) show(step + 1); }
 function back() { if (step > 0) show(step - 1, true); }
 STEPS.forEach((s, i) => { const b = document.createElement('button'); b.title = 'Step ' + (i + 1); b.onclick = e => { e.stopPropagation(); show(i, true); }; $('dots').appendChild(b); });
-addEventListener('click', e => { if (e.target.closest('a, #dots')) return; next(); });
+addEventListener('click', e => { if (e.target.closest('a, #dots')) return; if (!segs.some(q => q.zoom)) next(); });
 addEventListener('keydown', e => { if (['ArrowRight', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); next(); } if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) back(); });
 
 function label(el, point, on) { if (!on) { el.style.display = 'none'; return; }
-  const q = point.clone().project(camera); if (q.z > 1) { el.style.display = 'none'; return; }
+  const q = point.clone().project(camera2); if (q.z > 1) { el.style.display = 'none'; return; }
   el.style.display = 'block'; el.style.transform = `translate(${(q.x * .5 + .5) * innerWidth + 16}px, ${(-q.y * .5 + .5) * innerHeight - 14}px)`; }
 
 function frame(now) {
@@ -495,7 +537,7 @@ function frame(now) {
       p[i * 3] = 84 - u * 34 - a[2] * 6; p[i * 3 + 1] = Math.max(.2, 5 * a[3] * Math.sin(u * Math.PI)); p[i * 3 + 2] = s * (3 + u * 15 + a[2] * 2); }
     spray.geometry.attributes.position.needsUpdate = true; }
   if (oilStart !== null) { const k = (now - oilStart) / 1000;
-    drops.visible = true; waterUniforms.uOilLen.value = Math.min(40000, k * 42);
+    drops.visible = stream.visible = true; waterUniforms.uOilLen.value = Math.min(35000, k * 60 + k * k * 55);
     const p = drops.geometry.attributes.position.array;
     for (let i = 0; i < DROPS; i++) { const u = (i / DROPS + k * 1.3) % 1, wob = (Math.sin(i * 12.9898) * 43758.5453) % 1, spread = .25 + u * .9;
       p[i * 3] = OUT.x - u * 3.2 + wob * .35 * spread; p[i * 3 + 1] = Math.max(.15, OUT.y + ship.position.y - u * u * (OUT.y + .1)) + wob * .2 * spread; p[i * 3 + 2] = OUT.z + side * (.3 + u * 2.6) + wob * .35 * spread; }
@@ -504,26 +546,36 @@ function frame(now) {
   clouds.rotation.y = t * .0016;
   const pulse = (t * .6) % 1; ping.scale.setScalar(.4 + pulse * 2.2); ping.material.opacity = .95 * (1 - pulse);
   // the running camera move
-  if (segs.length) { const s = segs[0], k = Math.min(1, (now - s.start) / 1000 / s.dur);
-    if (s.fade !== undefined) $('fade').style.opacity = s.fade ? k : 1 - k;
-    else { const e = ease(k); cam.pos.lerpVectors(s.a.pos, s.b.pos, e); cam.look.lerpVectors(s.a.look, s.b.look, e); }
+  if (segs.length) { const s = segs[0], k = Math.min(1, (now - s.start) / 1000 / s.dur), e = ease(k);
+    if (s.zoom) zoomAt(s, e);
+    else { cam.pos.lerpVectors(s.a.pos, s.b.pos, e); cam.look.lerpVectors(s.a.look, s.b.look, e); }
     if (k >= 1) { segs.shift(); if (s.done) s.done(); if (segs.length) segs[0].start = now; else busy = false; } }
-  const inOrbit = active === orbit, scene = STEPS[step];
+  const scene = STEPS[step], height = cam.pos.y, reach = cam.pos.distanceTo(cam.look);
+  const seaShare = 1 - Math.min(1, Math.max(0, (height - 7000) / 33000)), inOrbit = seaShare === 0;
   if (scene.scene === 'radar') drawRadar((now - drawRadar.t0) / 1000);
-  camera.near = inOrbit ? .05 : 1; camera.far = inOrbit ? 120000 : 200000; camera.updateProjectionMatrix();
-  camera.up.copy(inOrbit ? UP : V(0, 1, 0));
   // a little life in the camera when it rests
-  const drift = inOrbit ? .012 : .6;
-  camera.position.copy(cam.pos).add(V(Math.sin(t * .23) * drift, Math.sin(t * .31 + 1) * drift * .6, Math.cos(t * .19) * drift));
-  camera.lookAt(cam.look);
-  if (!inOrbit) dome.position.copy(camera.position);
-  renderer.render(active, camera);
+  const drift = reach * .0022, sway = V(Math.sin(t * .23) * drift, Math.sin(t * .31 + 1) * drift * .6, Math.cos(t * .19) * drift);
+  const pos = cam.pos.clone().add(sway);
+  if (seaShare > 0) {
+    camera.near = Math.max(1, height * .02); camera.far = 3000000; camera.updateProjectionMatrix();
+    camera.position.copy(pos); camera.lookAt(cam.look); dome.position.copy(camera.position);
+    renderer.render(sea, camera);
+  }
+  $('gl').style.opacity = seaShare * seaShare * (3 - 2 * seaShare); $('gl').style.visibility = seaShare > 0 ? 'visible' : 'hidden';
+  if (seaShare < 1) {
+    camera2.near = Math.max(.002, height * M * .2); camera2.far = 900; camera2.updateProjectionMatrix();
+    camera2.up.copy(U0); camera2.position.copy(toOrbit(pos)); camera2.lookAt(toOrbit(cam.look));
+    clouds.material.opacity = .7 * Math.min(1, Math.max(0, (height - 60000) / 240000));
+    const far = Math.min(1, Math.max(0, (height - 20000) / 200000));   // the drawn slick thins to its true line as the camera comes down
+    ping.visible = far > .6; slickGlow.material.opacity = .32 * far; slickEdge.material.opacity = .9 * far; slickCore.material.opacity = .92 * far;
+    renderer2.render(orbit, camera2);
+  }
   const labels = inOrbit && scene.scene === 'orbit' && !scene.card && !busy;
   label($('l-sat'), SAT, labels); label($('l-slick'), SLICK_MID, labels);
   $('credit').style.display = inOrbit && scene.scene === 'orbit' ? 'block' : 'none';
   requestAnimationFrame(frame);
 }
-function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); drawRadar.bg = null; }
+function resize() { for (const [r, c] of [[renderer, camera], [renderer2, camera2]]) { r.setSize(innerWidth, innerHeight, false); c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); } drawRadar.bg = null; }
 addEventListener('resize', resize); resize(); show(0, true); requestAnimationFrame(frame);
 </script>
 </body>

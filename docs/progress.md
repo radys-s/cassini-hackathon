@@ -820,3 +820,14 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
   `satellite_model.py` -> `app/pitch/models/*.json`, previews in `app/pitch/renders/`.
 - Logo chosen by Honza: the eye with a drop (`app/pitch/logo-mark.svg`, `logo.png`).
 - Case side panel on the map is short now: ship list first, chance check in percent.
+
+## 2026-11-29 12:00 — pitch page v2 (Honza's agent)
+
+- One continuous camera zoom from the ship's stern to the satellite: the sea and the orbit
+  are two canvases driven by one camera path and cross-faded by altitude, no cut.
+- Earth is the demo's own Sentinel-2 base map on a sphere (`scripts/pitch3d/earth_texture.py`),
+  with air, terminator, orbit line, radar fan, imaged swath and the slick drawn wide.
+- Sea is one shader: swell, sky reflection, sun glitter, wake, whitecaps, and the slick as
+  a thick dark core with a thin-film rim that calms the waves.
+- Ship and satellite rebuilt with far more detail by two subagents (66k and 45k triangles);
+  the ship's radar turns and its navigation lights glow.
