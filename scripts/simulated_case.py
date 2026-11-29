@@ -201,7 +201,7 @@ def simulated_case() -> dict:
         "id": CASE_ID,
         "simulated": True,
         "culprit": culprit["label"],
-        "image_utc": "2026-11-28T06:00:00",  # a scenario date; the page still labels the case simulated
+        "image_utc": "2026-11-22T06:00:00",  # a scenario date; the page still labels the case simulated
         "length_km": round(length, 1),
         "label": "Simulated example",
         "vessels": len(out),
