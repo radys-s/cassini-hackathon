@@ -32,6 +32,8 @@ around it, and ranks the ships that could have left it. Three things are ours:
    slick, so small private boats are weighed down.
 3. **A chance check.** The slick is copied to about a hundred nearby places and the same
    ships are ranked again. If traffic alone fits as well, the lead is weak, and we say so.
+   This check compares the tracks as sailed; the fit shown for each ship also counts drift
+   and ship type. They are two separate scores.
 
 **What it shows today.** 72 radar detections reviewed, 31 of them rankable with open AIS.
 In 20 of those 31 our blind ranking puts SkyTruth's own top candidate first, and in 23 in
@@ -40,7 +42,9 @@ days. Ships are shown by letter only, never by name.
 
 **EU space data.** Copernicus Sentinel-1 radar (slick detections via SkyTruth Cerulean),
 Copernicus Marine ocean currents, ERA5 and ECMWF wind, Sentinel-2 cloudless imagery by EOX
-as the base map. Ship positions come from open AIS.
+as the base map. Ship positions come from open AIS. Where Copernicus Marine currents were
+not at hand, including the main demo case, the current comes from HYCOM, the US Navy ocean
+model, and the page says so.
 
 **Who it is for.** Coast guards and pollution authorities, who need to know which lead
 deserves an inspection at the next port. Port state control, shipowners and insurers, who
