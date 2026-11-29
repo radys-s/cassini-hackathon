@@ -98,5 +98,9 @@ Jan Herza (researcher, data analyst) · Filip Findorak (software, AI) · Samuel 
 
 ## Licence
 
-Code: [MIT](LICENSE). Data and imagery keep their own licences (see above and
-`docs/data-sources.md`); some, such as Maxar Open Data (CC BY-NC 4.0), are non-commercial.
+Code: [PolyForm Noncommercial 1.0.0](LICENSE.md). Free for personal use, research,
+education, and non-profit and public bodies. **Commercial use needs written permission**
+from the authors: open an issue on this repository to ask.
+
+Data and imagery keep their own licences (see above and `docs/data-sources.md`); some,
+such as Maxar Open Data (CC BY-NC 4.0), are non-commercial too.
