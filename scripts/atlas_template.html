@@ -500,8 +500,10 @@ function openSlick() {
   map.getSource('chosen').setData(fc(chosen));
   // modelled, never the observed path: where a discharge from the ship would have drifted to
   // Three views of the same ship: as sailed, carried by the current, and a fan for 1 to 4 % wind drag.
-  const modes = [['none', 'As sailed'], ...(c.ships.some(v => v.drift) ? [['current', 'Current']] : []), ...(c.ships.some(v => v.wind) ? [['wind', 'Current + wind']] : [])];
-  driftMode = modes.some(m => m[0] === driftPref) ? driftPref : 'none';  // the chosen view, where this case has it
+  // One drift view: current plus the wind range where the case has wind, else the current alone.
+  const dm = c.ships.some(v => v.wind) ? 'wind' : c.ships.some(v => v.drift) ? 'current' : null;
+  const modes = [['none', 'As sailed'], ...(dm ? [[dm, 'Drift']] : [])];
+  driftMode = driftPref !== 'none' && dm ? dm : 'none';  // the chosen view, where this case has it
   const focus = [...new Set([pick !== null ? c.ships[pick] : null, revealed ? source : null])].filter(Boolean);
   const drifting = driftMode === 'none' ? [] : focus.filter(v => driftMode === 'wind' ? v.wind : v.drift);
   map.getSource('drift').setData(fc(drifting.flatMap(v => driftMode === 'wind'

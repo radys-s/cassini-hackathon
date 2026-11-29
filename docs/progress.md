@@ -786,3 +786,12 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
   headline, the lead threshold and the chance check still use the frozen as-sailed fit.
 - The back-traced ("moving") slick and the "Meets" line are removed from the page at
   Honza's request. `scripts/slick_backtrack.py` stays, unused by the page.
+
+## 2026-11-29 09:10 — one Drift view; fresh scan extended by two detections (Honza's agent)
+
+- Map view: "Current" and "Current + wind" are one "Drift" view (current plus the 1 to 4 %
+  wind lines where the case has wind, else the current alone), asked for by Samko.
+- Fresh scan: the two Norwegian detections newer than the scan of 28 Nov were run by hand
+  and added to `data/slicks/fresh-list.json` (now 120 detections, 8 days). 5738606
+  (28 Nov 17:10 UTC, 14.1 km) is a 13th lead with fit 1.11, but a weak one: 42 of 110
+  shifted copies fit as well. 5739842 has no ship in reach.
