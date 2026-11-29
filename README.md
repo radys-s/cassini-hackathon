@@ -9,7 +9,7 @@ Built in 44 hours at the **12th CASSINI Hackathon, Prague, 27–29 Nov 2026**
 (*EU Space for Peace and Resilience*), Challenge 3: countering transnational crime with
 space data.
 
-**Live demo:** https://radys-s.github.io/cassini-hackathon/app/index.html
+**Live demo:** https://radys-s.github.io/cassini-hackathon/app/atlas.html (map view) · [method page](https://radys-s.github.io/cassini-hackathon/app/index.html)
 
 ## The problem
 
@@ -62,7 +62,7 @@ uv run scripts/serve_atlas.py      # the map, fully offline, on 127.0.0.1
 uv run pytest -q                   # tests
 ```
 
-`app/index.html` is the method page with the map. Opening the offline atlas straight from
+`app/atlas.html` is the map view, `app/index.html` the method page. Opening the offline atlas straight from
 disk leaves the map black (browsers block local images on `file://`), so use
 `serve_atlas.py`. Rebuilding all data from the open sources: [`docs/pipeline.md`](docs/pipeline.md).
 No keys are needed for the demo; `.env.example` lists the optional ones.
