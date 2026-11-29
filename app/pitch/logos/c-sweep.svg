@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Radar sweeps from the satellite's corner; one return comes back wrong. -->
+  <rect width="512" height="512" fill="#0a0a0c"/>
+  <g fill="none" stroke="#f4f1ea" stroke-width="44">
+    <path d="M0 150 A150 150 0 0 0 150 0"/>
+    <path d="M0 290 A290 290 0 0 0 290 0"/>
+    <path d="M0 430 A430 430 0 0 0 430 0" stroke-dasharray="250 150 400"/>
+  </g>
+  <path d="M176.500 392 A430 430 0 0 0 304 304" fill="none" stroke="#ff2d75" stroke-width="44"/>
+</svg>

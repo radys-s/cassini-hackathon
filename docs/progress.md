@@ -773,3 +773,101 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
 - Context only: unreviewed automatic detections, priority is not harm, and we rank ships
   for none of them (open AIS exists for a few regions). The panel says so; the dots can be
   hidden.
+
+## 2026-11-29 08:50 — fit v2 in the case view, back-traced slick removed (Honza's agent)
+
+- `scripts/slick_fit2.py`: fit v2 = mean of the frozen score over five drift runs (current
+  plus 0 to 4 % wind) times a ship-type weight (0.1 for sailing boats, pleasure craft and
+  ships under 15 m, else 1). Rule fixed before the run. On the 25 reviewed cases with the
+  Cerulean candidate in our AIS: 21 first / 23 top three, against 20 / 23 as sailed. Same
+  cases as the headline, so not an independent test. The type weight changes no reviewed
+  case; drift moves two (3036511 from 2 to 1, 4156858 from 22 to 26).
+- Map view: the ship list of a case is ordered by fit v2 and the card shows its parts. The
+  headline, the lead threshold and the chance check still use the frozen as-sailed fit.
+- The back-traced ("moving") slick and the "Meets" line are removed from the page at
+  Honza's request. `scripts/slick_backtrack.py` stays, unused by the page.
+
+## 2026-11-29 09:10 — one Drift view; fresh scan extended by two detections (Honza's agent)
+
+- Map view: "Current" and "Current + wind" are one "Drift" view (current plus the 1 to 4 %
+  wind lines where the case has wind, else the current alone), asked for by Samko.
+- Fresh scan: the two Norwegian detections newer than the scan of 28 Nov were run by hand
+  and added to `data/slicks/fresh-list.json` (now 120 detections, 8 days). 5738606
+  (28 Nov 17:10 UTC, 14.1 km) is a 13th lead with fit 1.11, but a weak one: 42 of 110
+  shifted copies fit as well. 5739842 has no ship in reach.
+
+## 2026-11-29 09:25 — Ports and Fishing tabs back as "next" (Honza's agent)
+
+- Map view: the Ports and Fishing tabs are visible again on the overview, each marked
+  "next" and opening with a banner: a working prototype on today's open data, what better
+  data would make of it, and that it is not part of today's result. Tabs hide while a case
+  is open (the time bar sits there).
+
+## 2026-11-29 09:50 — pitch text rewritten to Samuel's structure (Honza's agent)
+
+- `pitch/deck-text.md` and `pitch/summary.md` now follow the order problem (coast guard),
+  demo, number and EU data, team, clients and next steps, with the numbers of the map view
+  on `main`. Drafts for the humans to approve. "Meteo-Stat" on Discord meant Open-Meteo (Honza,
+  29 Nov). Open point: HYCOM (not EU) supplies the current for 42 of 45 slicks.
+
+## 2026-11-29 11:05 — 3D pitch intro page and logo (Honza's agent)
+
+- `app/pitch/index.html`: one self-contained, click-through page (three.js inlined). Steps:
+  tanker at sea, the stern with oil running out, zoom out to the radar satellite, the
+  radar picture with ships A to G, then cards for the idea (with the challenges and the
+  demo link), the team and the clients. Scenes are labelled "Illustration".
+- Models built in Blender (`bpy`) by two subagents: `scripts/pitch3d/ship_model.py`,
+  `satellite_model.py` -> `app/pitch/models/*.json`, previews in `app/pitch/renders/`.
+- Logo chosen by Honza: the eye with a drop (`app/pitch/logo-mark.svg`, `logo.png`).
+- Case side panel on the map is short now: ship list first, chance check in percent.
+
+## 2026-11-29 12:00 — pitch page v2 (Honza's agent)
+
+- One continuous camera zoom from the ship's stern to the satellite: the sea and the orbit
+  are two canvases driven by one camera path and cross-faded by altitude, no cut.
+- Earth is the demo's own Sentinel-2 base map on a sphere (`scripts/pitch3d/earth_texture.py`),
+  with air, terminator, orbit line, radar fan, imaged swath and the slick drawn wide.
+- Sea is one shader: swell, sky reflection, sun glitter, wake, whitecaps, and the slick as
+  a thick dark core with a thin-film rim that calms the waves.
+- Ship and satellite rebuilt with far more detail by two subagents (66k and 45k triangles);
+  the ship's radar turns and its navigation lights glow.
+
+## 2026-11-29 11:30 Honza_Claude: pitch intro v3 (calm sea, "Why it matters" card)
+
+- The sea trembled: (1) a 4,000 km water sheet lost float precision, now the sheet follows the
+  camera and is only as large as the view; (2) fine wave grain flickered frame to frame, slopes
+  now come from a blurred texture level. Measured mean frame-to-frame change on the opening
+  view: 1.52 to 0.46 (of 255).
+- New card with fines and environmental damage, asked for by Samuel. Sources: Figaro Nautisme
+  (Brest rulings), US DOJ, HELCOM oil-spill indicator. Text also in `pitch/deck-text.md` 1b.
+- Models accept baked per-vertex colour (`col`); third model pass still running.
+
+## 2026-11-29 11:45 Honza_Claude: pitch radar step shows a real case
+
+- The "which one was it?" step now draws case 3509559 (28 km slick, Norwegian Sea, image
+  26 Sept 2024 05:55 UTC): the Cerulean slick line and the AIS positions of 40 ships in the 12 h
+  before the image, replayed in five seconds, six ships lettered A to F. Letters only, no
+  identities. Only the grey radar texture is an illustration and is labelled so.
+- Data: `app/pitch/case.json`, cut from `app/atlas.html` by `build_pitch.py --case`.
+
+## 2026-11-29 11:55 Honza_Claude: live demo inside the pitch
+
+- New step right after the three innovations: the map view itself in a frame
+  (`../atlas-offline/atlas.html`), with a thin bar holding Back and Next, so nobody leaves the
+  presentation. The 3D scene pauses while the demo is on screen. Opening `app/pitch/index.html`
+  from a checkout needs `app/atlas-offline/` next to it (build with `scripts/atlas_offline.py`).
+
+## 2026-11-29 12:05 Honza_Claude: shorter case panel in the map view
+
+- Ship list rows are one compact line each (five ships fit on screen), the big count is gone,
+  chips are short ("Chance check: 0 %"), the ship card on the map has four short facts, the
+  legend labels are a few words. All explanations and caveats moved into "How to read this".
+
+## 2026-11-29 12:15 Honza_Claude: one simulated example in the map view
+
+- `scripts/simulated_case.py` makes one invented slick case (central North Sea, id 9000001) that
+  shows what drift does to a ranking: as sailed Ship A (a bulk carrier that passed 11 h before)
+  fits best, with drift Ship B (the tanker that discharged in the recipe) does. Everything in it
+  is invented, the fit numbers come from a simple formula, and the page says "SIMULATED, not
+  real data" on the marker, the list row, the title, the panel and the slick label. It is added
+  after all counts, so it is in no number. In the pitch it must be introduced as simulated.

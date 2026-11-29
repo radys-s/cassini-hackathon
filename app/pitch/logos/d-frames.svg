@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Two looks at the same sea: two frames, and what they agree on. -->
+  <rect width="512" height="512" fill="#0a0a0c"/>
+  <rect x="56" y="56" width="280" height="280" fill="none" stroke="#f4f1ea" stroke-width="30"/>
+  <rect x="176" y="176" width="280" height="280" fill="none" stroke="#f4f1ea" stroke-width="30"/>
+  <rect x="191" y="191" width="130" height="130" fill="#ff2d75"/>
+  <polygon fill="#0a0a0c" points="226,296 216,286 276,226 300,212 286,236"/>
+</svg>

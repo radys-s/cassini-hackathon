@@ -234,3 +234,17 @@ Sentinel cheat sheet:
   ETA and ship type per notified voyage. Used for the next port of call of ranked ships.
 
 - **Sentinel-1 RTC (radar backscatter, 10 m)** for `scripts/slick_radar.py`: Copernicus Sentinel data via Microsoft Planetary Computer (`sentinel-1-rtc`), free, full and open, attribution required.
+
+## Pitch intro page (`app/pitch/`)
+
+- three.js r128 (`app/pitch/vendor/three.min.js`, MIT licence, from cdnjs), inlined into
+  `app/pitch/index.html` by `scripts/pitch3d/build_pitch.py`.
+- The tanker and the radar satellite are our own models, built during the hackathon with
+  Blender's Python module (`bpy` 4.2, GPL; run from a separate Python 3.11 environment, not
+  a project dependency) by `scripts/pitch3d/ship_model.py` and `satellite_model.py`. No
+  downloaded models or textures; the satellite is a stylised model in the style of a C-band
+  radar satellite, not ESA artwork. The scenes are illustrations and show no data.
+- Earth in the orbit scene: `app/pitch/earth.jpg`, reprojected by `scripts/pitch3d/earth_texture.py`
+  from the map view's base mosaic, Sentinel-2 cloudless by EOX (contains modified Copernicus
+  Sentinel data 2020; CC BY-NC-SA 4.0, credited on the page).
+- Logo: `app/pitch/logo-mark.svg` and `logo.png`, drawn by us; other drafts in `app/pitch/logos/`.
