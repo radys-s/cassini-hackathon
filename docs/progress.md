@@ -795,3 +795,10 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
   and added to `data/slicks/fresh-list.json` (now 120 detections, 8 days). 5738606
   (28 Nov 17:10 UTC, 14.1 km) is a 13th lead with fit 1.11, but a weak one: 42 of 110
   shifted copies fit as well. 5739842 has no ship in reach.
+
+## 2026-11-29 09:25 — Ports and Fishing tabs back as "next" (Honza's agent)
+
+- Map view: the Ports and Fishing tabs are visible again on the overview, each marked
+  "next" and opening with a banner: a working prototype on today's open data, what better
+  data would make of it, and that it is not part of today's result. Tabs hide while a case
+  is open (the time bar sits there).
