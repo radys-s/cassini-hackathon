@@ -773,3 +773,16 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
 - Context only: unreviewed automatic detections, priority is not harm, and we rank ships
   for none of them (open AIS exists for a few regions). The panel says so; the dots can be
   hidden.
+
+## 2026-11-29 08:50 — fit v2 in the case view, back-traced slick removed (Honza's agent)
+
+- `scripts/slick_fit2.py`: fit v2 = mean of the frozen score over five drift runs (current
+  plus 0 to 4 % wind) times a ship-type weight (0.1 for sailing boats, pleasure craft and
+  ships under 15 m, else 1). Rule fixed before the run. On the 25 reviewed cases with the
+  Cerulean candidate in our AIS: 21 first / 23 top three, against 20 / 23 as sailed. Same
+  cases as the headline, so not an independent test. The type weight changes no reviewed
+  case; drift moves two (3036511 from 2 to 1, 4156858 from 22 to 26).
+- Map view: the ship list of a case is ordered by fit v2 and the card shows its parts. The
+  headline, the lead threshold and the chance check still use the frozen as-sailed fit.
+- The back-traced ("moving") slick and the "Meets" line are removed from the page at
+  Honza's request. `scripts/slick_backtrack.py` stays, unused by the page.

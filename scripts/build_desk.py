@@ -755,10 +755,10 @@ def with_variants(case: dict) -> dict:
         name: {s["key"]: s["track"] for s in v["ships"] if len(s["track"]) > 1}
         for name, v in variants.items()
     }
-    # The slick carried backwards in time and each ship's nearest approach to it
-    # (slick_backtrack.py); a model, for the time slider only.
-    traced = ROOT / "data" / "slicks" / "backtrack" / f"case-{case['id']}.json"
-    back = json.loads(traced.read_text(encoding="utf-8")) if traced.exists() else {}
+    # Fit v2 (slick_fit2.py): the score with modelled drift and the ship's type, by key.
+    second = ROOT / "data" / "slicks" / "fit2" / f"case-{case['id']}.json"
+    fit2 = json.loads(second.read_text(encoding="utf-8")) if second.exists() else {}
+    by_fit2 = {s["key"]: s for s in fit2.get("ships", [])}
     ships, labels = [], {}
     for i, s in enumerate(case["ships"]):
         key = base[pairs[i]]["key"] if i in pairs else None
@@ -774,8 +774,9 @@ def with_variants(case: dict) -> dict:
             s["wind"] = fan
         if key is not None:
             labels[key] = s["label"]
-            if key in back.get("meets", {}):
-                s["meet"] = back["meets"][key]
+            if key in by_fit2:
+                f2 = by_fit2[key]
+                s["fit2"] = {"v2": f2["fit_v2"], "drift": f2["fit_drift"], "weight": f2["type_weight"]}  # fmt: skip
         declared = kinds.get(key)
         if declared:
             s["kind"] = declared.get("label")
@@ -797,8 +798,8 @@ def with_variants(case: dict) -> dict:
     out = {**case, "ships": ships, "variants": shown, "forcing": forcing}
     # Ship positions every few minutes around the image time (slick_timeline.py), for the
     # time slider. A keyed ship takes the letter of the displayed ship it was paired to.
-    if back.get("views"):
-        out["back"] = {"step_min": back["step_min"], "wind_pct": back["wind_pct"], **back["views"]}
+    if by_fit2:
+        out["fit2_drift"] = bool(fit2.get("drift"))
     timed = ROOT / "data" / "slicks" / "timeline" / f"case-{case['id']}.json"
     if timed.exists():
         t = json.loads(timed.read_text(encoding="utf-8"))
@@ -992,6 +993,16 @@ def atlas(look: dict) -> dict | None:
     }
     # Every Cerulean detection worldwide in one week (scripts/slick_world.py): context on
     # the globe. Unreviewed, and no ships are ranked for them.
+    second = ROOT / "data" / "slicks" / "fit2" / "summary.json"
+    if second.exists():
+        s2 = json.loads(second.read_text(encoding="utf-8"))
+        slicks["fit2"] = {
+            "cases": s2["reviewed_with_reference_in_ais"],
+            "first": s2["fit_v2"]["first"],
+            "top3": s2["fit_v2"]["top_three"],
+            "sailed_first": s2["as_sailed"]["first"],
+            "sailed_top3": s2["as_sailed"]["top_three"],
+        }
     world_file = ROOT / "data" / "slicks" / "world-week.json"
     if world_file.exists():
         world = json.loads(world_file.read_text(encoding="utf-8"))
