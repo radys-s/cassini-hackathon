@@ -82,7 +82,7 @@ with known outcomes; that is the only way to measure accuracy.
 ## Team
 
 - **Jan Herza**: AI agentic engineer, data analyst
-- **Tomas Radek**: software developer
+- **Filip Findorak**: software developer
 - **Samuel Sandor**: geospatial data, project management, marketing
 
 Coordinator: TO FILL before submission.
