@@ -31,6 +31,22 @@ Notes (about 70 words):
 > duty officer gets the alert, and a list of ships that were nearby. Inspect the wrong
 > ship and a team is wasted. Inspect nobody and the discharge costs the polluter nothing.
 
+## 1b. Why it matters: fines and damage (15 s, card "Why it matters" in the 3D intro)
+
+On slide: three boxes.
+
+- **Fines.** EUR 800,000 and EUR 1.5 million: what the criminal court in Brest, France, imposed
+  for single discharges at sea (reported by Figaro Nautisme, 2012 and 2013). A US court ordered a
+  cruise line to pay USD 40 million (US Department of Justice press release).
+- **Damage.** HELCOM: small amounts of oil on the surface are enough to put severe pressure on
+  waterbird populations; oiled plumage costs a bird its buoyancy and warmth.
+- **Scale.** HELCOM aerial surveillance saw 317 spills in the Baltic in 2016 to 2021; 91% were
+  under 0.1 cubic metres.
+
+Notes: a fine deters only if an authority can say which ship to inspect. The DOJ page did not
+load when we checked it on 29 Nov; the figure is in its title and in press reports. A human
+should confirm before it is said on stage.
+
 ## 2. Demo: the live map (80 s)
 
 On screen: the map view (`app/atlas-offline/atlas.html` through `scripts/serve_atlas.py`).
