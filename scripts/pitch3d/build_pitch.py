@@ -4,7 +4,8 @@
 
 Reads scripts/pitch3d/pitch_template.html and inlines three.js (app/pitch/vendor/three.min.js,
 MIT licence), the models exported from Blender (app/pitch/models/*.json, made by
-ship_model.py and satellite_model.py) and the logo. Writes app/pitch/index.html, which
+ship_model.py and satellite_model.py), the Earth image (app/pitch/earth.jpg, made by
+earth_texture.py from the demo's own Sentinel-2 base map) and the logo. Writes app/pitch/index.html, which
 opens by double-click with no server. A missing model is left out; the page then draws a
 plain stand-in for it.
 
@@ -13,6 +14,7 @@ The scenes are illustrations, labelled as such on the page; no data is shown in 
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 from pathlib import Path
@@ -39,6 +41,8 @@ def main() -> None:
     page = page.replace("/*MODELS*/{}", json.dumps(models, separators=(",", ":")))
     page = page.replace("/*THREE*/", three.replace("</script>", "<\\/script>"))
     page = page.replace("/*MARK*/", inline_svg(PITCH / "logo-mark.svg"))
+    earth = base64.b64encode((PITCH / "earth.jpg").read_bytes()).decode()
+    page = page.replace("/*EARTH*/", "data:image/jpeg;base64," + earth)
     out = PITCH / "index.html"
     out.write_text(page, encoding="utf-8")
     print(f"wrote {out}: {out.stat().st_size / 1e6:.2f} MB, models: {sorted(models) or 'none'}")
