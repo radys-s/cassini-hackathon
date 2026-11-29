@@ -19,8 +19,9 @@
     padding: 5px 10px; border-radius: 999px; background: rgba(0,0,0,.35); color: #c8d2e6; pointer-events: none; }
   #brand { position: fixed; left: 22px; top: 16px; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; pointer-events: none; text-shadow: 0 1px 12px rgba(0,0,0,.6); }
   #brand svg { width: 34px; height: 34px; border-radius: 3px; }
-  #demo { position: fixed; inset: 0; display: none; flex-direction: column; background: #05070d; z-index: 30; }
-  #demo.on { display: flex; }
+  /* laid out at full size even while hidden: a map that starts inside a display:none frame measures itself as tiny */
+  #demo { position: fixed; inset: 0; display: flex; flex-direction: column; background: #05070d; z-index: 30; visibility: hidden; pointer-events: none; }
+  #demo.on { visibility: visible; pointer-events: auto; }
   #demobar { flex: none; height: 46px; display: flex; align-items: center; gap: 12px; padding: 0 14px; background: #0a0f1e; border-bottom: 1px solid rgba(255,255,255,.12); font-size: 14px; color: #c9d5ee; }
   #demobar svg { width: 26px; height: 26px; border-radius: 3px; }
   #demobar b { color: #fff; font-size: 15px; }
@@ -569,7 +570,8 @@ function show(i, instant) {
   // (app/atlas-offline/atlas.html), or beside it when both are published together (atlas.html).
   const frameEl = $('demo-frame');
   if ((s.demo || s.card === 'c-idea') && !frameEl.src) frameEl.src = /\/pitch\/[^/]*$/.test(location.pathname) ? '../atlas-offline/atlas.html' : 'atlas.html';
-  $('demo').classList.toggle('on', !!s.demo); $('dots').style.display = $('hint').style.display = s.demo ? 'none' : '';
+  $('demo').classList.toggle('on', !!s.demo);
+  if (s.demo) try { frameEl.contentWindow.dispatchEvent(new Event('resize')); } catch (e) { /* a frame opened from disk cannot be reached; it is already full size */ } $('dots').style.display = $('hint').style.display = s.demo ? 'none' : '';
   const caption = () => { $('cap').querySelector('h1').textContent = s.h || ''; $('cap').querySelector('p').innerHTML = s.p || ''; $('cap').style.opacity = s.h ? 1 : 0; };
   setTimeout(caption, instant ? 0 : 450);
   $('tag').style.display = s.card ? 'none' : ''; $('tag').textContent = s.scene === 'radar' && CASE ? 'Real case' : 'Illustration'; $('brand').style.display = s.card === 'c-idea' ? 'none' : '';
