@@ -841,3 +841,11 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
 - New card with fines and environmental damage, asked for by Samuel. Sources: Figaro Nautisme
   (Brest rulings), US DOJ, HELCOM oil-spill indicator. Text also in `pitch/deck-text.md` 1b.
 - Models accept baked per-vertex colour (`col`); third model pass still running.
+
+## 2026-11-29 11:45 Honza_Claude: pitch radar step shows a real case
+
+- The "which one was it?" step now draws case 3509559 (28 km slick, Norwegian Sea, image
+  26 Sept 2024 05:55 UTC): the Cerulean slick line and the AIS positions of 40 ships in the 12 h
+  before the image, replayed in five seconds, six ships lettered A to F. Letters only, no
+  identities. Only the grey radar texture is an illustration and is labelled so.
+- Data: `app/pitch/case.json`, cut from `app/atlas.html` by `build_pitch.py --case`.
