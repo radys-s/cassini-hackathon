@@ -150,6 +150,13 @@ Sentinel cheat sheet:
   and `S2B_33UVS_20240721_0_L2A`. Red, near infrared and scene classification
   assets were used on a 10 m grid. [Replay evidence](ideas/border-triage.md#verified-historical-replay).
 
+## Worldwide slick detections of one week (`scripts/slick_world.py`)
+
+- SkyTruth Cerulean API, collection `public.slick_plus`, all detections of 22 to 28 Nov 2026
+  (8,270; read 29 Nov 2026 08:12 UTC) with bounding box, length, area, model confidence and
+  compactness. CC BY-SA 4.0, credit SkyTruth Cerulean; derived from Copernicus Sentinel-1.
+  Shown as unreviewed context dots only.
+
 ## Danish AIS for the pilot slick case (`scripts/slick_case.py --dk`)
 
 - Danish Maritime Authority historical AIS, one ZIP per UTC day

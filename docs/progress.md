@@ -763,3 +763,13 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
 - No way of adding drift moves more than one case. Honza decided again: the score stays
   frozen on the sailed track. The table is a sensitivity result, tuned on the reported
   cases, and not a headline number. Output: data/slicks/drift-score.json (git-ignored).
+
+## Sun 29 Nov, 09:40: last week's worldwide detections on the globe (Honza's agent)
+
+- New `scripts/slick_world.py`: all 8,270 Cerulean detections of 22 to 28 Nov 2026 as dots
+  on the overview globe. Priority for a look by a rule fixed beforehand: model 90 %+ sure,
+  10 km or longer, thin and line-like (Polsby-Popper 0.1 or less). 840 have all three,
+  4,009 two, 3,421 one or none; Cerulean lists a vessel candidate for 1,098.
+- Context only: unreviewed automatic detections, priority is not harm, and we rank ships
+  for none of them (open AIS exists for a few regions). The panel says so; the dots can be
+  hidden.

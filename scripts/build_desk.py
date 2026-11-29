@@ -990,6 +990,17 @@ def atlas(look: dict) -> dict | None:
         "fresh_scanned": len(scan["ids"]) if scan else 0,
         "fit_min": LEAD_FIT,
     }
+    # Every Cerulean detection worldwide in one week (scripts/slick_world.py): context on
+    # the globe. Unreviewed, and no ships are ranked for them.
+    world_file = ROOT / "data" / "slicks" / "world-week.json"
+    if world_file.exists():
+        world = json.loads(world_file.read_text(encoding="utf-8"))
+        slicks["world"] = {
+            **{k: world[k] for k in ("from", "to", "read_utc", "count", "tiers", "rule")},
+            "with_vessel_candidate": world["with_vessel_candidate"],
+            # lon, lat, tier (h/m/l), length km
+            "points": [[p[0], p[1], p[2][0], p[3]] for p in world["points"]],
+        }
     return {"built": look["built"], "ports": ports, "slicks": slicks, "fishing": fishing}
 
 

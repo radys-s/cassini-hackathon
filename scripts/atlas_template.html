@@ -242,7 +242,7 @@ const fc = features => ({type: 'FeatureCollection', features});
 const pt = (lon, lat, properties = {}) => ({type: 'Feature', properties, geometry: {type: 'Point', coordinates: [lon, lat]}});
 const line = (coordinates, properties = {}) => ({type: 'Feature', properties, geometry: {type: 'LineString', coordinates}});
 
-let mode = 'slick', place = null, passIndex = 0, pick = null, revealed = false, spin = true, driftPref = 'current', driftMode = 'none', tStep = null, playing = null;
+let mode = 'slick', place = null, passIndex = 0, pick = null, revealed = false, spin = true, driftPref = 'current', driftMode = 'none', tStep = null, playing = null, worldOn = true;
 let markers = [], badges = [], ready = false, waiting = null;
 
 function places(kind) {
@@ -257,6 +257,8 @@ function clearMarkers(list) { list.forEach(m => m.remove()); list.length = 0; }
 
 function drawOverview() {
   clearMarkers(markers);
+  // The week's detections worldwide: only on the overview of the slick mode.
+  if (ready && map.getLayer('world')) map.setLayoutProperty('world', 'visibility', !place && mode === 'slick' && worldOn ? 'visible' : 'none');
   if (place) return;
   places(mode).forEach(p => {
     const el = document.createElement('div');
@@ -321,7 +323,13 @@ function overview() {
     $('hero').innerHTML = `<div class="big">${S.top1}<small> of ${S.ranked}</small></div>
       <p>blind rankings put SkyTruth's own top candidate first; ${S.top3} put it in the first three.</p>
       <div class="duo"><div><b>${S.fresh || S.most_vessels}</b><span>${S.fresh ? `fresh leads: of ${S.fresh_scanned} detections in ${S.fresh_scan.days} days, the ones where a ship's track fits (score ${S.fit_min}+); snapshot ${S.fresh_scan.scanned_utc} UTC` : 'ships within reach in the busiest case'}</span></div>
-      <div><b>${S.sets.length}</b><span>regions: ${S.sets.map(q => q.name.split(',')[0]).join(', ')}</span></div></div>`;
+      <div><b>${S.sets.length}</b><span>regions: ${S.sets.map(q => q.name.split(',')[0]).join(', ')}</span></div></div>`
+      + (S.world ? `<p class="ref"><b>Worldwide, ${day(S.world.from)} to ${day(S.world.to)}: ${S.world.count.toLocaleString('en')} automatic detections</b> by SkyTruth Cerulean, the dots on the globe.
+        <span style="color:#ff2d75">&#9679;</span> ${S.world.tiers.high.toLocaleString('en')} high priority for a look: model ${S.world.rule.confident * 100} %+ sure, ${S.world.rule.long_km} km or longer, and thin like a ship's wake.
+        <span style="color:#f5a524">&#9679;</span> ${S.world.tiers.medium.toLocaleString('en')} with two of the three. <span style="color:#9aa3b5">&#9679;</span> ${S.world.tiers.low.toLocaleString('en')} with one or none.
+        Not reviewed by anyone: some are not oil, some come from platforms or natural seeps. Priority is not harm; radar shows area, not the amount of oil. We rank ships only where open AIS exists, the ${S.cases.length} cases below.
+        <button id="world-toggle" class="pill" style="border:0;cursor:pointer">${worldOn ? 'Hide the dots' : 'Show the dots'}</button></p>` : '');
+    if (S.world) $('world-toggle').onclick = () => { worldOn = !worldOn; overview(); };
     const nFresh = S.fresh || 0;
     $('list-title').textContent = nFresh ? 'Newest first' : 'Detections';
     const nPilot = S.pilot || 0;
@@ -640,6 +648,14 @@ map.once('style.load', () => {
     'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': ['case', ['get', 'ok'], '#3ddc97', '#c7ccd1'], 'circle-stroke-width': 2.2}});
   // Ships at the time chosen on the slider, each with the two hours it sailed before.
   const byKind = (sel, src, key, other) => ['match', ['get', 'kind'], 'sel', sel, 'src', src, 'key', key, other];
+  // Every automatic detection of one week, worldwide: small dots under everything else.
+  if (D.slicks.world) {
+    map.addSource('world', {type: 'geojson', data: fc(D.slicks.world.points.map(q => ({type: 'Feature', properties: {t: q[2], km: q[3]}, geometry: {type: 'Point', coordinates: [q[0], q[1]]}})))});
+    const byTier = (h, m, l) => ['match', ['get', 't'], 'h', h, 'm', m, l];
+    map.addLayer({id: 'world', type: 'circle', source: 'world', layout: {'circle-sort-key': byTier(3, 2, 1)},
+      paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, byTier(2.6, 1.6, 1.1), 6, byTier(7, 5, 3.5)],
+        'circle-color': byTier('#ff2d75', '#f5a524', '#9aa3b5'), 'circle-opacity': byTier(.95, .7, .45)}});
+  }
   // The slick's water carried back to the time on the slider (a model).
   map.addLayer({id: 'back', type: 'line', source: 'back', layout: {'line-cap': 'round', 'line-join': 'round'},
     paint: {'line-color': '#ffd9e8', 'line-width': 3.5, 'line-dasharray': [1.4, 1.4]}});
