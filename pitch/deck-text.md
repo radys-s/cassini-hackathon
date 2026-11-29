@@ -111,9 +111,9 @@ Data honesty, for Q&A:
 
 On slide, over the map:
 
-> **Jan Herza**: AI agentic engineer, data analyst
+> **Jan Herza**: researcher, data analyst
 > **Filip Findorak**: software developer
-> **Samuel Sandor**: geospatial data, project management, marketing
+> **Samuel Sandor**: project manager, strategy lead
 
 Notes (about 30 words):
 

@@ -59,8 +59,8 @@ desk research and one mentor session.
 **Challenges.** #3 Countering transnational crime and terrorism with space data, and
 #2 Space-enabled crisis response and civil resilience.
 
-**Team.** Jan Herza (AI agentic engineer, data analyst), Filip Findorak (software
-developer), Samuel Sandor (geospatial data, project management, marketing).
+**Team.** Jan Herza (researcher, data analyst), Filip Findorak (software
+developer), Samuel Sandor (project manager, strategy lead).
 
 ## Screenshots (`pitch/screenshots/`, 1920 x 1080)
 
