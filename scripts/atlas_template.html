@@ -258,7 +258,7 @@ function clearMarkers(list) { list.forEach(m => m.remove()); list.length = 0; }
 function drawOverview() {
   clearMarkers(markers);
   // The week's detections worldwide: only on the overview of the slick mode.
-  if (ready && map.getLayer('world')) map.setLayoutProperty('world', 'visibility', !place && mode === 'slick' && worldOn ? 'visible' : 'none');
+  if (ready && map.getLayer('detections')) map.setLayoutProperty('detections', 'visibility', !place && mode === 'slick' && worldOn ? 'visible' : 'none');
   if (place) return;
   places(mode).forEach(p => {
     const el = document.createElement('div');
@@ -650,9 +650,9 @@ map.once('style.load', () => {
   const byKind = (sel, src, key, other) => ['match', ['get', 'kind'], 'sel', sel, 'src', src, 'key', key, other];
   // Every automatic detection of one week, worldwide: small dots under everything else.
   if (D.slicks.world) {
-    map.addSource('world', {type: 'geojson', data: fc(D.slicks.world.points.map(q => ({type: 'Feature', properties: {t: q[2], km: q[3]}, geometry: {type: 'Point', coordinates: [q[0], q[1]]}})))});
+    map.addSource('detections', {type: 'geojson', data: fc(D.slicks.world.points.map(q => ({type: 'Feature', properties: {t: q[2], km: q[3]}, geometry: {type: 'Point', coordinates: [q[0], q[1]]}})))});
     const byTier = (h, m, l) => ['match', ['get', 't'], 'h', h, 'm', m, l];
-    map.addLayer({id: 'world', type: 'circle', source: 'world', layout: {'circle-sort-key': byTier(3, 2, 1)},
+    map.addLayer({id: 'detections', type: 'circle', source: 'detections', layout: {'circle-sort-key': byTier(3, 2, 1)},
       paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, byTier(2.6, 1.6, 1.1), 6, byTier(7, 5, 3.5)],
         'circle-color': byTier('#ff2d75', '#f5a524', '#9aa3b5'), 'circle-opacity': byTier(.95, .7, .45)}});
   }
