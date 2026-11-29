@@ -113,12 +113,13 @@
 <script>
 const MODELS = /*MODELS*/{};
 const EARTH_IMAGE = "/*EARTH*/";
+const CASE = /*CASE*/null;
 const $ = id => document.getElementById(id);
 const STEPS = [
   {scene: 'sea', h: 'A tanker on its way to port.', p: 'Getting rid of oily waste in port costs money and time.'},
   {scene: 'sea', h: 'Some pump it out at sea instead.', p: 'The slick trails behind the ship for kilometres. <b>Out here, nobody is watching.</b>'},
   {scene: 'orbit', h: 'Except from orbit.', p: 'Copernicus Sentinel-1 radar sees a slick through cloud and darkness. But it takes <b>one picture as it passes</b>, not a film: by then the ship is long gone.'},
-  {scene: 'radar', h: 'But dozens of ships passed. Which one was it?', p: '<b>8,270</b> possible slicks were flagged worldwide last week. A coast guard officer has to choose whom to inspect.'},
+  {scene: 'radar', h: 'But dozens of ships passed. Which one was it?', p: 'A real 28 km slick, 26 Sept 2024. And <b>8,270</b> possible slicks were flagged worldwide last week. An officer has to choose whom to inspect.'},
   {scene: 'orbit', card: 'c-why'},
   {scene: 'orbit', card: 'c-idea'},
   {scene: 'orbit', card: 'c-team'},
@@ -450,21 +451,30 @@ ping.position.copy(SLICK_MID); ping.lookAt(SLICK_MID.clone().multiplyScalar(2));
 
 // ---------- the radar picture (2D, illustration) ----------
 const radar = $('radar');
+// The radar step shows one real case from the demo: the slick's line and the ships' AIS positions
+// are data (CASE, written by build_pitch.py --case); only the grey radar texture is drawn here.
+function radarView(w, h) {
+  const mid = CASE.line[CASE.line.length >> 1], kx = 111.32 * Math.cos(mid[1] * Math.PI / 180), ky = 110.57, px = h / 56;   // 56 km top to bottom
+  return p => [w * .66 + (p[0] - mid[0]) * kx * px, h * .43 - (p[1] - mid[1]) * ky * px];
+}
 function radarBackground(w, h) {
   const s = .5, cw = Math.ceil(w * s), ch = Math.ceil(h * s);
   return canvasOf(cw, ch, (g) => {
-    const img = g.createImageData(cw, ch), streak = fbm(256, 3, 4), fine = fbm(256, 20, 2);
+    const img = g.createImageData(cw, ch), streak = fbm(256, 3, 4);
     for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
-      const u = x / cw, v = y / ch, k = Math.min(1, Math.max(0, (u - .4) / .36));
-      const cy = .5 - .2 * k + .03 * Math.sin(k * 9) + .012 * Math.sin(k * 31), inX = u > .4 && u < .76;
-      const width = .012 + .016 * (1 - k) + .01 * fine[((y * 3) % 256) * 256 + ((x * 3) % 256)];
-      const d = inX ? Math.abs(v - cy) / width : 9, slick = Math.max(0, 1 - d * d);
       const wind = .75 + .5 * streak[(((y + x * .6) | 0) % 256) * 256 + (((x * .25) | 0) % 256)];
       const speckle = -Math.log(1 - rnd() * .999) * .5 + .5;   // radar speckle is multiplicative
-      const val = 62 * wind * speckle * (1 - .85 * slick);
+      const val = 62 * wind * speckle;
       img.data.set([val * .96, val * 1.02, val * 1.08, 255], (y * cw + x) * 4);
     }
     g.putImageData(img, 0, 0);
+    if (!CASE) return;
+    // the slick: dark, because oil flattens the small waves the radar sees
+    const at = radarView(cw, ch); g.lineCap = g.lineJoin = 'round';
+    for (const [width, alpha, blur] of [[ch * .02, .5, ch * .012], [ch * .009, .8, 0]]) {
+      g.strokeStyle = `rgba(3,5,9,${alpha})`; g.lineWidth = width; g.shadowColor = 'rgba(3,5,9,.9)'; g.shadowBlur = blur;
+      g.beginPath(); CASE.line.forEach((q, i) => { const [x, y] = at(q); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
+    g.shadowBlur = 0;
   });
 }
 function drawRadar(t) {
@@ -472,20 +482,45 @@ function drawRadar(t) {
   const g = radar.getContext('2d');
   if (!drawRadar.bg) drawRadar.bg = radarBackground(w, h);
   g.imageSmoothingEnabled = true; g.drawImage(drawRadar.bg, 0, 0, w, h);
-  const ships = [[.78, .27, -18, 'A'], [.6, .16, 150, 'B'], [.5, .62, 20, 'C'], [.88, .56, -100, 'D'], [.4, .22, 70, 'E'], [.7, .72, 200, 'F'], [.93, .2, 240, 'G'], [.56, .4, 5, 'H'], [.84, .82, 130, 'I']];
-  // every ship is a bright return with the cross a strong target makes on radar
-  ships.forEach(([x, y]) => { const px = x * w, py = y * h, L = h * .03; g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.5;
-    g.beginPath(); g.moveTo(px - L, py); g.lineTo(px + L, py); g.moveTo(px, py - L * .6); g.lineTo(px, py + L * .6); g.stroke();
-    g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 14; g.beginPath(); g.arc(px, py, Math.max(3, h * .005), 0, 7); g.fill(); g.shadowBlur = 0; });
-  const show = Math.min(ships.length, Math.floor(Math.max(0, t - .8) * 3));
-  g.font = `700 ${Math.max(15, h * .024)}px 'Segoe UI', Arial`; g.textBaseline = 'middle';
-  ships.slice(0, show).forEach(([x, y, dir, name]) => { const px = x * w, py = y * h, a = dir * Math.PI / 180, len = h * .3;
-    g.setLineDash([7, 9]); g.strokeStyle = 'rgba(95,208,255,.75)'; g.lineWidth = 2; g.beginPath(); g.moveTo(px, py); g.lineTo(px - Math.cos(a) * len, py - Math.sin(a) * len); g.stroke(); g.setLineDash([]);
-    g.fillStyle = '#0b1020'; g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1.5; g.beginPath(); g.arc(px + 24, py - 22, Math.max(13, h * .019), 0, 7); g.fill(); g.stroke();
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(name, px + 24, py - 21); });
-  g.textAlign = 'left'; g.fillStyle = '#ff7aa6'; g.fillText('slick', w * .43, h * .5 + h * .07);
-  g.font = `600 ${Math.max(12, h * .016)}px 'Segoe UI', Arial`; g.fillStyle = 'rgba(200,215,240,.75)';
-  g.fillText('RADAR IMAGE (ILLUSTRATION) · dashed: ship tracks from AIS, 12 h before the image', w * .03, h * .09);
+  g.textBaseline = 'middle'; g.lineCap = g.lineJoin = 'round';
+  const small = `600 ${Math.max(12, h * .016)}px 'Segoe UI', Arial`;
+  if (!CASE) { g.font = small; g.fillStyle = 'rgba(200,215,240,.75)'; g.fillText('RADAR IMAGE (ILLUSTRATION)', w * .03, h * .09); return; }
+  const at = radarView(w, h), N = CASE.steps, last = N - 1;
+  // the twelve hours before the image replay in about five seconds, then the lettered ships are named
+  const k = Math.min(1, Math.max(0, (t - .6) / 5)), now = k * last, upTo = Math.floor(now), frac = now - upTo;
+  const where = (s, i) => { const a = s.p[Math.min(last, i)], b = s.p[Math.min(last, i + 1)]; return a && b ? [a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac] : a; };
+  for (const s of CASE.ships) {
+    g.setLineDash(s.label ? [7, 8] : [2, 7]); g.strokeStyle = s.label ? 'rgba(95,208,255,.8)' : 'rgba(150,190,230,.4)'; g.lineWidth = s.label ? 2 : 1.4;
+    g.beginPath(); let pen = false;
+    for (let i = 0; i <= upTo; i++) { const q = s.p[i]; if (!q) { pen = false; continue; } const [x, y] = at(q); pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true; }
+    const head = where(s, upTo); if (head && pen) g.lineTo(...at(head));
+    g.stroke(); g.setLineDash([]);
+    if (!head) continue;
+    const [x, y] = at(head), L = h * (s.label ? .022 : .014);   // a bright return, with the cross a strong target makes
+    g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x - L, y); g.lineTo(x + L, y); g.moveTo(x, y - L * .6); g.lineTo(x, y + L * .6); g.stroke();
+    g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 12; g.beginPath(); g.arc(x, y, Math.max(2.5, h * (s.label ? .0048 : .0034)), 0, 7); g.fill(); g.shadowBlur = 0;
+  }
+  // letters go where each lettered ship came nearest the slick, so they stay on screen
+  const named = CASE.ships.filter(s => s.label), shown = Math.min(named.length, Math.floor(Math.max(0, t - 6) * 3));
+  g.font = `700 ${Math.max(15, h * .024)}px 'Segoe UI', Arial`; g.textAlign = 'center';
+  // each letter sits on its ship's track near the slick, moved along the track until it is clear
+  // of the slick and of the letters already placed
+  const r = Math.max(13, h * .019), slickPx = CASE.line.map(at), placed = [];
+  const clear = (q, pts, gap) => pts.every(o => Math.hypot(q[0] - o[0], q[1] - o[1]) > gap);
+  named.forEach(s => { const pts = s.p.filter(Boolean).map(at); let best = 0, bd = 1e9;
+    pts.forEach((q, i) => { const d = Math.min(...slickPx.map(o => Math.hypot(q[0] - o[0], q[1] - o[1]))); if (d < bd) { bd = d; best = i; } });
+    const order = pts.map((q, i) => i).sort((i, j) => Math.abs(i - best) - Math.abs(j - best));
+    const ok = order.find(i => { const q = pts[i]; return q[0] > r * 2 && q[0] < w - r * 2 && q[1] > h * .16 && q[1] < h - r * 2 && clear(q, slickPx, r * 1.7) && clear(q, placed, r * 2.6); });
+    placed.push(pts[ok === undefined ? best : ok]); });
+  named.slice(0, shown).forEach((s, i) => { const [x, y] = placed[i];
+    g.fillStyle = '#0b1020'; g.strokeStyle = 'rgba(95,208,255,.9)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.fillText(s.label, x, y + 1); });
+  g.textAlign = 'left'; g.font = `700 ${Math.max(14, h * .021)}px 'Segoe UI', Arial`; g.fillStyle = '#ff7aa6';
+  const tip = slickPx.reduce((m, q) => q[1] > m[1] ? q : m); g.textAlign = 'right'; g.fillText(`slick, ${CASE.length_km} km`, tip[0] - h * .04, tip[1] - h * .03); g.textAlign = 'left';
+  g.font = small; g.fillStyle = 'rgba(200,215,240,.8)';
+  const hrs = (-(1 - k) * CASE.hours).toFixed(1);
+  const ty = h * .14; g.fillText(`REAL CASE · ${CASE.where} · radar image ${CASE.image_utc} UTC · ${CASE.ships.length} ships on AIS in the ${CASE.hours} h before`, w * .03, ty);
+  g.fillText(`${k < 1 ? hrs + ' h' : 'image time'} · slick line: SkyTruth Cerulean · radar texture is an illustration`, w * .03, ty + Math.max(18, h * .028));
 }
 
 // ---------- steps ----------
@@ -516,7 +551,7 @@ function show(i, instant) {
   $('cap').style.opacity = 0;
   const caption = () => { $('cap').querySelector('h1').textContent = s.h || ''; $('cap').querySelector('p').innerHTML = s.p || ''; $('cap').style.opacity = s.h ? 1 : 0; };
   setTimeout(caption, instant ? 0 : 450);
-  $('tag').style.display = s.card ? 'none' : ''; $('brand').style.display = s.card === 'c-idea' ? 'none' : '';
+  $('tag').style.display = s.card ? 'none' : ''; $('tag').textContent = s.scene === 'radar' && CASE ? 'Real case' : 'Illustration'; $('brand').style.display = s.card === 'c-idea' ? 'none' : '';
   $('hint').style.opacity = i === STEPS.length - 1 ? 0 : 1;
   [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k === i));
   const toRadar = s.scene === 'radar'; radar.style.display = toRadar ? 'block' : 'none'; if (toRadar) drawRadar.t0 = performance.now();
