@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 500" role="img" aria-label="Second Look: which ship left the slick?">
+<rect width="1500" height="500" fill="#0a0a0c"/>
+<!-- faint ship tracks crossing the sea -->
+<g fill="none" stroke="#f4f1ea" stroke-opacity=".16" stroke-width="2" stroke-dasharray="3 12" stroke-linecap="round">
+  <path d="M700 520 L1540 150"/>
+  <path d="M860 -20 L1250 520"/>
+  <path d="M640 110 L1520 330"/>
+  <path d="M1080 -20 L1010 520"/>
+</g>
+<!-- the one track that fits, and the slick beside it -->
+<path d="M760 470 C 930 420, 1090 300, 1520 60" fill="none" stroke="#f4f1ea" stroke-opacity=".55" stroke-width="2.5" stroke-dasharray="10 10" stroke-linecap="round"/>
+<path d="M930 372 C 1010 350, 1050 318, 1108 286 S 1220 214, 1300 176" fill="none" stroke="#ff2d75" stroke-opacity=".25" stroke-width="26" stroke-linecap="round"/>
+<path d="M930 372 C 1010 350, 1050 318, 1108 286 S 1220 214, 1300 176" fill="none" stroke="#ff2d75" stroke-width="9" stroke-linecap="round"/>
+<!-- ships as radar returns -->
+<g fill="#f4f1ea">
+  <circle cx="1420" cy="203" r="6" opacity=".6"/><circle cx="1163" cy="400" r="6" opacity=".6"/>
+  <circle cx="1345" cy="286" r="6" opacity=".6"/><circle cx="1032" cy="350" r="6" opacity=".6"/>
+  <circle cx="1432" cy="109" r="9"/>
+</g>
+<circle cx="1432" cy="109" r="20" fill="none" stroke="#ff2d75" stroke-width="3"/>
+<!-- the mark -->
+<g transform="translate(70 126) scale(.484)">
+  <path fill="#f4f1ea" d="M36 256 C 120 130, 392 130, 476 256 C 392 382, 120 382, 36 256Z"/>
+  <circle cx="256" cy="256" r="104" fill="#0a0a0c"/>
+  <path fill="#ff2d75" d="M256 180 C 286 224, 304 246, 304 274 a48 48 0 0 1 -96 0 C 208 246, 226 224, 256 180Z"/>
+</g>
+<text x="340" y="262" font-family="'Segoe UI', Arial, sans-serif" font-weight="800" font-size="104" letter-spacing="-3" fill="#f4f1ea">Second Look</text>
+<text x="344" y="318" font-family="'Segoe UI', Arial, sans-serif" font-weight="600" font-size="34" fill="#ff2d75">Which ship left the slick?</text>
+</svg>
