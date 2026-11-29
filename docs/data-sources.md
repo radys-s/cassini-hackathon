@@ -244,4 +244,7 @@ Sentinel cheat sheet:
   a project dependency) by `scripts/pitch3d/ship_model.py` and `satellite_model.py`. No
   downloaded models or textures; the satellite is a stylised model in the style of a C-band
   radar satellite, not ESA artwork. The scenes are illustrations and show no data.
+- Earth in the orbit scene: `app/pitch/earth.jpg`, reprojected by `scripts/pitch3d/earth_texture.py`
+  from the map view's base mosaic, Sentinel-2 cloudless by EOX (contains modified Copernicus
+  Sentinel data 2020; CC BY-NC-SA 4.0, credited on the page).
 - Logo: `app/pitch/logo-mark.svg` and `logo.png`, drawn by us; other drafts in `app/pitch/logos/`.
