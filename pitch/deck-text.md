@@ -59,7 +59,7 @@ Ships are shown as letters, never by name. Steps:
 | 30–45 s | Switch **Drift**, play the time slider | "First, physics. Oil does not stay where it was dropped. We carry each track forward with the ocean current and the wind until the image time." |
 | 45–55 s | Ship card: type and length | "Second, the ship itself. A twelve-metre sailing boat does not leave a thirty-kilometre slick, so small private boats are weighed down." |
 | 55–70 s | Chance check box: 0 of 103 | "Third, a reality check. We copy the slick to a hundred places nearby and rank the same ships again. Here no copy finds a ship that fits as well. This lead is worth a call." |
-| 70–80 s | Open case 3514980: 23 of 112 | "Here a tanker fits just as well, but so does traffic in 23 of 112 copies. Same score, weaker lead. Ask for more evidence first." |
+| 70–80 s | Open case 3514980: 23 of 112 | "This case also has a leading ship, a tanker, with a lower fit. But here 23 of 112 shifted copies found a match at least as strong, so traffic alone often looks like this. A weaker lead: I would ask for more evidence first." |
 
 Our three contributions, in one line for the slide under the demo:
 
