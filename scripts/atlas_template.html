@@ -582,11 +582,15 @@ function openSlick() {
 $('t-range').oninput = e => { stopPlay(); tStep = +e.target.value; drawTime(); };
 $('t-play').onclick = () => {
   if (playing) return stopPlay();
-  if (tStep === null || tStep >= +$('t-range').max) tStep = 0;
+  const sim = place && place.kind === 'slick' && D.slicks.cases[place.i].simulated ? D.slicks.cases[place.i] : null;
+  const image = sim ? -sim.timeline.from_min / sim.timeline.step_min : null;
+  if (tStep === null || tStep >= +$('t-range').max || (sim && tStep >= image)) tStep = 0;
   $('t-play').innerHTML = '&#10073;&#10073;';
   playing = setInterval(() => {
     if ($('timebar').hidden || tStep >= +$('t-range').max) return stopPlay();
-    tStep += 0.5; drawTime();
+    tStep += 0.5;
+    if (sim && tStep >= image) { tStep = image; drawTime(); return stopPlay(); }   // stop on the radar image
+    drawTime();
   }, 60);
 };
 
@@ -629,6 +633,8 @@ function open(p) {
     map.fitBounds([[Math.min(...xs) - dx, Math.min(...ys) - dy], [Math.max(...xs) + dx, Math.max(...ys) + dy]],
       {pitch: 0, bearing: 0, padding: 70, duration: 2600, maxZoom: 11.5});
     pick = D.slicks.cases[p.i].ships.length && D.slicks.cases[p.i].ships[0].score >= D.slicks.fit_min ? byFit(D.slicks.cases[p.i])[0] : null;
+    // the simulated case tells its story from the start: twelve hours before, then it plays up to the image
+    if (D.slicks.cases[p.i].simulated) { tStep = 0; setTimeout(() => { if (place === p && !playing && tStep === 0) $('t-play').click(); }, 3000); }
     openSlick();
   } else {
     const c = D.fishing.cases[p.i];
