@@ -29,4 +29,4 @@ deadline (Sun 29 Nov 15:00) has passed; results are pending.
   ship detector ties the brightness rule, so it is not an improvement.
 
 ## Claimed
-Nobody. All branches are merged or closed.
+Nobody.
