@@ -831,3 +831,13 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
   a thick dark core with a thin-film rim that calms the waves.
 - Ship and satellite rebuilt with far more detail by two subagents (66k and 45k triangles);
   the ship's radar turns and its navigation lights glow.
+
+## 2026-11-29 12:40 Honza_Claude: pitch intro v3 (calm sea, "Why it matters" card)
+
+- The sea trembled: (1) a 4,000 km water sheet lost float precision, now the sheet follows the
+  camera and is only as large as the view; (2) fine wave grain flickered frame to frame, slopes
+  now come from a blurred texture level. Measured mean frame-to-frame change on the opening
+  view: 1.52 to 0.46 (of 255).
+- New card with fines and environmental damage, asked for by Samuel. Sources: Figaro Nautisme
+  (Brest rulings), US DOJ, HELCOM oil-spill indicator. Text also in `pitch/deck-text.md` 1b.
+- Models accept baked per-vertex colour (`col`); third model pass still running.

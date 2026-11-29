@@ -62,6 +62,17 @@
 <div class="lab pink" id="l-slick">Slick<small>dark on radar: oil calms the water</small></div>
 <div id="cap"><h1></h1><p></p></div>
 
+<div class="card" id="c-why"><div class="panel">
+  <h2>Why it matters</h2>
+  <p class="lead">A fine only deters if someone can say which ship to inspect. Today most slicks have no name attached.</p>
+  <div class="three">
+    <div><i>FINES</i><b>&euro;800,000 to &euro;1.5 million</b>What the criminal court in Brest, France, has imposed for a single discharge at sea. A US court ordered a cruise line to pay $40 million.</div>
+    <div><i>DAMAGE</i><b>Small amounts are enough</b>Oil in the plumage takes away a seabird's buoyancy and warmth. HELCOM: small amounts on the surface put severe pressure on waterbird populations.</div>
+    <div><i>SCALE</i><b>Many small spills</b>In the Baltic, 317 spills were seen from the air in 2016 to 2021, and 91% were under 0.1 m&sup3;. Each is small; together they are chronic.</div>
+  </div>
+  <p class="small">Sources: Brest court rulings reported by Figaro Nautisme (2012, 2013); US Department of Justice; HELCOM indicator "Oil spills affecting the marine environment".</p>
+</div></div>
+
 <div class="card" id="c-idea"><div class="panel">
   <div class="logo">/*MARK*/<span>Second Look</span></div>
   <p class="chal">CASSINI Hackathon &middot; Challenge #3 Countering transnational crime with space data &middot; Challenge #2 Crisis response and civil resilience</p>
@@ -108,6 +119,7 @@ const STEPS = [
   {scene: 'sea', h: 'Some pump it out at sea instead.', p: 'The slick trails behind the ship for kilometres. <b>Out here, nobody is watching.</b>'},
   {scene: 'orbit', h: 'Except from orbit.', p: 'Copernicus Sentinel-1 radar sees the slick day and night, through cloud.'},
   {scene: 'radar', h: 'But dozens of ships passed. Which one was it?', p: '<b>8,270</b> possible slicks were flagged worldwide last week. A coast guard officer has to choose whom to inspect.'},
+  {scene: 'orbit', card: 'c-why'},
   {scene: 'orbit', card: 'c-idea'},
   {scene: 'orbit', card: 'c-team'},
   {scene: 'orbit', card: 'c-next'},
@@ -152,6 +164,8 @@ function modelMesh(doc, shadows) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(part.pos, 3)); geo.setIndex(part.idx); geo.computeVertexNormals();
     const mat = new THREE.MeshStandardMaterial({roughness: part.rough ?? .7, metalness: Math.min(part.metal ?? .1, .75)});
+    if (part.col && part.col.length === part.pos.length) {   // baked shading and weathering, one colour a vertex
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(part.col.map(v => Math.pow(v, 2.2)), 3)); mat.vertexColors = true; }
     mat.color.setRGB(...part.color).convertSRGBToLinear();
     if (part.emissive && part.emissive.some(v => v > 0)) mat.emissive.setRGB(...part.emissive).convertSRGBToLinear();
     const mesh = new THREE.Mesh(geo, mat); mesh.name = part.name; mesh.castShadow = mesh.receiveShadow = !!shadows; group.add(mesh);
@@ -212,7 +226,7 @@ noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping;
 const SPEED = 7.0;  // metres a second: how fast the water goes by
 const waterUniforms = {uTime: {value: 0}, uSun: {value: SUN_DIR}, uNoise: {value: noiseTex}, uOut: {value: new THREE.Vector2(OUT.x, OUT.z)}, uSide: {value: side},
   uOilLen: {value: 0}, uStern: {value: -88}, uBow: {value: 88}, uBeam: {value: 15}};
-const water = new THREE.Mesh(new THREE.PlaneGeometry(4000000, 4000000), new THREE.ShaderMaterial({uniforms: waterUniforms,
+const water = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 48, 48), new THREE.ShaderMaterial({uniforms: waterUniforms,
   vertexShader: `varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
   fragmentShader: `precision highp float;
     varying vec3 vW; uniform float uTime, uOilLen, uSide, uStern, uBow, uBeam; uniform vec2 uOut; uniform sampler2D uNoise;
@@ -231,13 +245,17 @@ const water = new THREE.Mesh(new THREE.PlaneGeometry(4000000, 4000000), new THRE
     void main() {
       float t = uTime; vec2 p = vW.xz; vec2 q = p + vec2(U * t, 0.0);  // q moves with the water
       float dist = length(cameraPosition - vW);
-      // noise at three scales, drifting against each other
-      vec3 n1 = texture2D(uNoise, q / 46.0 + vec2(t * 0.012, 0.0)).rgb;
-      vec3 n2 = texture2D(uNoise, q.yx / 17.0 - vec2(0.0, t * 0.021)).rgb;
+      // noise at three scales, drifting against each other. The slopes are read from a blurred
+      // level of the texture (the bias) over a wide step: fine grain that slides by under the
+      // camera flickers from frame to frame and reads as the whole sea trembling.
+      vec2 u1 = q / 46.0 + vec2(t * 0.012, 0.0), u2 = q.yx / 31.0 - vec2(0.0, t * 0.021);
+      vec3 n1 = texture2D(uNoise, u1).rgb;
+      vec3 n2 = texture2D(uNoise, u2).rgb;
       vec3 n3 = texture2D(uNoise, q / 230.0).rgb;
-      float e = 1.0 / 512.0;
-      vec2 grad1 = vec2(texture2D(uNoise, q / 46.0 + vec2(t * 0.012 + e, 0.0)).r - n1.r, texture2D(uNoise, q / 46.0 + vec2(t * 0.012, e)).r - n1.r);
-      vec2 grad2 = vec2(texture2D(uNoise, q.yx / 17.0 - vec2(-e, t * 0.021)).g - n2.g, texture2D(uNoise, q.yx / 17.0 - vec2(0.0, t * 0.021 - e)).g - n2.g).yx;
+      float e = 3.0 / 512.0, bias = 1.6 + log2(1.0 + dist / 250.0);
+      float c1 = texture2D(uNoise, u1, bias).r, c2 = texture2D(uNoise, u2, bias).g;
+      vec2 grad1 = vec2(texture2D(uNoise, u1 + vec2(e, 0.0), bias).r - c1, texture2D(uNoise, u1 + vec2(0.0, e), bias).r - c1) / 3.0;
+      vec2 grad2 = (vec2(texture2D(uNoise, u2 + vec2(e, 0.0), bias).g - c2, texture2D(uNoise, u2 + vec2(0.0, e), bias).g - c2) / 3.0).yx;
       float detail = 1.0 / (1.0 + dist * 0.0009);
       vec2 slope = swell(q, t) / (1.0 + dist * 0.0022) + (grad1 * 16.0 + grad2 * 9.0) * detail;
       slope += (n3.rg - 0.5) * 0.05;  // large patches of rougher and calmer water
@@ -302,7 +320,7 @@ const water = new THREE.Mesh(new THREE.PlaneGeometry(4000000, 4000000), new THRE
       #include <tonemapping_fragment>
       #include <encodings_fragment>
     }`}));
-water.rotation.x = -Math.PI / 2; sea.add(water);
+water.rotation.x = -Math.PI / 2; water.frustumCulled = false; sea.add(water);
 
 // The stream from the outlet and the funnel's smoke: soft sprites.
 function puffs(count, color, opacity, blending) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(count * 3), 3));
@@ -554,11 +572,14 @@ function frame(now) {
   const seaShare = 1 - Math.min(1, Math.max(0, (height - 7000) / 33000)), inOrbit = seaShare === 0;
   if (scene.scene === 'radar') drawRadar((now - drawRadar.t0) / 1000);
   // a little life in the camera when it rests
-  const drift = reach * .0022, sway = V(Math.sin(t * .23) * drift, Math.sin(t * .31 + 1) * drift * .6, Math.cos(t * .19) * drift);
+  const drift = reach * .0012, sway = V(Math.sin(t * .13) * drift, Math.sin(t * .17 + 1) * drift * .6, Math.cos(t * .11) * drift);
   const pos = cam.pos.clone().add(sway);
   if (seaShare > 0) {
     camera.near = Math.max(1, height * .02); camera.far = 3000000; camera.updateProjectionMatrix();
     camera.position.copy(pos); camera.lookAt(cam.look); dome.position.copy(camera.position);
+    // The sheet of water stays under the camera and only as large as the view needs: with a sheet
+    // thousands of kilometres wide the shader's coordinates lose precision and the whole sea trembles.
+    const span = Math.max(70000, height * 90); water.scale.set(span, span, 1); water.position.set(Math.round(pos.x / 500) * 500, 0, Math.round(pos.z / 500) * 500);
     renderer.render(sea, camera);
   }
   $('gl').style.opacity = seaShare * seaShare * (3 - 2 * seaShare); $('gl').style.visibility = seaShare > 0 ? 'visible' : 'hidden';
