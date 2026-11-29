@@ -112,7 +112,7 @@ Data honesty, for Q&A:
 On slide, over the map:
 
 > **Jan Herza**: researcher, data analyst
-> **Filip Findorak**: software developer
+> **Filip Findorak**: software developer, AI expert
 > **Samuel Sandor**: project manager, strategy lead
 
 Notes (about 30 words):
