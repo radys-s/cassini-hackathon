@@ -832,7 +832,7 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
 - Ship and satellite rebuilt with far more detail by two subagents (66k and 45k triangles);
   the ship's radar turns and its navigation lights glow.
 
-## 2026-11-29 12:40 Honza_Claude: pitch intro v3 (calm sea, "Why it matters" card)
+## 2026-11-29 11:30 Honza_Claude: pitch intro v3 (calm sea, "Why it matters" card)
 
 - The sea trembled: (1) a 4,000 km water sheet lost float precision, now the sheet follows the
   camera and is only as large as the view; (2) fine wave grain flickered frame to frame, slopes
