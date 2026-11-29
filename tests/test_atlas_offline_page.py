@@ -39,3 +39,16 @@ def test_server_serves_the_atlas_folder_on_localhost(tmp_path):
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_offline_page_never_adds_a_source_its_base_style_already_has():
+    # The packaged style declares `world`, `europe`, `base0`... as basemap sources. A later
+    # map.addSource with one of those names throws inside style.load, so the page never
+    # becomes ready and no case opens (the globe dots reused the name on 29 Nov, fixed in 98e602e).
+    import re
+
+    page = PAGE.read_text(encoding="utf-8")
+    declared = set(re.findall(r"^\s+(\w+): \{type: '(?:raster|image)'", page, re.MULTILINE))
+    added = set(re.findall(r"addSource\('([\w-]+)'", page))
+    assert "world" in declared
+    assert not declared & added
