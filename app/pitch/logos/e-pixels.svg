@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- A radar image at its real grain: grey sea, a dark streak, one bright pixel that is a ship. -->
+  <rect width="512" height="512" fill="#0a0a0c"/>
+  <g fill="#3a3d45">
+    <rect x="40" y="40" width="64" height="64"/><rect x="112" y="40" width="64" height="64"/><rect x="184" y="40" width="64" height="64"/><rect x="256" y="40" width="64" height="64"/><rect x="328" y="40" width="64" height="64"/>
+    <rect x="40" y="112" width="64" height="64"/><rect x="112" y="112" width="64" height="64"/><rect x="184" y="112" width="64" height="64"/><rect x="256" y="112" width="64" height="64"/><rect x="408" y="112" width="64" height="64"/>
+    <rect x="40" y="184" width="64" height="64"/><rect x="112" y="184" width="64" height="64"/><rect x="184" y="184" width="64" height="64"/><rect x="328" y="184" width="64" height="64"/><rect x="408" y="184" width="64" height="64"/>
+    <rect x="40" y="256" width="64" height="64"/><rect x="112" y="256" width="64" height="64"/><rect x="256" y="256" width="64" height="64"/><rect x="328" y="256" width="64" height="64"/><rect x="408" y="256" width="64" height="64"/>
+    <rect x="40" y="328" width="64" height="64"/><rect x="184" y="328" width="64" height="64"/><rect x="256" y="328" width="64" height="64"/><rect x="328" y="328" width="64" height="64"/><rect x="408" y="328" width="64" height="64"/>
+    <rect x="112" y="408" width="64" height="64"/><rect x="184" y="408" width="64" height="64"/><rect x="256" y="408" width="64" height="64"/><rect x="328" y="408" width="64" height="64"/><rect x="408" y="408" width="64" height="64"/>
+  </g>
+  <g fill="#ff2d75"><rect x="328" y="112" width="64" height="64"/><rect x="256" y="184" width="64" height="64"/><rect x="184" y="256" width="64" height="64"/><rect x="112" y="328" width="64" height="64"/><rect x="40" y="408" width="64" height="64"/></g>
+  <rect x="408" y="40" width="64" height="64" fill="#f4f1ea"/>
+</svg>

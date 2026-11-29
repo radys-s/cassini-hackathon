@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- A wake seen from straight above: the V a ship cuts, and the slick down its middle. -->
+  <rect width="512" height="512" fill="#0a0a0c"/>
+  <polygon fill="#f4f1ea" points="256,60 470,452 396,452 256,196 116,452 42,452"/>
+  <polygon fill="#ff2d75" points="256,268 300,452 212,452"/>
+</svg>

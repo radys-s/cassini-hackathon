@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The square is the sea. One cut across it is the slick; the bow that made it is at the end. -->
+  <rect width="512" height="512" fill="#f4f1ea"/>
+  <polygon fill="#0a0a0c" points="0,512 0,424 300,124 388,212 88,512"/>
+  <polygon fill="#ff2d75" points="300,124 452,60 388,212"/>
+</svg>

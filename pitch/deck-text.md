@@ -11,6 +11,11 @@ on `main` (`app/atlas.html`, built by `scripts/build_desk.py`) and is listed wit
 at the end. Speaking budget: 3 minutes at about 2.5 words a second. **TO FILL** needs a
 human.
 
+**Challenge:** a blend of #3 (Countering transnational crime and terrorism with space
+data) and #2 (Space-enabled crisis response and civil resilience), as Samuel set on
+Discord. The 3D intro page (`app/pitch/index.html`, built by `scripts/pitch3d/build_pitch.py`)
+carries steps 1 and the idea, team and clients cards; the live map is the demo.
+
 ## 1. The problem: a coast guard officer's morning (30 s)
 
 On slide: one radar image with a dark line on the sea, and the caption
