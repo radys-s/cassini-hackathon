@@ -24,6 +24,7 @@ import base64
 import io
 import json
 import math
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -1012,6 +1013,12 @@ def atlas(look: dict) -> dict | None:
             # lon, lat, tier (h/m/l), length km
             "points": [[p[0], p[1], p[2][0], p[3]] for p in world["points"]],
         }
+    # One simulated example (scripts/simulated_case.py), added after every count above so it is
+    # in no number on the page. The page labels it as simulated wherever it shows.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))  # also when imported by the tests
+    from simulated_case import simulated_case
+
+    slicks["cases"] = [simulated_case(), *slicks["cases"]]
     return {"built": look["built"], "ports": ports, "slicks": slicks, "fishing": fishing}
 
 
