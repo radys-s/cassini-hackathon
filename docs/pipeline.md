@@ -88,14 +88,14 @@ Stages run in this order. Output names are the files `build_desk.py` looks for.
 
 | Stage | Script | Main inputs | Outputs | Time |
 |---|---|---|---|---|
-| Survey (7 days x 1 look-back, plus 5 look-backs on 19 May) | `slick_survey.py` | `data/ais/aisdk-<day>.zip` and the previous day's archive; downloads Sentinel-2 scenes and Open-Meteo forcing | `data/slicks/survey-<date>-<h>h.json`, `data/slicks/ais-<date>.pkl` | 1-3 min per day, mostly AIS parsing; first run fetches forcing and caches it |
+| Survey (7 days x 1 look-back, plus 5 look-backs on 19 May) | `slick_survey.py` | `data/ais/aisdk-<day>.zip` and the previous day's archive; downloads Sentinel-2 scenes and Open-Meteo forcing | `data/slicks/survey-<date>-<h>h.json`, `data/slicks/ais-<date>.npz` | 1-3 min per day, mostly AIS parsing; first run fetches forcing and caches it |
 | Slick lead (one worked case) | `slick_leads.py --slick 3357603` | the 18/19 May AIS archives | `data/slicks/3357603/leads.json`, `map.png` | ~1 min |
 | Pool | `slick_pool.py ... --tag all7` | the seven 12 h surveys | `data/slicks/pooled-all7.json` | seconds |
 | Endpoint | `slick_endpoint.py ... --tag new5` | the five follow-up 12 h surveys | `data/slicks/endpoint-new5.json` | seconds |
 | Likelihood exercise (simulated) | `slick_likelihood.py planted ...` | the five follow-up 12 h surveys | `data/slicks/lik-planted-seed1-<day>.json` | seconds |
 | Real cases, no drift | `slick_case.py --no-drift` | network (Norwegian and NOAA AIS) | `data/slicks/case-*-nodrift.json`, `cases-summary-nodrift.json` | 1-2 min |
 | Real cases, US, no drift | `slick_case.py --us --no-drift` | network (NOAA AIS) | `data/slicks/case-*-us-nodrift.json`, `cases-summary-us-nodrift.json` | 1-2 min |
-| Port call card | `port_call.py` | `data/slicks/ais-<day>.pkl` for four days | `data/portcall/card.json` | ~1 min |
+| Port call card | `port_call.py` | `data/slicks/ais-<day>.npz` for four days | `data/portcall/card.json` | ~1 min |
 | Port sweep, Aarhus | `port_sweep.py` | the same four AIS caches; downloads Sentinel-2 scenes | `data/portcall/sweep.json`, overlays | 2-4 min |
 | Port sweep, Oslo | `port_sweep.py oslo` | network (Norwegian AIS, Sentinel-2) | `data/portcall/sweep-oslo.json`, overlays | 2-4 min |
 | GFW cases | `gfw_cases.py` | `data/gfw/cases-private.json`, `GFW_API_TOKEN` | `data/gfw/cases.json` | ~1 min |
@@ -118,8 +118,8 @@ chips, 15 min to train).
 
 Caches (kept between runs, git-ignored):
 
-- `data/slicks/ais-<day>.pkl`: parsed Danish AIS for that day, written by `slick_survey.py`.
-- `data/portcall/ais-oslo-<day>.pkl`: Norwegian AIS for the Oslo sweep.
+- `data/slicks/ais-<day>.npz`: parsed Danish AIS for that day, written by `slick_survey.py`.
+- `data/portcall/ais-oslo-<day>.npz`: Norwegian AIS for the Oslo sweep.
 - `data/drift/kerch2024/` and `data/drift/drifters/forcing_*.json`: Open-Meteo forcing.
 - `data/ais/*.zip`: the raw archives.
 - `.env`: credentials.

@@ -21,7 +21,7 @@ Water in the reference is where the lowest near-infrared value over all passes i
 a ship does not mask its own berth; open water is the reference water at least 100 m from
 anything else. Vessels are written as pseudonyms with a length and type only.
 
-Aarhus needs data/slicks/ais-<day>.pkl (scripts/slick_survey.py); Oslo fetches the open
+Aarhus needs data/slicks/ais-<day>.npz (scripts/slick_survey.py); Oslo fetches the open
 Norwegian AIS itself. Imagery comes from the public Earth Search catalogue. Writes
 data/portcall/sweep.json (Aarhus) or sweep-<region>.json with the annotated pictures and
 an inspection queue: open-water objects without an AIS report, largest first.
@@ -32,7 +32,6 @@ from __future__ import annotations
 import base64
 import io
 import json
-import pickle
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -45,6 +44,7 @@ from rasterio.warp import transform
 from rasterio.windows import from_bounds
 
 from cassini import slick
+from cassini.secure_cache import load_tracks, save_tracks
 
 ROOT = Path(__file__).resolve().parent.parent
 STAC = "https://earth-search.aws.element84.com/v1/search"
@@ -291,7 +291,7 @@ def norwegian_tracks(bbox: tuple, t_pass: float, cache: Path) -> dict:
     """Tracks of every vessel the open Norwegian AIS shows in the box within 15 minutes of
     the pass, with length and type from the same service's static records."""
     if cache.exists():
-        return pickle.loads(cache.read_bytes())
+        return load_tracks(cache)
     when = datetime.fromtimestamp(t_pass, UTC)
     stamp = "%Y%m%d%H%M"
     r = requests.post(
@@ -336,7 +336,7 @@ def norwegian_tracks(bbox: tuple, t_pass: float, cache: Path) -> dict:
             "ship_type": info.get("shiptypelevel5") or "unknown",
         }
     cache.parent.mkdir(parents=True, exist_ok=True)
-    cache.write_bytes(pickle.dumps(tracks))
+    save_tracks(cache, tracks)
     return tracks
 
 
@@ -554,7 +554,7 @@ def main() -> None:
     loaded = {}
     for day, scene_id in region["scenes"].items():
         item = scene(day, bbox, scene_id)
-        cache = ROOT / "data" / "slicks" / f"ais-{day}.pkl"
+        cache = ROOT / "data" / "slicks" / f"ais-{day}.npz"
         if item is None or (region["ais"] == "danish" and not cache.exists()):
             print(f"{day}: skipped (no scene or no AIS cache)")
             continue
@@ -569,10 +569,10 @@ def main() -> None:
         when = item["properties"]["datetime"]
         t_pass = datetime.fromisoformat(when).timestamp()
         if region["ais"] == "danish":
-            tracks = pickle.loads(cache.read_bytes())
+            tracks = load_tracks(cache)
         else:
             tracks = norwegian_tracks(
-                bbox, t_pass, ROOT / "data" / "portcall" / f"ais-{key}-{day}.pkl"
+                bbox, t_pass, ROOT / "data" / "portcall" / f"ais-{key}-{day}.npz"
             )
         result = sweep_pass(day, t_pass, data, masks, tracks, bbox)
         result.update(

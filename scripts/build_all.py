@@ -113,7 +113,7 @@ def data_steps() -> list[Step]:
     """Every non-survey data step, in dependency order."""
     surveys = tuple(f"data/slicks/survey-{d}-12h.json" for d in PAGE_DAYS)
     follow = tuple(f"data/slicks/survey-{d}-12h.json" for d in FOLLOW_UP_DAYS)
-    port_cache = tuple(f"data/slicks/ais-{d}.pkl" for d in PORT_DAYS)
+    port_cache = tuple(f"data/slicks/ais-{d}.npz" for d in PORT_DAYS)
     return [
         Step(
             name="slick-lead-3357603",

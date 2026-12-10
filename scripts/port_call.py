@@ -12,7 +12,7 @@ is no "contradicted" verdict: cloud, shadow or a short gap can explain a mismatc
 At 10 m the image shows that something ship-sized is there, never which ship. Vessels are
 written as pseudonyms with a length class and type only.
 
-Needs the day's Danish AIS cache in data/slicks/ais-<day>.pkl (scripts/slick_survey.py).
+Needs the day's Danish AIS cache in data/slicks/ais-<day>.npz (scripts/slick_survey.py).
 Sentinel-2 L2A true-colour COGs are read from the public Earth Search catalogue. Writes
 data/portcall/card.json with the crops embedded.
 """
@@ -22,7 +22,6 @@ from __future__ import annotations
 import base64
 import io
 import json
-import pickle
 from datetime import datetime
 from pathlib import Path
 
@@ -34,6 +33,7 @@ from rasterio.warp import transform
 from rasterio.windows import from_bounds
 
 from cassini import drift, slick
+from cassini.secure_cache import load_tracks
 
 ROOT = Path(__file__).resolve().parent.parent
 STAC = "https://earth-search.aws.element84.com/v1/search"
@@ -142,13 +142,13 @@ def main() -> None:
     passes = []
     for day in CASE["days"]:
         item = scene(day, CASE["berth"])
-        cache = ROOT / "data" / "slicks" / f"ais-{day}.pkl"
+        cache = ROOT / "data" / "slicks" / f"ais-{day}.npz"
         if item is None or not cache.exists():
             print(f"{day}: skipped (no scene or no AIS cache)")
             continue
         when = item["properties"]["datetime"]
         t_pass = datetime.fromisoformat(when).timestamp()
-        ship = berthed(pickle.loads(cache.read_bytes()), t_pass, CASE["berth"])
+        ship = berthed(load_tracks(cache), t_pass, CASE["berth"])
         lon, lat = (ship["lon"], ship["lat"]) if ship else CASE["berth"]
         rgb, row, col = crop(item["assets"]["visual"]["href"], lon, lat)
         value = brightness(rgb, row, col)
