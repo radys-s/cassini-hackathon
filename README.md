@@ -1,5 +1,3 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
-
 # Second Look
 
 **Which ship left the slick?** Second Look ranks the ships that passed an oil slick seen by
