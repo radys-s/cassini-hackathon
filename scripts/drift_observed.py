@@ -72,7 +72,7 @@ def main() -> None:
     out = ROOT / "data" / "drift" / args.case
 
     if (out / "s1_vv_db.npy").exists():
-        db = np.load(out / "s1_vv_db.npy")
+        db = np.load(out / "s1_vv_db.npy", allow_pickle=False)
         meta = json.loads((out / "s1_meta.json").read_text())
     else:
         db, meta = drift_obs.fetch_s1_vv_db(cfg["item"], cfg["bbox"])

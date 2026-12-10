@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import pickle
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -24,6 +23,8 @@ import numpy as np
 import requests
 
 from cassini import drift, drift_data, slick
+from cassini.secure_cache import load_tracks as read_tracks
+from cassini.secure_cache import save_tracks
 
 ROOT = Path(__file__).resolve().parent.parent
 AREA = (9.5, 54.3, 13.5, 58.1)  # Kattegat, the Belts, western Baltic (inside AIS coverage)
@@ -74,13 +75,13 @@ def load_tracks(date: str, out: Path) -> tuple[dict, float]:
     available_from = None
     for d in (day - timedelta(days=1), day):
         name = d.date().isoformat()
-        cache = out / f"ais-{name}.pkl"
+        cache = out / f"ais-{name}.npz"
         source = ROOT / "data" / "ais" / f"aisdk-{name}.zip"
         if cache.exists():
-            part = pickle.loads(cache.read_bytes())
+            part = read_tracks(cache)
         elif source.exists():
             part = slick.read_ais(source, AREA, d.timestamp(), d.timestamp() + 86400)
-            cache.write_bytes(pickle.dumps(part))
+            save_tracks(cache, part)
         else:
             continue
         if available_from is None:

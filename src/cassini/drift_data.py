@@ -245,7 +245,7 @@ def fetch_worldcover_water(
     (0.0005 deg ~ 50 m). Open sea without a WorldCover tile counts as water. Cached as .npy.
     """
     if cache.exists():
-        return np.load(cache)
+        return np.load(cache, allow_pickle=False)
     import planetary_computer
     import rasterio
     from pystac_client import Client
