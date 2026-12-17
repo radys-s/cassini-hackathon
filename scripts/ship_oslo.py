@@ -17,7 +17,6 @@ learned detector and the brightness rule, per pass and in total.
 from __future__ import annotations
 
 import json
-import pickle
 import sys
 import zlib
 from datetime import UTC, datetime, timedelta
@@ -31,8 +30,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ship_chips as sc
 
 from cassini import chips as ch
+from cassini.secure_cache import load_pickle, load_tracks, save_tracks
 
 ROOT = Path(__file__).resolve().parent.parent
+MODEL = ROOT / "data" / "ml" / "ship-model.pkl"  # written by scripts/ship_model.py
 SWEEP_BOX = (10.55, 59.80, 10.80, 59.92)
 AIS_BOX = (10.15, 59.60, 11.20, 60.12)  # ~20 km beyond the sweep box on every side
 SCENES = (
@@ -48,7 +49,7 @@ ITEM = "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/ite
 def norwegian_tracks(t_pass: float, cache: Path) -> dict:
     """Fixes within 10 minutes of the pass, in the shape `cassini.chips` expects."""
     if cache.exists():
-        return pickle.loads(cache.read_bytes())
+        return load_tracks(cache)
     when = datetime.fromtimestamp(t_pass, UTC)
     stamp = "%Y%m%d%H%M"
     r = requests.post(
@@ -84,7 +85,7 @@ def norwegian_tracks(t_pass: float, cache: Path) -> dict:
             "type": "",
         }
     cache.parent.mkdir(parents=True, exist_ok=True)
-    cache.write_bytes(pickle.dumps(tracks))
+    save_tracks(cache, tracks)
     return tracks
 
 
@@ -105,13 +106,13 @@ def score(frozen: dict, x: np.ndarray, y: np.ndarray) -> dict:
 
 
 def main() -> None:
-    frozen = pickle.loads((ROOT / "data" / "ml" / "ship-model.pkl").read_bytes())
+    frozen = load_pickle(MODEL)
     xs, ys, passes = [], [], []
     with rasterio.Env(**sc.GDAL_ENV):
         for scene_id in SCENES:
             item = requests.get(ITEM + scene_id, timeout=60).json()
             t = sc.when(item)
-            tracks = norwegian_tracks(t, ROOT / "data" / "ml" / "oslo" / f"ais-{scene_id}.pkl")
+            tracks = norwegian_tracks(t, ROOT / "data" / "ml" / "oslo" / f"ais-{scene_id}.npz")
             rng = np.random.default_rng([1, zlib.crc32(scene_id.encode())])
             got = sc.tile_chips(item, tracks, rng)
             x = np.asarray(got["x"], dtype=np.uint16).reshape(-1, 4, ch.CHIP, ch.CHIP)

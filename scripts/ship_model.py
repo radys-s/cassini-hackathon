@@ -24,7 +24,6 @@ sizes but is not a deployable threshold. Figure: docs/assets/ship-learning-curve
 from __future__ import annotations
 
 import json
-import pickle
 from pathlib import Path
 
 import matplotlib
@@ -34,6 +33,7 @@ from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GroupKFold, cross_val_predict
 
 from cassini import chips as ch
+from cassini.secure_cache import save_pickle
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -138,7 +138,7 @@ def figure(curve: list[dict], baseline_recall: float, path: Path) -> None:
 
 
 def main() -> None:
-    d = np.load(ROOT / "data" / "ml" / "ship-chips.npz")
+    d = np.load(ROOT / "data" / "ml" / "ship-chips.npz", allow_pickle=False)
     x, y, day, length = d["x"], d["y"].astype(int), d["day"], d["length_m"]
     tr, te = np.isin(day, TRAIN_DAYS), np.isin(day, TEST_DAYS)
     if len(np.unique(d["tile"][tr])) < 2:
@@ -173,7 +173,7 @@ def main() -> None:
         "threshold_baseline": out["baseline_peak_contrast"]["threshold_from_train"],
         "trained_on": TRAIN_DAYS,
     }
-    (ROOT / "data" / "ml" / "ship-model.pkl").write_bytes(pickle.dumps(frozen))
+    save_pickle(ROOT / "data" / "ml" / "ship-model.pkl", frozen)
     out["learning_curve"] = learning_curve(feats, y, d["tile"], tr, te)
     out["baseline_recall_at_1pct_on_test"] = round(recall_at_fpr(base[te], y[te]), 4)
     figure(

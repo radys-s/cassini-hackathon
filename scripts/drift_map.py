@@ -79,7 +79,7 @@ def land_overlay(out: Path) -> str | None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    water = np.load(path)[::4, ::4]
+    water = np.load(path, allow_pickle=False)[::4, ::4]
     rgba = np.zeros((*water.shape, 4), dtype=np.uint8)
     rgba[water] = (14, 26, 38, 255)
     rgba[~water] = (58, 66, 74, 255)
