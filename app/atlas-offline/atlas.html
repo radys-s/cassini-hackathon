@@ -775,8 +775,11 @@ map.once('style.load', () => {
     paint: {'line-color': ['match', ['get', 'kind'], 'source', '#3ddc97', '#f5a524'], 'line-width': 16, 'line-opacity': .3, 'line-blur': 8}});
   map.addLayer({id: 'chosen', type: 'line', source: 'chosen', layout: {'line-cap': 'round', 'line-join': 'round'},
     paint: {'line-color': ['match', ['get', 'kind'], 'source', '#3ddc97', '#f5a524'], 'line-width': 4.5}});
+  // The drift often runs on top of the orange track: a dark casing keeps the dots readable there.
+  map.addLayer({id: 'drift-case', type: 'line', source: 'drift', layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': '#0b1016', 'line-opacity': .6, 'line-width': ['match', ['get', 'kind'], 'wind', 6, 8], 'line-blur': 1}});
   map.addLayer({id: 'drift', type: 'line', source: 'drift', layout: {'line-cap': 'round', 'line-join': 'round'},
-    paint: {'line-color': ['match', ['get', 'kind'], 'wind', '#c9b6ff', '#5fd0ff'], 'line-width': ['match', ['get', 'kind'], 'wind', 2, 3], 'line-dasharray': [0.6, 1.6]}});
+    paint: {'line-color': ['match', ['get', 'kind'], 'wind', '#c9b6ff', '#5fd0ff'], 'line-width': ['match', ['get', 'kind'], 'wind', 2.5, 3.5], 'line-dasharray': [0.5, 1.5]}});
   map.addLayer({id: 'slick-glow', type: 'line', source: 'slick', layout: {'line-cap': 'round'}, paint: {'line-color': '#ff4f8b', 'line-width': 30, 'line-opacity': .4, 'line-blur': 14}});
   map.addLayer({id: 'slick-edge', type: 'line', source: 'slick', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#ffffff', 'line-width': 9}});
   map.addLayer({id: 'slick', type: 'line', source: 'slick', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#ff2d75', 'line-width': 6}});
