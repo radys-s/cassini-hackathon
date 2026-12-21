@@ -26,9 +26,14 @@ deadline (Sun 29 Nov 15:00) has passed; results are pending.
   current + 1–3 % wind gives 21 first instead of 20, inside noise, so the page keeps the
   sailed-track score (`docs/progress.md`, Sun 29 Nov 04:10 and 05:00). A real test needs
   cases outside the ones we report.
-- Known gaps: the atlas phone layout (ship card covers the map); the dotted drift line is
-  hard to see on top of the track; Manrope falls back to a system font offline; the learned
-  ship detector ties the brightness rule, so it is not an improvement.
+- Atlas gaps fixed on branch `tomas/atlas-gaps` (PR open, not merged, so not live yet):
+  phone layout at 390 px (ship card and legend under the map), drift line readable over the
+  track, Manrope bundled so the font works offline. Template edits now reach the page with
+  `uv run scripts/atlas_rebuild.py` (no data/ inputs needed).
+- Known gaps: the learned ship detector ties the brightness rule, so it is not an
+  improvement. The offline atlas's finer basemap tiles (`atlas-img/t*.jpg`) are git-ignored,
+  so a fresh clone shows the stretched world picture when zoomed in (no black map). Two dark
+  notches near the North Pole on the desktop globe.
 
 ## Claimed
 Nobody.

@@ -90,6 +90,7 @@ No keys are needed for the demo; `.env.example` lists the optional ones.
   use of Danish public data).
 - Map: MapLibre GL JS; basemap and other sources with their licences in
   [`docs/data-sources.md`](docs/data-sources.md).
+- Typeface: **Manrope** by Mikhail Sharanda, SIL Open Font License 1.1 (bundled in `app/fonts/`).
 
 ## Team
 
