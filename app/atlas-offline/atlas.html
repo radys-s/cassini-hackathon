@@ -23,7 +23,7 @@
   body { background: var(--stage); color: var(--ink); font: 500 14px/1.45 Manrope, system-ui, sans-serif;
     -webkit-font-smoothing: antialiased; padding: 18px; }
   button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
-  .frame { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 400px; border-radius: var(--r-xl);
+  .frame { position: relative; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 400px; border-radius: var(--r-xl);
     overflow: hidden; background: var(--panel); box-shadow: 0 30px 80px rgba(0,0,0,.22); }
   .stage { position: relative; border-radius: var(--r-xl); overflow: hidden; background: #0b1016; }
   #map { position: absolute; inset: 0; }
@@ -53,7 +53,8 @@
   .zoom button { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.18);
     backdrop-filter: blur(14px); color: #fff; font-size: 18px; line-height: 1; }
   .zoom button:hover { background: rgba(255,255,255,.3); }
-  .tip { position: absolute; left: 22px; top: 86px; width: 290px; background: var(--card); border-radius: var(--r-lg);
+  /* The card sits in the side panel's markup so phones show it below the map; here it floats over it. */
+  .tip { position: absolute; z-index: 2; left: 22px; top: 86px; width: 290px; background: var(--card); border-radius: var(--r-lg);
     padding: 16px 18px; box-shadow: 0 16px 40px rgba(0,0,0,.28); transition: opacity .2s, transform .2s; }
   .tip[hidden] { display: block; opacity: 0; transform: translateY(-6px); pointer-events: none; }
   .timebar { position: absolute; left: 330px; right: 18px; top: 22px; display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: center;
@@ -77,7 +78,8 @@
   .pill.accent { background: var(--accent); color: var(--accent-ink); }
   .pill.ok { background: #dff3ea; color: #0f6a47; }
   .pill.dark { background: var(--night); color: #fff; }
-  .legend { position: absolute; left: 22px; bottom: 34px; display: flex; gap: 8px; flex-wrap: wrap; max-width: 70%; }
+  /* Like the tip, the legend sits in the side panel's markup so phones show it below the map. */
+  .legend { position: absolute; z-index: 1; left: 22px; bottom: 34px; display: flex; gap: 8px; flex-wrap: wrap; max-width: calc((100% - 400px) * .7); }
   .legend span { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 999px;
     background: rgba(20,22,24,.62); backdrop-filter: blur(12px); color: #fff; font-size: 12px; font-weight: 600; }
   .legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
@@ -149,13 +151,24 @@
   .meet { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fff4dc; color: #3a2600; font-size: 12.5px; }
   .meet b { display: block; font-size: 14px; }
   .foot { display: flex; justify-content: space-between; align-items: center; color: var(--soft); font-size: 11.5px; gap: 10px; }
+  #built { white-space: nowrap; }
   .foot a { color: var(--ink); font-weight: 700; text-decoration: none; white-space: nowrap; }
   .foot a:hover { text-decoration: underline; }
   .note { font-size: 11.5px; color: var(--soft); margin: 0; }
   @media (max-width: 980px) {
     body { padding: 0; } .frame { grid-template-columns: 1fr; grid-template-rows: 52vh auto; border-radius: 0; height: auto; min-height: 100%; }
-    .stage { border-radius: 0 0 var(--r-lg) var(--r-lg); } .tip { width: 240px; top: 74px; } .legend { display: none; } .timebar { left: 12px; right: 12px; top: auto; bottom: 12px; } .timebar small { display: none; }
+    .stage { border-radius: 0 0 var(--r-lg) var(--r-lg); } .legend { position: static; max-width: none; gap: 6px; } .legend:empty { display: none; }
+    .legend span { height: 28px; padding: 0 10px; background: #1c1f22; font-size: 11.5px; } .timebar { left: 12px; right: 12px; top: auto; bottom: 12px; } .timebar small { display: none; }
     .list { overflow: visible; }
+    /* The ship card flows in the panel under the case title instead of covering the map. */
+    .tip { position: static; width: auto; box-shadow: none; }
+    .tip[hidden] { display: none; }
+    .brand { left: 16px; top: 16px; font-size: 18px; }
+    .modes { left: 12px; right: 12px; top: 64px; transform: none; justify-content: space-between; gap: 2px; padding: 4px; }
+    .modes button { height: 36px; padding: 0 10px; gap: 6px; font-size: 12.5px; }
+    .modes button small { font-size: 9px; padding: 2px 5px; }
+    .zoom { right: 12px; bottom: 16px; gap: 6px; } .zoom button { width: 36px; height: 36px; }
+    .stage:has(.timebar:not([hidden])) .zoom { bottom: 92px; }
   }
 </style>
 <script>/**
@@ -233,13 +246,11 @@ and use the address it opens.</div>
       <button id="m-port" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 7.5V21M5 13a7 7 0 0 0 14 0M8 11h8"/></svg>Ports<small>next</small></button>
       <button id="m-fish" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c3-5 8-6 12-4l5-3-1 7 1 7-5-3c-4 2-9 1-12-4Z"/><circle cx="8.500" cy="11" r=".6" fill="currentColor"/></svg>Fishing<small>next</small></button>
     </div>
-    <div class="tip" id="tip" hidden></div>
     <div class="timebar" id="timebar" hidden>
       <button id="t-play" aria-label="Play the hours around the image">&#9654;</button>
       <div><input type="range" id="t-range" min="0" max="90" step="0.25" value="72" aria-label="Time around the radar image">
         <div class="t-text"><b id="t-label"></b><small id="t-note"></small></div></div>
     </div>
-    <div class="legend" id="legend"></div>
     <div class="zoom">
       <button id="z-home" title="Back to the globe" aria-label="Back to the globe">&#9675;</button>
       <button id="z-tilt" title="Tilt the view" aria-label="Tilt the view" style="font-size:12px;font-weight:700">3D</button>
@@ -253,6 +264,8 @@ and use the address it opens.</div>
       <button class="round" id="back" title="All places" aria-label="All places"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
     </div>
     <div class="head"><h1 id="title"></h1><div class="sub" id="sub"></div></div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="legend" id="legend"></div>
     <div class="hero" id="hero"></div>
     <div class="listhead"><h2 id="list-title"></h2><span id="list-count"></span></div>
     <div class="list" id="list"></div>
