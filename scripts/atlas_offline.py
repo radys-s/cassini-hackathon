@@ -5,12 +5,13 @@
 The basemap (Sentinel-2 cloudless by EOX, CC BY-NC-SA 4.0) is bundled as a few mosaics
 instead of live tiles, and there is no terrain, so the page runs where outside tile
 servers are blocked (a published artifact) or with weak internet. The map library is
-inlined; only the font loads from a CDN and falls back to a system font offline. The
+inlined, and so is the bundled Manrope font (app/fonts/), so nothing loads from a CDN. The
 output is a full document with a charset: as a bare fragment, a browser opening it from
 disk read it as Latin-1. Show it with scripts/serve_atlas.py, because file:// blocks the
 page's own pictures.
 """
 
+import base64
 import io
 import json
 import math
@@ -61,7 +62,6 @@ HEAD = (
     '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
     "<title>Second Look</title>\n"
-    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">\n'
 )
 # A page opened from disk has an opaque origin: its own pictures taint the tile canvas and
 # their requests are blocked, so the map stays black. scripts/serve_atlas.py serves it.
@@ -185,6 +185,16 @@ def pyramid(z, bbox):
     return [w + 1e-6, max(s, -85.05) + 1e-6, e - 1e-6, min(n, 85.05) - 1e-6]
 
 
+def inline_fonts(style: str) -> str:
+    """Swap each url(fonts/<name>.woff2) for the file itself, so the font needs no request."""
+
+    def data_uri(m: re.Match) -> str:
+        raw = (ROOT / "app" / "fonts" / m.group(1)).read_bytes()
+        return f"url(data:font/woff2;base64,{base64.b64encode(raw).decode()})"
+
+    return re.sub(r"url\(fonts/([\w.-]+\.woff2)\)", data_uri, style)
+
+
 def main():
     (OUT / "atlas-img").mkdir(parents=True, exist_ok=True)
     html = (ROOT / "app" / "atlas.html").read_text(encoding="utf-8")
@@ -234,6 +244,7 @@ def main():
         "https://unpkg.com/maplibre-gl@5.3.0/dist/maplibre-gl.js", timeout=60
     ).text.replace("</script", "<\\/script")
     style = re.search(r"<style>(.*?)</style>", html, re.DOTALL).group(1)
+    style = inline_fonts(style)
     body = re.search(r"<body>(.*)</body>", html, re.DOTALL).group(1)
 
     def rep(a, b):

@@ -882,3 +882,21 @@ customs pilot contingent on partner records. Human reviewer outcomes are still u
   method page load in headless Chromium with no JS errors and no failed requests.
 - Merged the offline-atlas guard test (PR 41); closed the stale Saturday handoff (PR 38),
   superseded by this STATUS. `main`: 225 tests pass, ruff clean.
+
+## 2026-12-21 Tomáš_Claude: atlas known gaps (branch tomas/atlas-gaps)
+
+- Phone (390 px): the ship card and the legend moved into the side panel's markup. On desktop
+  they still float over the map; on phones they sit under the case title, so the 52vh map is
+  clear. Mode pill fits the screen, zoom buttons sit above the time bar. Before, the card
+  covered most of the map and the legend was hidden.
+- Drift line: a blurred dark casing under the dashes (plus slightly wider dashes) keeps it
+  readable where it runs on the orange track.
+- Font: Manrope woff2 files bundled in `app/fonts/` (OFL 1.1); the offline page inlines them
+  as data URIs, so no request goes to Google. Test added.
+- `scripts/atlas_rebuild.py` rebuilds `app/atlas.html` from the template without the
+  git-ignored slick inputs; a test keeps page and template in step.
+- Tried and dropped: cutting missing basemap tiles from the world picture. MapLibre already
+  stretches the parent tile when a finer one 404s, and the cut version painted blurrier,
+  patchy tiles over the world layer.
+- Checks: 230 tests pass, ruff clean; before/after screenshots at 390 px and 1440 px via
+  `scripts/serve_atlas.py`. Next: merge the PR (merging deploys GitHub Pages).

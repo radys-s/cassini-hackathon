@@ -52,3 +52,10 @@ def test_offline_page_never_adds_a_source_its_base_style_already_has():
     added = set(re.findall(r"addSource\('([\w-]+)'", page))
     assert "world" in declared
     assert not declared & added
+
+
+def test_offline_page_carries_its_font_and_fetches_none():
+    # The font came from Google Fonts, so with no network the page fell back to a system font.
+    page = PAGE.read_text(encoding="utf-8")
+    assert "fonts.googleapis.com" not in page
+    assert page.count("url(data:font/woff2;base64,") == 2

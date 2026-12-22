@@ -248,3 +248,10 @@ Sentinel cheat sheet:
   from the map view's base mosaic, Sentinel-2 cloudless by EOX (contains modified Copernicus
   Sentinel data 2020; CC BY-NC-SA 4.0, credited on the page).
 - Logo: `app/pitch/logo-mark.svg` and `logo.png`, drawn by us; other drafts in `app/pitch/logos/`.
+
+## Manrope typeface (atlas)
+
+- Manrope by Mikhail Sharanda, SIL Open Font License 1.1
+  (https://github.com/sharanda/manrope). The variable woff2 subsets (latin, latin-ext,
+  weights 400 to 700) come from Google Fonts and live in `app/fonts/`, so the atlas keeps
+  its type offline; `scripts/atlas_offline.py` inlines them into the offline page.
